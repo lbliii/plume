@@ -54,6 +54,20 @@ def _check(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="plume")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    desc = sub.add_parser("describe", help="show the language or a page/app contract as JSON")
+    desc.add_argument("path", type=Path, nargs="?")
+    desc.add_argument("--json", action="store_true", help="emit JSON (default)")
+    journey = sub.add_parser("journeys", help="map rendered controls and count navigation clicks")
+    journey.add_argument("app", type=Path, help="a standalone .plume file or a route folder")
+    journey.add_argument("--inputs", type=Path, help="JSON object of input values for a standalone file")
+    journey.add_argument("--from", dest="start", default="/", help="entry URL path")
+    journey.add_argument("--to", dest="goal", help="find a shortest page-link path")
+    journey.add_argument("--sample", action="append", default=[], help="also render this concrete dynamic path (repeatable)")
+    journey.add_argument("--max-clicks", type=int, help="fail if --to needs more manual page links")
+    journey.add_argument("--limit", type=int, default=500, help="maximum pages to render")
+    output = journey.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--html", action="store_true", help="emit a standalone offline report")
     c = sub.add_parser("check", help="validate .plume files")
     c.add_argument("files", nargs="+", type=Path, help="a .plume file, or an app folder to check as a route tree")
     c.add_argument("--component-types", choices=("error", "warn", "off"), default="error", help="how hard to check the values passed to shared components (route trees)")
@@ -74,6 +88,33 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--document", action="store_true", help="wrap in a minimal HTML document")
     r.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="string input for an input = true entry")
     args = ap.parse_args(argv)
+
+    if args.cmd in ("describe", "journeys"):
+        from plume.describe import describe
+        from plume.journeys import html_report, journeys, summary
+
+        try:
+            if args.cmd == "describe":
+                result = describe(args.path)
+            else:
+                inputs = None
+                if args.inputs is not None:
+                    inputs = json.loads(args.inputs.read_text(encoding="utf-8"))
+                    if not isinstance(inputs, dict):
+                        raise ValueError("--inputs requires a JSON object of input names and values")
+                result = journeys(
+                    args.app, args.start, args.goal, args.limit, args.sample, args.max_clicks,
+                    inputs=inputs,
+                )
+        except (OSError, ValueError, PlumeError) as exc:
+            result = {"version": 1, "ok": False, "error": str(exc)}
+        if args.cmd == "describe" or args.json:
+            print(json.dumps(result))
+        elif args.html and "error" not in result:
+            print(html_report(result))
+        else:
+            print(result["error"] if "error" in result else summary(result))
+        return 0 if result["ok"] else 1
 
     if args.cmd == "check":
         return _check(args)
