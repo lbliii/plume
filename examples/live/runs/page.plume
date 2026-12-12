@@ -1,0 +1,14 @@
+@plume 1
+title = "Runs"
+
+@data
+[runs]
+type = "list[str]"
+value = ["r1", "r2"]
+
+@layout
+<main>
+<h1>Runs</h1>
+<ul>{% for r in runs %}<li><a href="/runs/{{ r }}">{{ r }}</a></li>{% end %}</ul>
+<p><a href="/t/acme">acme</a> <a href="/t/beta">beta</a></p>
+</main>

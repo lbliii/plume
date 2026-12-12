@@ -14,6 +14,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="validate .plume files")
     c.add_argument("files", nargs="+", type=Path, help="a .plume file, or an app folder to check as a route tree")
+    c.add_argument("--component-types", choices=("error", "warn", "off"), default="error", help="how hard to check the values passed to shared components (route trees)")
     rt = sub.add_parser("routes", help="list the route tree of an app folder")
     rt.add_argument("app", type=Path)
     b = sub.add_parser("build", help="render every route of an app folder to OUT/<route>/index.html")
@@ -34,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         failed = False
         for f in args.files:
             if f.is_dir():
-                issues = RouteTree.load(f).check()
+                issues = RouteTree.load(f, component_types=args.component_types).check()
                 for i in issues:
                     print(f"{f}/{i.format()}")
                 if any(i.severity == "error" for i in issues):
@@ -60,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from plume.chirp_plugin import route_app
 
-            app = route_app(args.app)
+            app = route_app(args.app, actions=_load_actions(args.app))
         except ImportError as e:
             print(f"plume serve needs Chirp: pip install bengal-chirp ({e})", file=sys.stderr)
             return 1
@@ -98,6 +99,20 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     sys.stdout.write(out)
     return 0
+
+
+def _load_actions(app_dir: Path):
+    """DIR/actions.py, if present, must define actions = plume.actions.Actions(). The folder is trusted code."""
+    path = app_dir / "actions.py"
+    if not path.is_file():
+        return None
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("plume_app_actions", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, "actions", None)
 
 
 if __name__ == "__main__":

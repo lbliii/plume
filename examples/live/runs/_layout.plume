@@ -1,0 +1,6 @@
+@plume 1
+title = "Live runs"
+
+@layout
+<header><a href="/">Runs</a></header>
+{% block content %}{% end %}
