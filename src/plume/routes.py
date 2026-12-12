@@ -25,8 +25,11 @@ from dataclasses import dataclass, field
 from difflib import get_close_matches
 from pathlib import Path
 
-from plume.diagnostics import PlumeNotFound
-from plume.model import FileSource, InputSource
+from urllib.parse import parse_qsl, urlsplit
+
+from plume.diagnostics import PlumeNotFound, PlumeQueryError
+from plume.model import FileSource, InputSource, SharedSource
+from plume.shared import DATA_DIR, SharedData
 from plume.page import Analysis, Page, analyze
 from plume import validate
 
@@ -99,6 +102,7 @@ class RouteTree:
     issues: list[RouteIssue] = field(default_factory=list)
     _analyses: dict[str, Analysis] = field(default_factory=dict)
     _pages: dict[str, Page] = field(default_factory=dict)
+    shared: SharedData = field(default_factory=SharedData.empty)
 
     # -- loading ---------------------------------------------------------
 
@@ -136,6 +140,10 @@ class RouteTree:
                 rel = f"{rel_dir}/{d}".lstrip("/")
                 if d.startswith(".") or d == "__pycache__":
                     continue
+                if d == DATA_DIR:
+                    if rel_parts:
+                        self._err("BNG-550", rel, "_data/ only works at the app root", "move it to the app folder; every page reads the same _data/")
+                    continue  # the root _data/ is the shared data folder, never a route
                 if full.is_symlink():
                     self._warn("BNG-502", rel, "symlinked folder is not followed", "copy the folder in; links could make a cycle or escape the app")
                     continue
@@ -186,15 +194,21 @@ class RouteTree:
         self._load_files()
 
     def _load_files(self) -> None:
+        self.shared = SharedData.load(self.root)
+        for i in self.shared.issues:
+            self.issues.append(RouteIssue(i.severity, i.code, i.file, i.message, i.hint))
         files = sorted({r.page for r in self.routes} | {l for r in self.routes for l in r.layouts})
         for rel in files:
             path = self.root / rel
-            result = analyze(path.read_text(encoding="utf-8"), path)
+            result = analyze(path.read_text(encoding="utf-8"), path, shared=self.shared)
             self._analyses[rel] = result
             for d in result.report.diagnostics:
                 self.issues.append(RouteIssue(d.severity, d.code, rel, d.message, d.hint, d.line))
             if result.report.ok and result.document is not None and result.template is not None:
-                self._pages[rel] = Page(result.document, result.template, result.template.environment, result.report, path.parent)
+                self._pages[rel] = Page(result.document, result.template, result.template.environment, result.report, path.parent, self.shared)
+        if len(self._analyses) == len(files) and all(a.document is not None for a in self._analyses.values()):
+            for i in self.shared.unused_issues():  # only when every file parsed, or the count is wrong
+                self.issues.append(RouteIssue(i.severity, i.code, i.file, i.message, i.hint))
         for rel, page in self._pages.items():
             if rel.endswith(LAYOUT_FILE):
                 self._check_layout(rel, page)
@@ -235,7 +249,9 @@ class RouteTree:
             if p is None:
                 continue
             for d in p.document.data:
-                if isinstance(d.source, FileSource) and d.source.pick and not set(d.source.pick) <= set(route.params):
+                if isinstance(d.source, InputSource) and d.source.query and d.name in route.params:
+                    self._err("BNG-524", rel, f"query input {d.name!r} has the same name as the route parameter {{{d.name}}}", "the folder already fills it from the path; remove query = true or rename one", d.line)
+                if isinstance(d.source, (FileSource, SharedSource)) and d.source.pick and not set(d.source.pick) <= set(route.params):
                     bad = [p for p in d.source.pick if p not in route.params]
                     self._err("BNG-517", rel, f"{d.name} picks by {bad[0]!r}, which is not a parameter of {route.pattern}", None, d.line)
 
@@ -263,8 +279,9 @@ class RouteTree:
         """
         route, params = self.match(path)
         url = route.url(params)
+        query = _query(path)
         page = self.page(route.page)
-        body = page.render(_inputs(page, params), path=url)
+        body = page.render(_inputs(page, params), path=url, query=query)
         start = 0 if from_slot is None else from_slot + 1
         oob = ""
         if from_slot is not None:
@@ -272,11 +289,11 @@ class RouteTree:
             for depth in range(0, min(from_slot + 1, len(route.layouts))):
                 layout = self.page(route.layouts[depth])
                 if NAV in layout.blocks:
-                    nav = layout._template.render_block(NAV, **layout.context(_inputs(layout, params), path=url))
+                    nav = layout._template.render_block(NAV, **layout.context(_inputs(layout, params), path=url, query=query))
                     oob += f'<div id="{NAV_PREFIX}{depth}" hx-swap-oob="true" style="display:contents">{nav}</div>'
         for depth in range(len(route.layouts) - 1, start - 1, -1):
             layout = self.page(route.layouts[depth])
-            ctx = layout.context(_inputs(layout, params), path=url)
+            ctx = layout.context(_inputs(layout, params), path=url, query=query)
             slot = f'<div id="{SLOT_PREFIX}{depth}" class="plume-slot">{body}</div>'
             blocks = {SLOT: slot}
             if NAV in layout.blocks:
@@ -355,12 +372,17 @@ class RouteTree:
                 continue
             for d in page.document.data:
                 src = d.source
-                if not (isinstance(src, FileSource) and src.pick and set(src.pick) <= set(route.params)):
+                if not (isinstance(src, (FileSource, SharedSource)) and src.pick and set(src.pick) <= set(route.params)):
                     continue
-                try:
-                    data = validate.read_json(page._base_dir, src.path)  # type: ignore[arg-type]
-                except (OSError, ValueError):
-                    continue
+                if isinstance(src, SharedSource):
+                    if not self.shared.has(src.name):
+                        continue
+                    data = self.shared.peek(src.name)
+                else:
+                    try:
+                        data = validate.read_json(page._base_dir, src.path)  # type: ignore[arg-type]
+                    except (OSError, ValueError):
+                        continue
                 found = _walk(data, src.pick)
                 if joined is None:
                     joined = found
@@ -408,7 +430,30 @@ class RouteTree:
             return ("no route matches", f"did you mean {hint[0]!r}?" if hint else "add a folder with page.plume, or fix the link")
         if route.pattern in enumerable and target not in known:
             return (f"matches {route.pattern} but its data has no entry for it", "add the entry to the picked JSON file, or fix the link")
+        query = _query(href.split("#", 1)[0])
+        if query:
+            accepted = self.query_inputs(route)
+            for name in query:
+                if name not in accepted:
+                    return (f"sets ?{name}=, which no page or layout of {route.pattern} reads", "declare it with input = true and query = true, or drop it from the link" + (f"; accepted: {', '.join(sorted(accepted))}" if accepted else ""))
+            for rel in (*route.layouts, route.page):
+                p = self._pages.get(rel)
+                if p is None:
+                    continue
+                try:
+                    p.query_inputs(query)
+                except PlumeQueryError as e:
+                    return (str(e), "fix the value in the link")
         return None
+
+    def query_inputs(self, route: Route) -> set[str]:
+        """Query names any file in the route's chain reads."""
+        names: set[str] = set()
+        for rel in (*route.layouts, route.page):
+            p = self._pages.get(rel)
+            if p is not None:
+                names |= {d.name for d in p.document.data if isinstance(d.source, InputSource) and d.source.query}
+        return names
 
     def build(self, out_dir: str | Path) -> list[str]:
         """Write every listed URL as out_dir/<url>/index.html. Returns the URLs written."""
@@ -423,6 +468,14 @@ class RouteTree:
 
 def _inputs(page: Page, params: dict[str, str]) -> dict[str, object]:
     return {d.name: params[d.name] for d in page.document.data if isinstance(d.source, InputSource) and d.name in params}
+
+
+def _query(path: str) -> dict[str, str]:
+    """?name=value pairs from an address. The first value wins when a name repeats."""
+    out: dict[str, str] = {}
+    for k, v in parse_qsl(urlsplit(path).query, keep_blank_values=True):
+        out.setdefault(k, v)
+    return out
 
 
 def _route_order(route: Route) -> tuple:

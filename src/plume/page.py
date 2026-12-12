@@ -8,8 +8,9 @@ from kida import SandboxedEnvironment, Template
 
 from plume import layout as layout_mod
 from plume import validate
-from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
-from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
+from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, PlumeQueryError, Report
+from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource, SharedSource
+from plume.shared import SharedData
 from plume.parser import parse
 from plume.types import OptionalOf, check_value, fill_optional, render_type
 
@@ -30,6 +31,7 @@ def analyze(
     base_dir: Path | None = None,
     check_files: bool = True,
     env: SandboxedEnvironment | None = None,
+    shared: SharedData | None = None,
 ) -> Analysis:
     """Parse and validate without raising. The same checks the Chirp plugin runs."""
     env = env or layout_mod.make_environment()
@@ -38,7 +40,7 @@ def analyze(
     if doc is None:
         return Analysis(report, None, None)
     base = base_dir or (path.parent if path else None)
-    validate.validate_data(doc, env, base, check_files, report)
+    validate.validate_data(doc, env, base, check_files, report, shared)
     name = (path.name if path else "page") + ".html"
     scan = layout_mod.scan_tags(doc.layout.source)
     template = layout_mod.compile_source(env, doc.layout.source, name, doc.layout.first_line, report)
@@ -57,8 +59,9 @@ class Page:
     >>> html = page.render_block("task_list")  # one named block, for fragments
     """
 
-    def __init__(self, document: PlumeDocument, template: Template, env: SandboxedEnvironment, report: Report, base_dir: Path | None) -> None:
+    def __init__(self, document: PlumeDocument, template: Template, env: SandboxedEnvironment, report: Report, base_dir: Path | None, shared: SharedData | None = None) -> None:
         self.document = document
+        self._shared = shared
         self.report = report
         self._template = template
         self._env = env
@@ -66,17 +69,17 @@ class Page:
         self._doc_template: Template | None = None
 
     @classmethod
-    def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None) -> "Page":
+    def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None, shared: SharedData | None = None) -> "Page":
         p = Path(path)
-        return cls.from_string(p.read_text(encoding="utf-8"), p, env=env)
+        return cls.from_string(p.read_text(encoding="utf-8"), p, env=env, shared=shared)
 
     @classmethod
-    def from_string(cls, text: str, path: Path | None = None, *, base_dir: Path | None = None, env: SandboxedEnvironment | None = None) -> "Page":
+    def from_string(cls, text: str, path: Path | None = None, *, base_dir: Path | None = None, env: SandboxedEnvironment | None = None, shared: SharedData | None = None) -> "Page":
         env = env or layout_mod.make_environment()
-        result = analyze(text, path, base_dir=base_dir, env=env)
+        result = analyze(text, path, base_dir=base_dir, env=env, shared=shared)
         if not result.report.ok or result.document is None or result.template is None:
             raise PlumeError(result.report, str(path) if path else None)
-        return cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None))
+        return cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None), shared)
 
     # -- facts -----------------------------------------------------------
 
@@ -94,12 +97,21 @@ class Page:
 
     # -- data ------------------------------------------------------------
 
-    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> dict[str, object]:
+    def query_inputs(self, query: dict[str, str] | None) -> dict[str, object]:
+        """Typed values for this file's query inputs, from ?name=value pairs. Unknown names are ignored."""
+        out: dict[str, object] = {}
+        for d in self.document.data:
+            if isinstance(d.source, InputSource) and d.source.query and query and d.name in query:
+                out[d.name] = _from_query(d, query[d.name])
+        return out
+
+    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None) -> dict[str, object]:
         """The values the layout renders with: every @data entry plus page.
 
+        query holds the address's ?name=value pairs; query inputs read them, typed.
         Pass the same dict to Chirp's Template(...) or Page(...) to render through Chirp.
         """
-        inputs = dict(inputs or {})
+        inputs = {**self.query_inputs(query), **(inputs or {})}
         records = self.document.record_map()
         declared = {d.name for d in self.document.data}
         for extra in sorted(set(inputs) - declared):
@@ -123,6 +135,17 @@ class Page:
                     if not isinstance(value, dict) or key not in value:
                         raise PlumeNotFound(f"{src.path} has no entry {key!r} for {d.name}")
                     value = value[key]
+            elif isinstance(src, SharedSource):
+                if d.name in inputs:
+                    raise PlumeInputError(f"{d.name!r} comes from shared {src.name!r} and cannot be passed in")
+                if self._shared is None or not self._shared.has(src.name):
+                    raise PlumeInputError(f"{d.name!r} reads shared {src.name!r}, but no app _data/ folder supplies it")
+                value = self._shared.get(src.name)  # a copy: renders never change the snapshot
+                for pname in src.pick or ():
+                    key = given.get(pname)
+                    if not isinstance(value, dict) or key not in value:
+                        raise PlumeNotFound(f"_data/{src.name} has no entry {key!r} for {d.name}")
+                    value = value[key]
             else:
                 assert isinstance(src, InputSource)
                 if d.name in inputs:
@@ -143,8 +166,8 @@ class Page:
 
     # -- rendering -------------------------------------------------------
 
-    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
-        return self._template.render(**self.context(inputs, path=path))
+    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None) -> str:
+        return self._template.render(**self.context(inputs, path=path, query=query))
 
     def render_block(self, name: str, inputs: dict[str, object] | None = None) -> str:
         if name not in self.blocks:
@@ -166,3 +189,30 @@ class Page:
             )
             assert self._doc_template is not None
         return self._doc_template
+
+
+_TRUE = ("true", "1", "yes", "on")
+_FALSE = ("false", "0", "no", "off")
+
+
+def _from_query(d, raw: str) -> object:
+    t = d.type.inner if isinstance(d.type, OptionalOf) else d.type
+    kind = getattr(t, "name", "str")
+    try:
+        if kind == "int":
+            return int(raw)
+        if kind == "float":
+            value = float(raw)
+            if value != value or value in (float("inf"), float("-inf")):
+                raise ValueError(raw)
+            return value
+        if kind == "bool":
+            low = raw.strip().lower()
+            if low in _TRUE:
+                return True
+            if low in _FALSE:
+                return False
+            raise ValueError(raw)
+    except ValueError:
+        raise PlumeQueryError(f"?{d.name}={raw[:40]!r} is not a valid {kind}") from None
+    return raw

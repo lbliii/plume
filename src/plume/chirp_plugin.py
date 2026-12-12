@@ -17,6 +17,7 @@ use plugin.page("tasks.plume") to get the Page and return Template or Page as us
 Nothing here imports chirp at module load, so the package works without it.
 """
 
+import html
 from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -146,6 +147,7 @@ class PlumeRoutes:
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
+        from plume.diagnostics import PlumeQueryError
         from plume.routes import SLOT_PREFIX, RouteNotFound
 
         base = prefix.rstrip("/")
@@ -154,6 +156,8 @@ class PlumeRoutes:
 
         async def handler(request: Request) -> Any:
             path = request.path[len(base):] or "/"
+            if "?" in request.url:
+                path += "?" + request.url.split("?", 1)[1]  # query inputs read the address
             try:
                 target = request.htmx_target_id if request.is_htmx else None
                 if target and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
@@ -166,6 +170,8 @@ class PlumeRoutes:
                 return Response(tree.render(path))
             except RouteNotFound:
                 return Response("<h1>Not found</h1>", status=404)
+            except PlumeQueryError as e:
+                return Response(f"<h1>Bad address</h1><p>{html.escape(str(e))}</p>", status=400)
 
         for route in tree.routes:
             app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name="plume.route" + route.pattern.replace("/", ".").replace("{", "").replace("}", ""))(handler)

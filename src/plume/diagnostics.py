@@ -77,6 +77,10 @@ class PlumeInputError(ValueError):
     """Raised when values passed to render() do not match the @data declarations."""
 
 
+class PlumeQueryError(PlumeInputError):
+    """Raised when a ?name=value in the address does not fit the query input's type. Hosts answer 400."""
+
+
 class PlumeNotFound(LookupError):
     """Raised when a route or a picked data entry does not exist. Hosts answer 404."""
 
