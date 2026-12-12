@@ -118,3 +118,33 @@ app.mount("/", PlumePlugin("pages"))
 ## License
 
 MIT. See LICENSE.
+
+## Inspect a page and map user journeys
+
+```sh
+plume describe --json
+plume describe examples/routes/dashboard --json
+plume journeys examples/routes/dashboard --from / --to /settings/team
+plume journeys tests/form_app --sample /c/fern --json
+```
+
+Describe the language or inspect a file or folder for data types, local and
+shared components, routes, layouts, blocks, actions and live subscriptions.
+These commands never import the host's Python action module. Use trusted page
+sources. Reports can contain rendered labels, URLs and diagnostic text.
+
+A journey is a snapshot of potential navigation. Each page lists incoming and
+outgoing action IDs. Each control has its own action, even when two controls
+lead to the same URL. Declared posts carry their handler path, target block
+and source declaration. Supply concrete paths with repeated `--sample` for
+routes without enumerable data. `--limit` caps rendered pages (default 500).
+The report identifies omitted pages, render failures and unresolved actions.
+
+The dashboard route to Team takes two link activations, Settings then Team.
+The shortest path counts ordinary internal links between rendered pages.
+Forms, queries, script-driven controls, fragments, downloads and external
+destinations are recorded separately. The mapper cannot prove permissions,
+CSS visibility, handler outcomes or runtime redirects. No action is submitted.
+An unreached page can be a valid deep link or a page reached after login.
+When a requested destination has no proven link path the command exits
+nonzero. Check `steps`, `unresolved`, `omitted` and `diagnostics` together.
