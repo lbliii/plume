@@ -1,0 +1,80 @@
+[
+ {
+  "handle": "mira.codes",
+  "name": "Mira Okafor",
+  "hue": 262,
+  "time": "12m",
+  "text": "Shipped the tile-flip puzzle prototype tonight. It plays in under a minute and my cat already beat my best time. Back to level design tomorrow.",
+  "media": "dusk",
+  "likes": 482,
+  "replies": 37,
+  "shares": 21,
+  "liked": true,
+  "verified": true
+ },
+ {
+  "handle": "olu.draws",
+  "name": "Olu Bankole",
+  "hue": 24,
+  "time": "41m",
+  "text": "Palette study for the harbor level. Warm lamps against a teal sea, and nothing in the foreground brighter than the lanterns.",
+  "media": "tiles",
+  "likes": 1290,
+  "replies": 84,
+  "shares": 140,
+  "liked": false,
+  "verified": false
+ },
+ {
+  "handle": "kestrel.fm",
+  "name": "Kestrel",
+  "hue": 190,
+  "time": "1h",
+  "text": "Three small sound tricks that made our menu feel alive: pitch-shift every click a little, duck the music on hover, and let silence do some of the work.",
+  "media": null,
+  "likes": 356,
+  "replies": 19,
+  "shares": 48,
+  "liked": false,
+  "verified": true
+ },
+ {
+  "handle": "juno",
+  "name": "Juno Park",
+  "hue": 340,
+  "time": "2h",
+  "text": "Reminder that a bug report with a screen recording is worth ten paragraphs. Thank you to everyone who sent one this week.",
+  "media": null,
+  "likes": 2210,
+  "replies": 156,
+  "shares": 312,
+  "liked": true,
+  "verified": false
+ },
+ {
+  "handle": "patch_notes",
+  "name": "Patch Notes Weekly",
+  "hue": 140,
+  "time": "3h",
+  "text": "This week: smoother camera on small screens, a fix for the save slot that vanished on rename, and a quieter title screen.",
+  "media": "wave",
+  "likes": 97,
+  "replies": 6,
+  "shares": 9,
+  "liked": false,
+  "verified": false
+ },
+ {
+  "handle": "tobi.dev",
+  "name": "Tobi Adeyemi",
+  "hue": 48,
+  "time": "5h",
+  "text": "Hot take: your first ten playtesters should be people who have never heard of your game. Everyone else is too kind.",
+  "media": null,
+  "likes": 640,
+  "replies": 92,
+  "shares": 57,
+  "liked": false,
+  "verified": false
+ }
+]

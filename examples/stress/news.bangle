@@ -1,0 +1,150 @@
+@bangle 1
+title = "The Harbor Ledger | Tram returns to Cooper's Hill"
+description = "News article: masthead, headline, byline, dateline, a multi-column body, pull quote and fact box."
+lang = "en"
+route = "/stress/news"
+
+@data
+[types.Fact]
+figure = "str"
+label = "str"
+
+[types.Article]
+paragraphs = "list[str]"
+
+[assets]
+type = "dict[str, dict[str, str]]"
+file = "news-assets.json"
+
+[article]
+type = "Article"
+file = "article.json"
+doc = "The body paragraphs live in JSON so the layout can break them into columns."
+
+[facts]
+type = "list[Fact]"
+value = [
+  {figure = "2.3 km", label = "Length of the restored line"},
+  {figure = "74 m", label = "Climb from fish market to upper town"},
+  {figure = "11 yrs", label = "Since the last tram ran"},
+  {figure = "18.6M", label = "Cost in euros, a fifth under estimate"},
+]
+
+[sections]
+type = "list[str]"
+value = ["Local", "Business", "Culture", "Sport", "Opinion", "Weather"]
+
+@layout
+<style>
+@font-face { font-family: "Playfair Bangle"; src: url({{ assets.fonts.display }}) format("woff2"); font-weight: 400 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Playfair Bangle"; src: url({{ assets.fonts.display_italic }}) format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lora Bangle"; src: url({{ assets.fonts.body }}) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lora Bangle"; src: url({{ assets.fonts.body_italic }}) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+:root {
+  --paper: #f7f2e7; --ink: #1c1a17; --muted: #6b6458; --rule: #1c1a17; --hair: #cfc6b4; --red: #a1261b;
+  --display: "Playfair Bangle", "Times New Roman", serif; --text: "Lora Bangle", Georgia, serif; --sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9e2d2; color: var(--ink); font: 400 1rem/1.55 var(--text); }
+.sheet { max-width: 76rem; margin: 0 auto; background: var(--paper); padding: 1.4rem clamp(1rem, 4vw, 3.2rem) 3rem; box-shadow: 0 0 0 1px var(--hair); }
+.flag { text-align: center; border-bottom: 4px double var(--rule); padding-bottom: .8rem; }
+.flag .top { display: flex; justify-content: space-between; font: 600 .72rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding-bottom: .5rem; border-bottom: 1px solid var(--rule); }
+.flag h2 { margin: .6rem 0 0; font: 900 clamp(2.4rem, 7vw, 5.4rem)/1 var(--display); letter-spacing: -.01em; }
+.flag .motto { font: italic 400 .95rem var(--display); color: var(--muted); margin-top: .2rem; }
+.sections { display: flex; justify-content: center; flex-wrap: wrap; gap: .3rem 1.6rem; padding: .55rem 0; border-bottom: 1px solid var(--rule); font: 700 .72rem var(--sans); letter-spacing: .14em; text-transform: uppercase; }
+.sections span:first-child { color: var(--red); }
+.kicker { margin-top: 1.4rem; font: 700 .78rem var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+h1 { margin: .3rem 0 0; font: 800 clamp(2.4rem, 1.4rem + 4.6vw, 5rem)/1.02 var(--display); letter-spacing: -.02em; text-wrap: balance; max-width: 16ch; }
+.deck { margin: .9rem 0 0; max-width: 46rem; font: italic 400 clamp(1.15rem, 1rem + .8vw, 1.6rem)/1.35 var(--display); color: #3a362f; }
+.meta { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: 1.1rem 0 1.4rem; padding: .6rem 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--hair); font: 600 .78rem var(--sans); letter-spacing: .06em; text-transform: uppercase; }
+.meta .by { color: var(--ink); } .meta span { color: var(--muted); }
+figure.lead { margin: 0 0 1.6rem; }
+figure.lead svg { display: block; width: 100%; height: auto; }
+figcaption { margin-top: .5rem; font: 400 .8rem/1.4 var(--sans); color: var(--muted); }
+figcaption b { color: var(--ink); letter-spacing: .06em; text-transform: uppercase; font-size: .7rem; }
+.body { column-count: 3; column-gap: 2.2rem; column-rule: 1px solid var(--hair); text-align: justify; hyphens: auto; font-size: 1.04rem; }
+.body p { margin: 0 0 .9em; orphans: 3; widows: 3; }
+.body p.first::first-letter { float: left; font: 900 4.1em/.78 var(--display); padding: .06em .08em 0 0; color: var(--red); }
+.body .dateline { font: 700 .8em var(--sans); letter-spacing: .1em; text-transform: uppercase; }
+.pull { column-span: all; margin: 1.2rem 0 1.4rem; padding: 1rem 0; border-top: 3px solid var(--rule); border-bottom: 1px solid var(--rule); text-align: center; }
+.pull p { margin: 0 auto; max-width: 40rem; font: italic 600 clamp(1.5rem, 1rem + 2vw, 2.4rem)/1.2 var(--display); text-wrap: balance; hyphens: none; }
+.pull cite { display: block; margin-top: .5rem; font: 700 .72rem var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-style: normal; }
+.facts { break-inside: avoid; margin: .3rem 0 1rem; padding: .8rem 1rem; border: 1px solid var(--rule); background: #fff9; text-align: left; }
+.facts h3 { margin: 0 0 .5rem; font: 800 .72rem var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+.facts dl { margin: 0; }
+.facts dt { font: 800 1.7rem/1.1 var(--display); }
+.facts dd { margin: 0 0 .6rem; font: 400 .78rem/1.3 var(--sans); color: var(--muted); }
+.end { text-align: center; margin: 1.4rem 0 0; color: var(--red); letter-spacing: .5em; }
+.foot { margin-top: 1.4rem; padding-top: .6rem; border-top: 3px double var(--rule); display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font: 400 .74rem var(--sans); color: var(--muted); }
+@media (max-width: 960px) { .body { column-count: 2; } }
+@media (max-width: 600px) {
+  .body { column-count: 1; text-align: left; hyphens: manual; font-size: 1rem; }
+  .flag .top span:nth-child(2) { display: none; }
+  .sheet { padding-top: .8rem; }
+  h1 { max-width: none; }
+}
+@media print { body { background: #fff; } .sheet { box-shadow: none; padding: 0; } .body { column-count: 3; font-size: 9.5pt; } }
+</style>
+
+{% def scene() %}
+<svg viewBox="0 0 1200 420" role="img" aria-label="Illustration: a red tram climbing a narrow hillside street past tall houses">
+  <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0e8"/><stop offset="1" stop-color="#f3e3c8"/></linearGradient></defs>
+  <rect width="1200" height="420" fill="url(#sky)"/>
+  <path d="M0 250 Q300 170 620 230 T1200 200 V420 H0z" fill="#b9a98b"/>
+  {% for i in range(9) %}
+  <g transform="translate({{ 30 + i * 128 }} {{ 120 + (i % 3) * 18 }})">
+    <rect width="104" height="{{ 150 + (i % 4) * 22 }}" fill="hsl({{ 20 + i * 18 }} 38% {{ 70 - (i % 3) * 6 }}%)"/>
+    <path d="M-6 0 L52 -34 L110 0z" fill="hsl({{ 8 + (i % 3) * 8 }} 45% 42%)"/>
+    {% for w in range(3) %}<rect x="{{ 14 + w * 30 }}" y="26" width="18" height="26" rx="2" fill="#2d3a45" opacity=".85"/><rect x="{{ 14 + w * 30 }}" y="74" width="18" height="26" rx="2" fill="#2d3a45" opacity=".85"/>{% end %}
+  </g>
+  {% end %}
+  <path d="M0 330 L1200 250 V420 H0z" fill="#6f6556"/>
+  <path d="M0 330 L1200 250" stroke="#2c2a26" stroke-width="5" fill="none"/>
+  <g transform="translate(560 244) rotate(-4)">
+    <rect width="190" height="78" rx="12" fill="#b3261e"/><rect x="0" y="40" width="190" height="14" fill="#f3e9d2"/>
+    {% for w in range(4) %}<rect x="{{ 14 + w * 44 }}" y="12" width="32" height="24" rx="3" fill="#f3e9d2"/>{% end %}
+    <rect x="86" y="-18" width="3" height="20" fill="#2c2a26"/><path d="M40 -18 H140" stroke="#2c2a26" stroke-width="3"/>
+    <circle cx="36" cy="82" r="9" fill="#2c2a26"/><circle cx="154" cy="82" r="9" fill="#2c2a26"/>
+  </g>
+</svg>
+{% end %}
+
+<div class="sheet">
+  <header class="flag">
+    <div class="top"><span>Vol. CLXII &middot; No. 349</span><span>Sunday, 14 December 2026</span><span>Marrowby</span></div>
+    <h2>The Harbor Ledger</h2>
+    <div class="motto">Honest reporting since 1864</div>
+  </header>
+  <nav class="sections" aria-label="Sections">{% for s in sections %}<span>{{ s }}</span>{% end %}</nav>
+
+  <article>
+    <div class="kicker">City &middot; Transport</div>
+    <h1>The tram climbs Cooper's Hill again</h1>
+    <p class="deck">After eleven years, a restored line carries its first passengers, and a city debates how much of the past to bring back.</p>
+    <div class="meta"><span class="by">By Marta Ilves and Chen Wu</span><span>Photographs by Dara Boyle</span><span>Updated 6:40 p.m.</span><span>6 min read</span></div>
+
+    <figure class="lead">
+      {{ scene() }}
+      <figcaption><b>Cooper's Hill.</b> The first car of the day passes the old customs house on its way to the upper town. Illustration for this story.</figcaption>
+    </figure>
+
+    <div class="body">
+      {% for para in article.paragraphs %}
+        {% if loop.first %}<p class="first"><span class="dateline">Marrowby &mdash;</span> {{ para }}</p>
+        {% else %}<p>{{ para }}</p>{% end %}
+        {% if loop.index == 2 %}
+        <aside class="facts" aria-label="By the numbers">
+          <h3>By the numbers</h3>
+          <dl>{% for f in facts %}<dt>{{ f.figure }}</dt><dd>{{ f.label }}</dd>{% end %}</dl>
+        </aside>
+        {% end %}
+        {% if loop.index == 5 %}
+        <blockquote class="pull"><p>&ldquo;It is smaller than I remembered, and it is perfect.&rdquo;</p><cite>Imelda Roque, rider on the last car in 2015</cite></blockquote>
+        {% end %}
+      {% end %}
+      <p class="end" aria-hidden="true">&#9670;</p>
+    </div>
+  </article>
+
+  <footer class="foot"><span>&copy; 2026 The Harbor Ledger. All rights reserved.</span><span>Corrections: standards@harborledger.example</span></footer>
+</div>

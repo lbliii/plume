@@ -1,0 +1,74 @@
+[
+ {
+  "sku": "mug-ember",
+  "name": "Ember Mug",
+  "blurb": "Hand-glazed stoneware that keeps coffee warm a little longer.",
+  "kind": "mug",
+  "hue": 16,
+  "cents": 2800,
+  "sale_cents": 2200,
+  "rating": 4.7,
+  "reviews": 312,
+  "tag": "Bestseller"
+ },
+ {
+  "sku": "lamp-arc",
+  "name": "Arc Desk Lamp",
+  "blurb": "A slim brass arm with a warm, dimmable glow.",
+  "kind": "lamp",
+  "hue": 42,
+  "cents": 7400,
+  "sale_cents": null,
+  "rating": 4.5,
+  "reviews": 128,
+  "tag": "New"
+ },
+ {
+  "sku": "plant-fern",
+  "name": "Fern Planter",
+  "blurb": "Self-watering planter in matte clay. Plant sold separately.",
+  "kind": "plant",
+  "hue": 140,
+  "cents": 3600,
+  "sale_cents": 2900,
+  "rating": 4.8,
+  "reviews": 96,
+  "tag": null
+ },
+ {
+  "sku": "bottle-trail",
+  "name": "Trail Bottle",
+  "blurb": "Insulated steel, one litre, fits most cup holders.",
+  "kind": "bottle",
+  "hue": 200,
+  "cents": 3200,
+  "sale_cents": null,
+  "rating": 4.3,
+  "reviews": 540,
+  "tag": null
+ },
+ {
+  "sku": "chair-loft",
+  "name": "Loft Chair",
+  "blurb": "Oak frame, woven seat, flat-packed in one box.",
+  "kind": "chair",
+  "hue": 28,
+  "cents": 18900,
+  "sale_cents": 14900,
+  "rating": 4.6,
+  "reviews": 74,
+  "tag": "Low stock"
+ },
+ {
+  "sku": "clock-studio",
+  "name": "Studio Clock",
+  "blurb": "Silent sweep movement and a face you can read from across the room.",
+  "kind": "clock",
+  "hue": 262,
+  "cents": 4500,
+  "sale_cents": null,
+  "rating": 4.4,
+  "reviews": 61,
+  "tag": null
+ }
+]

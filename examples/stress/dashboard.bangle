@@ -1,0 +1,238 @@
+@bangle 1
+title = "Atlas | Store analytics"
+description = "Dashboard: dark theme, metric cards, server-drawn SVG charts, CSS bars, donut and filter chips."
+lang = "en"
+route = "/stress/dashboard"
+
+@data
+[types.Kpi]
+name = "str"
+value = "str"
+delta = "float"
+spark = "list[float]"
+
+[types.Share]
+name = "str"
+pct = "float"
+
+[types.Page]
+path = "str"
+views = "int"
+pct = "int"
+
+[types.View]
+kpis = "list[Kpi]"
+revenue = "list[float]"
+ticks = "list[str]"
+channels = "list[Share]"
+weekdays = "list[int]"
+pages = "list[Page]"
+
+[assets]
+type = "dict[str, dict[str, str]]"
+file = "dashboard-assets.json"
+
+[views]
+type = "dict[str, View]"
+file = "metrics.json"
+doc = "Nine precomputed views, keyed period-segment, for example 30d-all."
+
+[period]
+type = "str"
+value = "30d"
+state = true
+doc = "Selected time range: 7d, 30d or 90d."
+
+[segment]
+type = "str"
+value = "all"
+state = true
+doc = "Selected customer segment: all, web or ios."
+
+[days]
+type = "list[str]"
+value = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+@layout
+<style>
+@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mono Bangle"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --bg: #0a0f1d; --panel: #121a2f; --panel2: #18223c; --line: #25314f; --ink: #e8edf8; --muted: #8b98b8;
+  --c1: #5eead4; --c2: #a78bfa; --c3: #fbbf24; --c4: #f472b6; --up: #4ade80; --down: #fb7185;
+  --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Bangle", ui-monospace, monospace;
+  --gap: clamp(.7rem, 1.6vw, 1.1rem);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(60rem 30rem at 85% -10%, #1b2750 0, transparent 60%), var(--bg); color: var(--ink); font: 400 .95rem/1.45 var(--sans); }
+.wrap { max-width: 82rem; margin: 0 auto; padding: 1.2rem clamp(.8rem, 3vw, 2rem) 2.4rem; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; margin-bottom: 1.2rem; }
+.brand { font: 700 1.25rem var(--sans); letter-spacing: -.01em; } .brand i { display: inline-block; width: .8rem; height: .8rem; margin-right: .55rem; border-radius: 50%; background: conic-gradient(var(--c1), var(--c2), var(--c4), var(--c1)); }
+.sub { color: var(--muted); font-size: .8rem; margin-top: .1rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .6rem; }
+.seg { display: inline-flex; padding: .2rem; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; }
+.chip { appearance: none; border: 0; background: transparent; color: var(--muted); font: 600 .8rem var(--sans); padding: .38rem .85rem; border-radius: 999px; cursor: pointer; text-transform: uppercase; letter-spacing: .06em; }
+.chip:hover { color: var(--ink); }
+.chip.on { background: var(--c1); color: #05201c; }
+.chip:focus-visible { outline: 2px solid var(--c2); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
+.card { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; padding: 1rem 1.1rem; min-width: 0; }
+.card h3 { margin: 0 0 .7rem; font: 600 .72rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.kpi { grid-column: span 3; }
+.kpi .v { font: 600 clamp(1.5rem, 1.1rem + 1.2vw, 2.1rem)/1.1 var(--mono); letter-spacing: -.02em; margin: .1rem 0 .3rem; }
+.kpi .d { font: 600 .78rem var(--mono); } .d.up { color: var(--up); } .d.down { color: var(--down); }
+.kpi svg { display: block; width: 100%; height: 2.2rem; margin-top: .5rem; }
+.wide { grid-column: span 8; } .third { grid-column: span 4; } .half { grid-column: span 6; }
+.chart { position: relative; padding-left: 3.1rem; }
+.chart .plot { position: relative; height: 15rem; }
+.chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chart .y { position: absolute; left: -3.1rem; top: 0; bottom: 0; width: 2.8rem; display: flex; flex-direction: column; justify-content: space-between; text-align: right; font: 500 .68rem var(--mono); color: var(--muted); }
+.chart .x { display: flex; justify-content: space-between; margin-top: .45rem; font: 500 .68rem var(--mono); color: var(--muted); }
+.donutwrap { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+.donut { width: 9.5rem; flex: none; }
+.legend { list-style: none; margin: 0; padding: 0; flex: 1 1 8rem; display: grid; gap: .5rem; }
+.legend li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: .85rem; }
+.legend b { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-right: .5rem; vertical-align: -.05em; }
+.legend span.n { font: 500 .8rem var(--mono); color: var(--muted); }
+.bars { display: flex; align-items: flex-end; gap: .6rem; height: 11rem; padding-top: .5rem; }
+.bars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: .35rem; font: 500 .68rem var(--mono); color: var(--muted); }
+.bars i { display: block; width: 100%; max-width: 2.6rem; min-height: 4px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--c2), #5b4bb5); }
+.bars div.max i { background: linear-gradient(180deg, var(--c1), #1f8f80); }
+.pages { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.pages td { padding: .5rem 0; border-top: 1px solid var(--line); }
+.pages td:first-child { font-family: var(--mono); font-size: .78rem; width: 42%; word-break: break-all; padding-right: .8rem; }
+.pages .track { height: .5rem; border-radius: 99px; background: var(--line); overflow: hidden; } .pages .track i { display: block; height: 100%; width: var(--w); background: linear-gradient(90deg, var(--c1), var(--c2)); border-radius: 99px; }
+.pages td:last-child { text-align: right; font: 500 .8rem var(--mono); width: 4.5rem; color: var(--muted); }
+.note { margin-top: 1rem; color: var(--muted); font-size: .78rem; }
+@media (max-width: 1100px) { .kpi { grid-column: span 6; } .wide, .third { grid-column: span 12; } .half { grid-column: span 12; } }
+@media (max-width: 560px) {
+  .pages td:first-child { width: 52%; font-size: .7rem; padding-right: .5rem; } .pages td:last-child { width: 3.6rem; }
+  .kpi { grid-column: span 6; padding: .8rem; } .card { padding: .85rem; border-radius: 14px; }
+  .chart .plot { height: 11rem; } .donut { width: 7.5rem; } .filters { width: 100%; } .seg { flex: 1; } .chip { flex: 1; padding-inline: .3rem; }
+}
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .2s; } .card:hover { border-color: #3a4a76; } }
+</style>
+
+{% def line(values: list[float], w: int, h: int, uid: str, color: str, grid: bool = false) %}
+  {% let hi = (values | max) * 1.05 %}
+  {% let lo = (values | min) * 0.85 %}
+  {% let n = values | length %}
+  <svg viewBox="0 0 {{ w }} {{ h }}" preserveAspectRatio="none" role="img" aria-label="Line chart">
+    <defs><linearGradient id="fill-{{ uid }}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ color }}" stop-opacity=".38"/><stop offset="1" stop-color="{{ color }}" stop-opacity="0"/></linearGradient></defs>
+    {% if grid %}{% for k in range(1, 4) %}<line x1="0" x2="{{ w }}" y1="{{ h * k // 4 }}" y2="{{ h * k // 4 }}" stroke="#25314f" stroke-width="1" vector-effect="non-scaling-stroke"/>{% end %}{% end %}
+    <polygon fill="url(#fill-{{ uid }})" points="0,{{ h }} {% for v in values %}{{ (loop.index0 * w / (n - 1)) | round(1) }},{{ (h - (v - lo) / (hi - lo) * h) | round(1) }} {% end %}{{ w }},{{ h }}"/>
+    <polyline fill="none" stroke="{{ color }}" stroke-width="{{ 2 if grid else 1.5 }}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="{% for v in values %}{{ (loop.index0 * w / (n - 1)) | round(1) }},{{ (h - (v - lo) / (hi - lo) * h) | round(1) }} {% end %}"/>
+    {% if grid %}{% for v in values %}<rect x="{{ (loop.index0 * w / n) | round(1) }}" y="0" width="{{ (w / n) | round(1) }}" height="{{ h }}" fill="transparent"><title>{{ v | int | commas }}</title></rect>{% end %}{% end %}
+  </svg>
+{% end %}
+
+{% def yaxis(values: list[float]) %}
+  {% let hi = (values | max) * 1.05 %}
+  {% let lo = (values | min) * 0.85 %}
+  <div class="y" aria-hidden="true">{% for k in range(4) %}<span>{{ (hi - (hi - lo) * k / 3) | int | commas }}</span>{% end %}</div>
+{% end %}
+
+{% let view = views[period ~ '-' ~ segment] %}
+{% let colors = ['#5eead4', '#a78bfa', '#fbbf24', '#f472b6'] %}
+
+<div class="wrap">
+  <header class="bar">
+    <div><div class="brand"><i></i>Atlas</div><div class="sub">Store analytics &middot; up to 12 Dec 2026</div></div>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Period"><button type="button" id="period-7d" class="chip{{ ' on' if period == '7d' else '' }}" aria-pressed="{{ 'true' if period == '7d' else 'false' }}">7d</button><button type="button" id="period-30d" class="chip{{ ' on' if period == '30d' else '' }}" aria-pressed="{{ 'true' if period == '30d' else 'false' }}">30d</button><button type="button" id="period-90d" class="chip{{ ' on' if period == '90d' else '' }}" aria-pressed="{{ 'true' if period == '90d' else 'false' }}">90d</button></div>
+      <div class="seg" role="group" aria-label="Segment"><button type="button" id="segment-all" class="chip{{ ' on' if segment == 'all' else '' }}" aria-pressed="{{ 'true' if segment == 'all' else 'false' }}">all</button><button type="button" id="segment-web" class="chip{{ ' on' if segment == 'web' else '' }}" aria-pressed="{{ 'true' if segment == 'web' else 'false' }}">web</button><button type="button" id="segment-ios" class="chip{{ ' on' if segment == 'ios' else '' }}" aria-pressed="{{ 'true' if segment == 'ios' else 'false' }}">ios</button></div>
+    </div>
+  </header>
+
+  <section class="grid">
+    {% for k in view.kpis %}
+    <article class="card kpi">
+      <h3>{{ k.name }}</h3>
+      <div class="v">{{ k.value }}</div>
+      <div class="d {{ 'up' if k.delta >= 0 else 'down' }}">{{ '+' if k.delta >= 0 else '' }}{{ k.delta }}%</div>
+      {{ line(k.spark, 120, 36, 'k' ~ loop.index0, colors[loop.index0]) }}
+    </article>
+    {% end %}
+
+    <article class="card wide">
+      <h3>Revenue per day</h3>
+      <div class="chart">
+        <div class="plot">{{ yaxis(view.revenue) }}{{ line(view.revenue, 640, 240, 'rev', '#5eead4', true) }}</div>
+        <div class="x">{% for t in view.ticks %}<span>{{ t }}</span>{% end %}</div>
+      </div>
+    </article>
+
+    <article class="card third">
+      <h3>Traffic sources</h3>
+      <div class="donutwrap">
+        {% let off = 0 %}
+        <svg class="donut" viewBox="0 0 36 36" role="img" aria-label="Traffic sources donut chart">
+          <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#25314f" stroke-width="5"/>
+          {% for c in view.channels %}
+          <circle cx="18" cy="18" r="15.9155" fill="none" stroke="{{ colors[loop.index0] }}" stroke-width="5" stroke-dasharray="{{ c.pct }} {{ 100 - c.pct }}" stroke-dashoffset="{{ 25 - off }}"><title>{{ c.name }} {{ c.pct }}%</title></circle>
+          {% let off = off + c.pct %}
+          {% end %}
+        </svg>
+        <ul class="legend">{% for c in view.channels %}<li><span><b style="background:{{ colors[loop.index0] }}"></b>{{ c.name }}</span><span class="n">{{ c.pct }}%</span></li>{% end %}</ul>
+      </div>
+    </article>
+
+    <article class="card half">
+      <h3>Orders by weekday</h3>
+      {% let top = view.weekdays | max %}
+      <div class="bars">{% for n in view.weekdays %}<div class="{{ 'max' if n == top else '' }}"><span>{{ n }}</span><i style="height:{{ n * 100 // top }}%"></i><span>{{ days[loop.index0] }}</span></div>{% end %}</div>
+    </article>
+
+    <article class="card half">
+      <h3>Top pages</h3>
+      <table class="pages"><tbody>
+        {% for p in view.pages %}<tr><td>{{ p.path }}</td><td><div class="track"><i style="--w:{{ p.pct }}%"></i></div></td><td>{{ p.views | commas }}</td></tr>{% end %}
+      </tbody></table>
+    </article>
+  </section>
+  <p class="note">Charts are drawn on the server from the data block, so they appear without any script.</p>
+</div>
+
+@interactions
+[period_7d]
+on = "click"
+element = "period-7d"
+do = "set"
+state = "period"
+to = "7d"
+
+[period_30d]
+on = "click"
+element = "period-30d"
+do = "set"
+state = "period"
+to = "30d"
+
+[period_90d]
+on = "click"
+element = "period-90d"
+do = "set"
+state = "period"
+to = "90d"
+
+[segment_all]
+on = "click"
+element = "segment-all"
+do = "set"
+state = "segment"
+to = "all"
+
+[segment_web]
+on = "click"
+element = "segment-web"
+do = "set"
+state = "segment"
+to = "web"
+
+[segment_ios]
+on = "click"
+element = "segment-ios"
+do = "set"
+state = "segment"
+to = "ios"

@@ -1,0 +1,200 @@
+@bangle 1
+title = "Hearth & Co. | Winter Sale"
+description = "Store product page: product grid, sale prices and add-to-cart as one post interaction."
+lang = "en"
+route = "/stress/store"
+
+@data
+[types.Product]
+sku = "str"
+name = "str"
+blurb = "str"
+kind = "str"
+hue = "int"
+cents = "int"
+sale_cents = "int?"
+rating = "float"
+reviews = "int"
+tag = "str?"
+
+[assets]
+type = "dict[str, dict[str, str]]"
+file = "store-assets.json"
+doc = "Fonts as data URIs. A .bangle file cannot link to a font file, so they ride in a JSON file."
+
+[products]
+type = "list[Product]"
+file = "products.json"
+
+[cart_count]
+type = "int"
+input = true
+default = 2
+
+[cart_cents]
+type = "int"
+input = true
+default = 4800
+doc = "Cart subtotal in cents. The host recomputes it after each add."
+
+@layout
+<style>
+@font-face { font-family: "Fraunces Bangle"; src: url({{ assets.fonts.display }}) format("woff2"); font-weight: 500 800; font-display: swap; }
+@font-face { font-family: "DM Sans Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 400 700; font-display: swap; }
+:root {
+  --bg: #faf5ec; --ink: #2b241f; --muted: #7d7165; --card: #ffffff; --line: #eadfce;
+  --accent: #c4512f; --accent-ink: #ffffff; --sale: #b3261e; --ok: #2f6f4f;
+  --radius: 18px; --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 8px 24px rgba(60, 40, 20, .08);
+  --display: "Fraunces Bangle", Georgia, serif; --sans: "DM Sans Bangle", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--sans); }
+.wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 0; }
+.brand { font: 700 1.6rem/1 var(--display); letter-spacing: -.01em; }
+.brand span { color: var(--accent); }
+.cart { display: flex; align-items: center; gap: 1rem; }
+.cart-icon { position: relative; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); display: grid; place-items: center; }
+.cart-icon svg { width: 1.4rem; height: 1.4rem; }
+.cart-icon b { position: absolute; top: -.2rem; right: -.2rem; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: .75rem; display: grid; place-items: center; }
+.ship { width: 11rem; }
+.ship i { display: block; height: .45rem; border-radius: 99px; background: var(--line); overflow: hidden; }
+.ship i::after { content: ""; display: block; height: 100%; width: var(--p); background: var(--ok); border-radius: inherit; }
+.promo { border-radius: var(--radius); padding: 2.2rem clamp(1.25rem, 4vw, 3rem); color: #fff; background: radial-gradient(circle at 85% 20%, #e8855f 0, transparent 45%), linear-gradient(120deg, #7a2e1b, #c4512f); display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.promo h1 { margin: 0; font: 700 clamp(2rem, 5vw, 3.4rem)/1.02 var(--display); letter-spacing: -.02em; }
+.promo p { margin: .6rem 0 0; max-width: 28rem; opacity: .92; }
+.promo .code { font: 700 1.1rem var(--display); border: 2px dashed rgba(255,255,255,.7); padding: .5rem 1rem; border-radius: 12px; }
+.grid { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+.card { position: relative; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; height: 100%; }
+.art { aspect-ratio: 5 / 4; display: grid; place-items: center; background: hsl(var(--h) 60% 94%); }
+.art svg { width: 78%; height: auto; }
+.badge { position: absolute; top: .8rem; left: .8rem; padding: .25rem .6rem; border-radius: 99px; font-size: .75rem; font-weight: 700; background: var(--sale); color: #fff; }
+.tag { position: absolute; top: .8rem; right: .8rem; padding: .25rem .6rem; border-radius: 99px; font-size: .72rem; font-weight: 700; background: rgba(255,255,255,.9); color: var(--ink); }
+.body { padding: 1rem 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
+.body h3 { margin: 0; font: 600 1.15rem/1.2 var(--display); }
+.body p { margin: 0; color: var(--muted); font-size: .9rem; flex: 1; }
+.stars { display: flex; gap: .1rem; }
+.stars svg { width: .95rem; height: .95rem; }
+.buy { display: flex; align-items: center; justify-content: space-between; margin-top: .6rem; }
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5rem; min-width: 0; }
+.price strong { font: 700 1.3rem var(--display); }
+.price strong.on-sale { color: var(--sale); }
+.price s { color: var(--muted); font-size: .9rem; }
+.add { width: 2.9rem; height: 2.9rem; border: 0; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; cursor: pointer; transition: transform .12s, background .12s; }
+.add:hover { background: var(--accent); transform: scale(1.06); }
+.add:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.add svg { width: 1.3rem; height: 1.3rem; }
+@media (max-width: 640px) {
+  .wrap { padding: 0 .9rem 3rem; }
+  .ship { width: 5rem; }
+  .promo { padding: 1.5rem 1.2rem; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: 1.2rem; }
+  .body { padding: .75rem .8rem .9rem; }
+  .body p { display: none; }
+  .body h3 { font-size: 1rem; }
+  .price strong { font-size: 1.1rem; }
+  .add { width: 2.5rem; height: 2.5rem; }
+  .badge, .tag { font-size: .65rem; padding: .15rem .45rem; }
+}
+@media (prefers-reduced-motion: reduce) { .add { transition: none; } }
+</style>
+
+{% def money(c) %}&#36;{{ c // 100 }}.{{ '{:02d}' | format(c % 100) }}{% end %}
+
+{% def icon(name) %}
+{% if name == "cart" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
+{% elif name == "plus" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+{% elif name == "star" %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.6 6.4 19.8l1.3-6.2L3 9.3l6.3-.7z" fill="currentColor"/></svg>
+{% end %}
+{% end %}
+
+{% def art(kind, hue) %}
+<svg viewBox="0 0 200 160" role="img" aria-label="{{ kind }} illustration">
+  <ellipse cx="100" cy="142" rx="62" ry="8" fill="rgba(0,0,0,.08)"/>
+  {% if kind == "mug" %}
+    <path d="M62 52h72v60a22 22 0 0 1-22 22H84a22 22 0 0 1-22-22z" fill="hsl({{ hue }} 62% 55%)"/>
+    <path d="M134 66h8a16 16 0 0 1 0 32h-8" fill="none" stroke="hsl({{ hue }} 62% 45%)" stroke-width="9" stroke-linecap="round"/>
+    <rect x="62" y="52" width="72" height="12" rx="6" fill="hsl({{ hue }} 62% 70%)"/>
+    <path d="M88 38c-8-8 8-12 0-22M110 38c-8-8 8-12 0-22" fill="none" stroke="hsl({{ hue }} 30% 70%)" stroke-width="4" stroke-linecap="round"/>
+  {% elif kind == "lamp" %}
+    <rect x="66" y="132" width="68" height="8" rx="4" fill="hsl({{ hue }} 50% 38%)"/>
+    <path d="M100 132V70L134 40" fill="none" stroke="hsl({{ hue }} 58% 48%)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M120 30l36 18-14 22z" fill="hsl({{ hue }} 74% 56%)"/>
+    <circle cx="146" cy="76" r="18" fill="hsl({{ hue }} 100% 80%)" opacity=".55"/>
+  {% elif kind == "plant" %}
+    <path d="M66 96h68l-8 40a8 8 0 0 1-8 6H82a8 8 0 0 1-8-6z" fill="hsl(20 55% 56%)"/>
+    <rect x="62" y="88" width="76" height="14" rx="6" fill="hsl(20 55% 66%)"/>
+    <g fill="hsl({{ hue }} 45% 42%)"><ellipse cx="100" cy="56" rx="12" ry="36"/><ellipse cx="74" cy="66" rx="10" ry="30" transform="rotate(-32 74 66)"/><ellipse cx="126" cy="66" rx="10" ry="30" transform="rotate(32 126 66)"/></g>
+  {% elif kind == "bottle" %}
+    <rect x="86" y="14" width="28" height="16" rx="5" fill="hsl({{ hue }} 25% 25%)"/>
+    <path d="M90 30h20v14c14 6 22 16 22 30v50a14 14 0 0 1-14 14H82a14 14 0 0 1-14-14V74c0-14 8-24 22-30z" fill="hsl({{ hue }} 70% 52%)"/>
+    <rect x="72" y="86" width="56" height="26" rx="4" fill="rgba(255,255,255,.7)"/>
+  {% elif kind == "chair" %}
+    <rect x="62" y="30" width="14" height="76" rx="5" fill="hsl({{ hue }} 55% 40%)"/>
+    <rect x="62" y="30" width="62" height="46" rx="8" fill="hsl({{ hue }} 55% 60%)"/>
+    <rect x="58" y="92" width="86" height="14" rx="6" fill="hsl({{ hue }} 55% 46%)"/>
+    <path d="M66 106l-6 32M138 106l6 32M110 106l-4 32" stroke="hsl({{ hue }} 55% 36%)" stroke-width="8" stroke-linecap="round"/>
+  {% elif kind == "clock" %}
+    <circle cx="100" cy="76" r="54" fill="hsl({{ hue }} 55% 36%)"/>
+    <circle cx="100" cy="76" r="46" fill="#fff"/>
+    <path d="M100 76V42M100 76l22 12" stroke="hsl({{ hue }} 55% 24%)" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="100" cy="76" r="5" fill="hsl({{ hue }} 55% 24%)"/>
+  {% end %}
+</svg>
+{% end %}
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Hearth<span>&amp;</span>Co.</div>
+    {% block cart %}
+    <div id="cart" class="cart" role="status" aria-live="polite" aria-label="Cart: {{ cart_count }} items, {{ money(cart_cents) }}">
+      <div class="ship" style="--p: {{ [cart_cents * 100 // 5000, 100] | min }}%"><i></i></div>
+      <div class="cart-icon">{{ icon("cart") }}<b>{{ cart_count }}</b></div>
+    </div>
+    {% end %}
+  </header>
+
+  <section class="promo">
+    <div>
+      <h1>Winter sale</h1>
+      <p>Warm things for cold mornings. Prices are already marked down, no code needed.</p>
+    </div>
+    <div class="code">Free shipping over &#36;50</div>
+  </section>
+
+  <form id="shop" method="post" action="/cart/add">
+    <ul class="grid">
+    {% for p in products %}
+      <li>
+        <article class="card" style="--h: {{ p.hue }}">
+          <div class="art">{{ art(p.kind, p.hue) }}</div>
+          {% if p.sale_cents %}<span class="badge">-{{ (p.cents - p.sale_cents) * 100 // p.cents }}%</span>{% end %}
+          {% if p.tag %}<span class="tag">{{ p.tag }}</span>{% end %}
+          <div class="body">
+            <h3>{{ p.name }}</h3>
+            <div class="stars" role="img" aria-label="{{ p.rating }} out of 5, {{ p.reviews }} reviews" style="color: #e0a323">
+              {% for i in range(5) %}<span style="opacity: {{ 1 if i < (p.rating | round(0)) else 0.25 }}">{{ icon("star") }}</span>{% end %}
+            </div>
+            <p>{{ p.blurb }}</p>
+            <div class="buy">
+              <div class="price">
+                {% if p.sale_cents %}<strong class="on-sale">{{ money(p.sale_cents) }}</strong><s>{{ money(p.cents) }}</s>{% else %}<strong>{{ money(p.cents) }}</strong>{% end %}
+              </div>
+              <button class="add" type="submit" name="sku" value="{{ p.sku }}" aria-label="Add {{ p.name }} to cart">{{ icon("plus") }}</button>
+            </div>
+          </div>
+        </article>
+      </li>
+    {% end %}
+    </ul>
+  </form>
+</div>
+
+@interactions
+[add_to_cart]
+on = "submit"
+element = "shop"
+do = "post"
+path = "/cart/add"
+replace = "cart"
+swap = "outerHTML"

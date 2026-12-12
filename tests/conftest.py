@@ -22,3 +22,13 @@ def doc(*, data: str = "", layout: str = "<p>hi</p>", interactions: str = "", he
     if interactions:
         parts.append(f"\n@interactions\n{interactions}\n")
     return "".join(parts)
+
+
+@pytest.fixture
+def samples(tmp_path) -> Path:
+    """The three top-level samples only, without the nested stress pages."""
+    import shutil
+
+    for f in EXAMPLES.glob("*.*"):
+        shutil.copy(f, tmp_path / f.name)
+    return tmp_path
