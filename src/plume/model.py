@@ -99,6 +99,26 @@ class Interaction:
 
 
 @dataclass(frozen=True, slots=True)
+class Keep:
+    """State that survives partial navigation (@keep). See docs/design/state-across-navigation.md.
+
+    kind "field": the value of an input, textarea, select or every named control of a
+    form is saved per tab and put back when the element is on screen again.
+    kind "element": the live element is carried across swaps when the next page has
+    an element with the same id.
+    """
+
+    name: str
+    kind: str  # "field" | "element"
+    target: str  # element id in the layout
+    by: tuple[str, ...] | None = None  # route parameters that split the saved value; None = the file's folder parameters
+    clear: str = "submit"  # "submit" | "never" (fields only)
+    version: int = 1
+    max_age: int | None = None  # seconds
+    line: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class LiveSub:
     """Keep one block current: when the app publishes to topic, re-render block with the
     payload as the data entry named data, and put it into the element with id element."""
@@ -131,6 +151,7 @@ class PlumeDocument:
     interactions: tuple[Interaction, ...] = ()
     path: Path | None = field(default=None, compare=False)
     live: tuple[LiveSub, ...] = ()
+    keeps: tuple[Keep, ...] = ()
 
     def record_map(self) -> dict[str, dict[str, TypeRef]]:
         return {r.name: dict(r.fields) for r in self.types}

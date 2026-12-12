@@ -2,7 +2,7 @@
    Modules call the base and never patch it. Spec: docs/design/form-submissions.md */
 (() => {
   "use strict";
-  if (window.Plume) return;
+  if (window.Plume && window.Plume.version) return; /* keep.js may create window.Plume first; extend it */
   const d = document;
   const inits = [];
   const plugins = new Map();
@@ -85,7 +85,7 @@
     },
     navigate(url) { if (sameOrigin(url)) location.assign(url); },
   };
-  window.Plume = Plume;
+  window.Plume = Object.assign(window.Plume || {}, Plume);
 
   const start = () => { runInits(d.body); emit(d, "init", { version: Plume.version }); };
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", start, { once: true });

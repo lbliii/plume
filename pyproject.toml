@@ -24,7 +24,7 @@ plume = "plume.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-plume = ["py.typed", "runtime/*.js", "static/*.js"]
+plume = ["py.typed", "keep.js", "runtime/*.js", "static/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

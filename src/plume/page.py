@@ -71,6 +71,7 @@ def analyze(
         called = frozenset(components_mod.called_names(template))
         validate.validate_layout(doc, template, scan, env, report, names, called)
         validate.validate_interactions(doc, template, report)
+        validate.validate_keeps(doc, report)
         validate.validate_live(doc, template, report)
         if components is not None and names:
             components_mod.check_calls(template, components, doc.data_by_name(), report, doc.layout.first_line, component_types, exclude=set())

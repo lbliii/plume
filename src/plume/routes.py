@@ -31,6 +31,7 @@ from plume.diagnostics import PlumeNotFound
 from plume.model import FileSource, InputSource, Interaction, PostEffect
 from plume.page import Analysis, Page, analyze
 from plume import validate
+from plume import keep as keep_mod
 
 PAGE_FILE = "page.plume"
 LAYOUT_FILE = "_layout.plume"
@@ -219,6 +220,7 @@ class RouteTree:
                 self._check_layout(rel, page)
         for route in self.routes:
             self._check_route(route)
+        self._check_keep_names()
         for rel, page in self._pages.items():
             folder = {m.group(1) for s in Path(rel).parent.parts if (m := _PARAM.match(s))}
             for it in enhance.posts(page.document):
@@ -226,6 +228,19 @@ class RouteTree:
                 for name in enhance.placeholders(it.effect.path):
                     if name not in folder:
                         self._err("BNG-524", rel, f"{it.name}: path names {{{name}}}, which is not a parameter of this folder", "use a parameter folder above this file, or write the path out", it.line)
+
+
+    def _check_keep_names(self) -> None:
+        """Keep names are app-wide; every file that uses a name must mean the same thing by it."""
+        first: dict[str, tuple[str, tuple]] = {}
+        for rel, page in sorted(self._pages.items()):
+            folder = _folder_params(rel)
+            for k in page.document.keeps:
+                shape = (k.kind, k.version, k.clear, k.max_age, k.by if k.by is not None else folder)
+                if k.name not in first:
+                    first[k.name] = (rel, shape)
+                elif first[k.name][1] != shape:
+                    self._err("BNG-582", rel, f"keep {k.name} is declared differently in {first[k.name][0]}", "a keep name is shared by the whole app; use the same kind, by, clear, version and max_age, or pick another name", k.line)
 
     # -- post interactions -----------------------------------------------
 
@@ -300,6 +315,19 @@ class RouteTree:
                 if isinstance(d.source, FileSource) and d.source.pick and not set(d.source.pick) <= set(route.params):
                     bad = [p for p in d.source.pick if p not in route.params]
                     self._err("BNG-517", rel, f"{d.name} picks by {bad[0]!r}, which is not a parameter of {route.pattern}", None, d.line)
+        targets: dict[str, str] = {}
+        for rel in (*route.layouts, route.page):
+            p = self._pages.get(rel)
+            if p is None:
+                continue
+            folder = _folder_params(rel)
+            for k in p.document.keeps:
+                for b in k.by or ():
+                    if b not in folder:
+                        self._err("BNG-580", rel, f"keep {k.name} splits by {b!r}, which is not a parameter of this folder", "by may only name {param} folders at or above the file" if folder else "this folder has no parameters; remove by", k.line)
+                if k.target in targets and targets[k.target] != rel:
+                    self._err("BNG-581", rel, f"keep {k.name}: #{k.target} is also kept by {targets[k.target]} on {route.pattern}", "keep an element in one file of the chain", k.line)
+                targets.setdefault(k.target, rel)
 
     # -- matching and rendering -----------------------------------------
 
@@ -318,6 +346,22 @@ class RouteTree:
         except KeyError:
             raise RouteNotFound(f"{rel} did not load; run plume check") from None
 
+    @property
+    def keeps_fields(self) -> bool:
+        """True when any file in the tree keeps a field, so full documents carry the keep runtime."""
+        return any(k.kind == "field" for p in self._pages.values() for k in p.document.keeps)
+
+    def _apply_keeps(self, text: str, route: Route, params: dict[str, str], namespace: str) -> str:
+        for rel in (*route.layouts, route.page):
+            page = self._pages.get(rel)
+            if page is None:
+                continue
+            folder = _folder_params(rel)
+            for k in page.document.keeps:
+                key = keep_mod.storage_key(namespace, k.name, keep_mod.split_values(k, folder, params))
+                text, _ = keep_mod.inject(text, k.target, keep_mod.keep_attributes(k, key))
+        return text
+
     def render(
         self,
         path: str,
@@ -327,10 +371,12 @@ class RouteTree:
         inputs: dict[str, dict[str, object]] | None = None,
         head: str = "",
         csrf_field: str = "",
+        namespace: str = "",
     ) -> str:
         """Render a URL with its layouts composed.
 
         from_slot=d renders only what goes inside layout d's slot (for a partial swap).
+        namespace splits kept state (@keep) by tenant or user; see state-across-navigation.md.
         """
         route, params = self.match(path)
         url = route.url(params)
@@ -361,6 +407,9 @@ class RouteTree:
                 f'<div class="plume-layout" hx-boost="true" hx-target="#{SLOT_PREFIX}{depth}" '
                 f'hx-swap="innerHTML transition:true show:window:top" style="display:contents">{inner}</div>'
             )
+        body = self._apply_keeps(body, route, params, namespace)
+        if oob:
+            oob = self._apply_keeps(oob, route, params, namespace)
         title = html.escape(page.title)
         if from_slot is not None:
             return enhance.fill_csrf(f"<title>{title}</title>{body}{oob}", csrf_field)
@@ -373,7 +422,7 @@ class RouteTree:
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>{title}</title>\n{desc}"
             "<style>@view-transition{navigation:auto}.plume-slot{view-transition-name:plume-slot}</style>\n"
-            f"{head}</head>\n<body>\n{body}\n</body>\n</html>\n",
+            f"{head}{keep_mod.runtime_tag() if self.keeps_fields else ''}</head>\n<body>\n{body}\n</body>\n</html>\n",
             csrf_field,
         )
 
@@ -526,6 +575,10 @@ class RouteTree:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(self.render(url, head=head), encoding="utf-8")
         return urls
+
+
+def _folder_params(rel: str) -> tuple[str, ...]:
+    return tuple(m.group(1) for s in Path(rel).parent.parts if (m := _PARAM.match(s)))
 
 
 def _inputs(page: Page, params: dict[str, str]) -> dict[str, object]:

@@ -145,16 +145,19 @@ class PlumeRoutes:
     stays on screen. Otherwise the client is sent to the URL with a full load.
     """
 
-    def __init__(self, directory: str | Path, *, actions: Any = None, live: Any = None, live_authorize: Any = None) -> None:
+    def __init__(self, directory: str | Path, *, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None) -> None:
         """actions: plume.actions.Actions for post interactions.
 
         live: a plume.live.LiveHub; turns on @live subscriptions (SSE on each page's own URL).
         live_authorize(request, topics) -> bool (or awaitable): an extra gate on each stream.
+
+        state_namespace(request) -> str splits kept state (@keep) by tenant or user.
         """
         from plume.routes import RouteTree
 
         self.tree = RouteTree.load(directory)
         self.actions = actions  # plume.actions.Actions: handlers for post interactions
+        self.state_namespace = state_namespace
         self.live = live
         self.live_authorize = live_authorize
         if live is not None:
@@ -195,6 +198,7 @@ class PlumeRoutes:
 
         async def handler(request: Request) -> Any:
             path = request.path[len(base):] or "/"
+            ns = str(self.state_namespace(request)) if self.state_namespace is not None else ""
             try:
                 if live is not None and request.query.get("plume-live") is not None:
                     return await _live_stream(self, request, path, base)
@@ -205,12 +209,12 @@ class PlumeRoutes:
                     current = request.headers.get("hx-current-url")
                     previous = urlsplit(current).path[len(base):] if current else None
                     if tree.shared_depth(path, depth, previous):
-                        body = tree.render(path, from_slot=depth, csrf_field=_csrf_field())
+                        body = tree.render(path, from_slot=depth, csrf_field=_csrf_field(), namespace=ns)
                         if live is not None:
                             body += _manifest(tree, path, base, since)
                         return Response(body)
                     return Response("").with_header("HX-Redirect", request.path)
-                body = tree.render(path, head=head(), csrf_field=_csrf_field())
+                body = tree.render(path, head=head(), csrf_field=_csrf_field(), namespace=ns)
                 if live is not None:
                     tail = _manifest(tree, path, base, since) + f'<script src="{html_escape(script_url)}" defer></script>\n'
                     body = body.replace("</body>", tail + "</body>", 1)
@@ -437,6 +441,7 @@ def route_app(
     *,
     prefix: str = "/",
     actions: Any = None,
+    state_namespace: Any = None,
     live: Any = None,
     live_authorize: Any = None,
     csrf: bool = False,
@@ -468,7 +473,7 @@ def route_app(
         # a per-process key when none is given: fine for the desktop host, sessions reset on restart
         app.add_middleware(SessionMiddleware(SessionConfig(secret_key=secret_key or secrets.token_hex(32))))
         app.add_middleware(CSRFMiddleware())
-    app.mount(prefix, PlumeRoutes(directory, actions=actions, live=live, live_authorize=live_authorize))
+    app.mount(prefix, PlumeRoutes(directory, actions=actions, live=live, live_authorize=live_authorize, state_namespace=state_namespace))
     return app
 
 
