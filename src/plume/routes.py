@@ -578,6 +578,14 @@ class RouteTree:
                 out.append(LivePlan(rel, page.live_sub(name), topic, url))
         return out
 
+    async def validate_subscription(self, path: str, plans: list["LivePlan"], *, request: Any) -> None:
+        """Confirm selected files and records exist after authorization and before streaming."""
+        route, params = self.match(path)
+        values = await self._aresolve(route, params, request)
+        for rel in dict.fromkeys(plan.file for plan in plans):
+            page = self.page(rel)
+            page.context(_inputs(page, params), path=route.url(params), loaded=values.get(rel))
+
     def render_live(self, plan: "LivePlan", payload: object, *, loaded=None) -> str:
         page = self.page(plan.file)
         _, params = self.match(plan.url)
