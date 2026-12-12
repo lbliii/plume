@@ -12,6 +12,7 @@ class PageMeta:
     lang: str = "en"
     description: str | None = None
     route: str | None = None
+    regions: tuple[str, ...] = ()  # blocks that refresh on their own (docs/design/partial-refresh-regions.md)
 
 
 @dataclass(frozen=True, slots=True)

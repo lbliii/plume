@@ -39,7 +39,7 @@ CSS_AT_RULES = frozenset(
 _HEADER = re.compile(r"^@([A-Za-z][A-Za-z0-9_-]*)(?:[ \t]+(\S.*?))?[ \t]*$")
 _TOML_LINE = re.compile(r"\(at line (\d+)")
 
-META_KEYS = ("title", "lang", "description", "route")
+META_KEYS = ("title", "lang", "description", "route", "regions")
 DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick")
 INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "reset", "state", "to")
 LIVE_KEYS = ("topic", "block", "element", "data", "mode", "keep", "doc")
@@ -215,7 +215,11 @@ def _parse_meta(raw: _Raw, report: Report) -> PageMeta | None:
     route = strs["route"]
     if route is not None and not route.startswith("/"):
         report.error("BNG-114", "route must start with /", raw.header_line, f'use route = "/{route}"')
-    return PageMeta(title=title, lang=strs["lang"] or "en", description=strs["description"], route=route)
+    raw_regions = table.get("regions", [])
+    if not isinstance(raw_regions, list) or not all(isinstance(r, str) and r for r in raw_regions):
+        report.error("BNG-360", "regions must be a list of block names", raw.header_line, 'use: regions = ["chat_status"]')
+        raw_regions = []
+    return PageMeta(title=title, lang=strs["lang"] or "en", description=strs["description"], route=route, regions=tuple(raw_regions))
 
 
 # --- @data --------------------------------------------------------------

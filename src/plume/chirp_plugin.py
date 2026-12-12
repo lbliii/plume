@@ -166,6 +166,7 @@ class PlumeRoutes:
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
+        from plume.regions import VARY, RegionNotOnRoute, UnknownRegion, region_from_target
         from plume.routes import SLOT_PREFIX, RouteNotFound
 
         base = prefix.rstrip("/")
@@ -197,6 +198,12 @@ class PlumeRoutes:
         script_url = base + LIVE_SCRIPT_PATH
 
         async def handler(request: Request) -> Any:
+            # one URL answers with a document, a slot or a region depending on these headers
+            out = await answer(request)
+            # a live stream (EventStream) has no headers API, and streams are never cached anyway
+            return out.with_vary(*VARY) if hasattr(out, "with_vary") else out
+
+        async def answer(request: Request) -> Any:
             path = request.path[len(base):] or "/"
             ns = str(self.state_namespace(request)) if self.state_namespace is not None else ""
             try:
@@ -204,6 +211,14 @@ class PlumeRoutes:
                     return await _live_stream(self, request, path, base)
                 since = live.seq if live is not None else 0  # before rendering: nothing published meanwhile is lost
                 target = request.htmx_target_id if request.is_htmx else None
+                region = region_from_target(target)
+                if region is not None:
+                    try:
+                        return Response(tree.render_region_at(path, region))
+                    except UnknownRegion:
+                        return Response(f"unknown region {region}", status=400).with_header("HX-Reswap", "none")
+                    except RegionNotOnRoute:
+                        return Response(f"region {region} is not on this page", status=404).with_header("HX-Reswap", "none")
                 if target and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
                     depth = int(target[len(SLOT_PREFIX):])
                     current = request.headers.get("hx-current-url")
