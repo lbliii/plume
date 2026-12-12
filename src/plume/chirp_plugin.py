@@ -146,6 +146,7 @@ class PlumeRoutes:
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
+        from plume.regions import VARY, RegionNotOnRoute, UnknownRegion, region_from_target
         from plume.routes import SLOT_PREFIX, RouteNotFound
 
         base = prefix.rstrip("/")
@@ -153,9 +154,21 @@ class PlumeRoutes:
         app.register_contract_check(self.check)
 
         async def handler(request: Request) -> Any:
+            # one URL answers with a document, a slot or a region depending on these headers
+            return (await answer(request)).with_vary(*VARY)
+
+        async def answer(request: Request) -> Any:
             path = request.path[len(base):] or "/"
             try:
                 target = request.htmx_target_id if request.is_htmx else None
+                region = region_from_target(target)
+                if region is not None:
+                    try:
+                        return Response(tree.render_region(path, region))
+                    except UnknownRegion:
+                        return Response(f"unknown region {region}", status=400).with_header("HX-Reswap", "none")
+                    except RegionNotOnRoute:
+                        return Response(f"region {region} is not on this page", status=404).with_header("HX-Reswap", "none")
                 if target and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
                     depth = int(target[len(SLOT_PREFIX):])
                     current = request.headers.get("hx-current-url")

@@ -7,6 +7,7 @@ from pathlib import Path
 from kida import SandboxedEnvironment, Template
 
 from plume import layout as layout_mod
+from plume import regions as regions_mod
 from plume import validate
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
 from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
@@ -45,6 +46,8 @@ def analyze(
     if template is not None and validate.check_tags(doc, scan, report):
         validate.validate_layout(doc, template, scan, env, report)
         validate.validate_interactions(doc, template, report)
+        first = doc.layout.first_line - 1
+        regions_mod.check_regions(doc, template, report, {n: ln + first for n, ln in scan.blocks})
     return Analysis(report, doc, template)
 
 
