@@ -59,11 +59,30 @@ class TagScan:
     defs: list[tuple[str, int]] = field(default_factory=list)
 
 
+_STYLE = re.compile(r"(<style\b[^>]*>)(.*?)(</style\s*>)", re.I | re.S)
+_ID_AFTER_BRACE = re.compile(r"\{(?=#[a-zA-Z_-][\w-]*\s*\{)")
+
+
+def protect_css(source: str) -> str:
+    """Disambiguate a minified nested ID selector from a Kida comment opener."""
+    if "{#" not in source or "<style" not in source.lower():
+        return source
+
+    def protect(match: re.Match[str]) -> str:
+        css = match[2]
+        if "#}" in css or "{% raw" in css:
+            return match[0]
+        # A constant emits the same brace, and adds no source lines.
+        return match[1] + _ID_AFTER_BRACE.sub("{{ '{' }}", css) + match[3]
+
+    return _STYLE.sub(protect, source)
+
+
 def scan_tags(source: str) -> TagScan:
     """Read the {% tag %} openers with Kida's lexer. Lines are 1-based within source."""
     scan = TagScan()
     try:
-        tokens = tokenize(source)
+        tokens = tokenize(protect_css(source))
     except LexerError:
         return scan  # compile_layout reports the syntax error
     for i, tok in enumerate(tokens):
@@ -100,7 +119,7 @@ def compile_source(
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            template = env.from_string(source, name=name)
+            template = env.from_string(protect_css(source), name=name)
     except (TemplateSyntaxError, LexerError, TemplateError) as e:
         if report is not None:
             message = getattr(e, "message", None) or str(e).strip().splitlines()[0]
@@ -142,4 +161,6 @@ def call_problem(kida_code: str, message: str, components: frozenset[str] = froz
             return "BNG-540", "error"
         if "unknown param" in message:
             return "BNG-541", "warning"
+    if kida_code == "K-CMP-001" and "missing required" in message:
+        return "BNG-302", "error"
     return "BNG-302", "warning"

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import kida
 import pytest
 
 from plume import PlumeError, PlumeInputError, Page, analyze
@@ -208,10 +209,10 @@ def test_block_names():
     assert find(doc(layout="{% block Bad %}x{% end %}"), "BNG-304")
 
 
-def test_kida_component_call_warnings_come_through_with_file_lines():
+def test_missing_component_arguments_are_errors_with_file_lines():
     text = doc(layout="{% def box(a: str) %}{{ a }}{% end %}\n{{ box(b=1) }}")
     d = find(text, "BNG-302")
-    assert d.severity == "warning" and d.line == line_of(text, "box(b=1)")
+    assert d.severity == "error" and d.line == line_of(text, "box(b=1)")
 
 
 def test_escaping_is_on_for_data():
@@ -326,7 +327,7 @@ def test_cli_check_and_render(examples, capsys):
     assert main(["render", str(examples / "signup.plume"), "--block", "missing"]) == 1
 
 
-@pytest.mark.xfail(strict=True, reason="Kida 0.14.0: render_block fails with NameError when a top-level let uses a filter. Flip when Kida fixes it.")
+@pytest.mark.xfail(kida.__version__ == "0.14.0", strict=True, reason="Kida 0.14.0: render_block fails with NameError when a top-level let uses a filter. Flip when Kida fixes it.")
 def test_render_block_with_a_top_level_let():
     data = '[xs]\ntype = "list[int]"\nvalue = [1, 2]'
     page = Page.from_string(doc(data=data, layout="{% let n = xs | length %}{% block b %}<i>{{ xs }}</i>{% end %}{{ n }}"))

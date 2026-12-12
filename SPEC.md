@@ -335,3 +335,20 @@ Not decided yet: data shared across folders (file paths cannot leave the page's 
 ## 17. Live data subscriptions (DRAFT)
 
 Status: draft for Lawrence's review. A new optional last section, @live, keeps a block current: the app publishes to a topic on a LiveHub, and every open page showing that topic re-renders the block on the server and swaps it in over SSE on the page's own URL. Full design, limits, failure modes and check codes BNG-601..614: docs/design/live-data-subscriptions.md. Sample: examples/live/runs/.
+
+### Author checks
+
+The checker follows declared record types through list loops, direct
+subscripts and simple assignments. Missing required local arguments fail
+the check. Type checks cover local and shared component calls when Plume
+knows both the argument type and the parameter annotation. Unknown
+expressions remain subject to runtime checks.
+
+* BNG-315 reports a Kida rendering error at the original page line when
+  available. A route check retains the location inside BNG-522.
+* BNG-316 flags script interpolation without an unquoted JSON expression.
+* BNG-317 flags direct use of a collection as an HTML attribute value.
+
+Page rendering rejects JavaScript, VBScript and data schemes in link and
+form destinations. These checks cover specific mistakes in trusted page
+templates. They do not sanitize arbitrary HTML or evaluate JavaScript.

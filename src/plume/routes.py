@@ -27,7 +27,7 @@ from pathlib import Path
 
 from plume import enhance
 from plume.components import COMPONENTS_DIR, ComponentCatalog, TypeMode
-from plume.diagnostics import PlumeNotFound
+from plume.diagnostics import PlumeError, PlumeNotFound
 from plume.model import FileSource, InputSource, Interaction, PostEffect
 from plume.page import Analysis, Page, analyze
 from plume import validate
@@ -574,6 +574,13 @@ class RouteTree:
             route, _ = self.match(url)
             try:
                 text = self.render(url)
+            except PlumeError as e:
+                source = Path(e.path) if e.path else Path(route.page)
+                rel = source.relative_to(self.root) if source.is_relative_to(self.root) else source
+                for error in e.report.errors:
+                    issues.append(RouteIssue("error", "BNG-522", rel.as_posix(),
+                                             f"{url} does not render: {error.message}", error.hint, error.line))
+                continue
             except Exception as e:  # noqa: BLE001 - every render failure is a check failure, including PlumeNotFound
                 # Diagnostics are also consumed by editors and automated checks.
                 message = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
