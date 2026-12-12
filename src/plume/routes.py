@@ -28,7 +28,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from plume import enhance
 from plume.components import COMPONENTS_DIR, ComponentCatalog, TypeMode
-from plume.diagnostics import PlumeNotFound, PlumeQueryError
+from plume.diagnostics import PlumeError, PlumeNotFound, PlumeQueryError
 from plume.model import FileSource, InputSource, Interaction, PostEffect, SharedSource
 from plume.shared import DATA_DIR, SharedData
 from plume.page import Analysis, Page, analyze
@@ -605,8 +605,17 @@ class RouteTree:
             route, _ = self.match(url)
             try:
                 text = self.render(url)
+            except PlumeError as e:
+                source = Path(e.path) if e.path else Path(route.page)
+                rel = source.relative_to(self.root) if source.is_relative_to(self.root) else source
+                for error in e.report.errors:
+                    issues.append(RouteIssue("error", "BNG-522", rel.as_posix(),
+                                             f"{url} does not render: {error.message}", error.hint, error.line))
+                continue
             except Exception as e:  # noqa: BLE001 - every render failure is a check failure, including PlumeNotFound
-                issues.append(RouteIssue("error", "BNG-522", route.page, f"{url} does not render: {type(e).__name__}: {e}"))
+                # Diagnostics are also consumed by editors and automated checks.
+                message = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
+                issues.append(RouteIssue("error", "BNG-522", route.page, f"{url} does not render: {type(e).__name__}: {message}"))
                 continue
             for href in sorted(set(_HREF.findall(text))):
                 problem = self._link_problem(url, href, known, enumerable, urls)

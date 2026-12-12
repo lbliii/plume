@@ -249,7 +249,7 @@ class PlumeRoutes:
             app.route(script_url, name="plume.live_script")(live_script)
 
         for route in tree.routes:
-            app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name="plume.route" + route.pattern.replace("/", ".").replace("{", "").replace("}", ""))(handler)
+            app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name=_route_name(route.pattern))(handler)
 
     def _register_posts(self, app: Any, base: str, Response: Any) -> None:
         from plume.actions import ActionContext, Redirect, call, cross_origin, match_path
@@ -342,6 +342,15 @@ class PlumeRoutes:
                     details=i.hint,
                 )
             )
+
+
+def _route_name(pattern: str) -> str:
+    """Handler name for a route pattern, unique per pattern.
+
+    A parameter folder keeps a leading underscore ({slug} -> _slug). Static folders
+    cannot start with one, so /slug and /{slug} no longer share the name plume.route.slug.
+    """
+    return "plume.route" + pattern.replace("/", ".").replace("{", "_").replace("}", "")
 
 
 LIVE_SCRIPT_PATH = "/_plume/live.js"
