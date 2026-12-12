@@ -1,12 +1,54 @@
 """plume check FILE|DIR...  |  plume render FILE ...  |  plume routes DIR  |  plume build DIR OUT  |  plume serve DIR  (folders are route trees, draft)"""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from plume.diagnostics import PlumeError, PlumeInputError
+from plume.diagnostics import Diagnostic, PlumeError, PlumeInputError
 from plume.page import Page, analyze
-from plume.routes import RouteTree
+from plume.routes import RouteIssue, RouteTree
+
+
+def _check_path(path: Path, component_types: str) -> list[RouteIssue | Diagnostic]:
+    try:
+        if path.is_dir():
+            return list(RouteTree.load(path, component_types=component_types).check())
+        report = analyze(path.read_text(encoding="utf-8"), path).report
+    except (OSError, UnicodeDecodeError) as exc:
+        source = exc.filename if isinstance(exc, OSError) and exc.filename else path
+        return [Diagnostic("BNG-109", "error", f"cannot read {source}: {exc}", hint="check the path, permissions and UTF-8 encoding")]
+    return sorted(report.diagnostics, key=lambda d: (d.line is None, d.line or 0))
+
+
+def _check(args: argparse.Namespace) -> int:
+    results = []
+    success = True
+    for path in args.files:
+        issues = _check_path(path, args.component_types)
+        ok = not issues if args.strict else not any(i.severity == "error" for i in issues)
+        success = success and ok
+        if args.json:
+            diagnostics = [
+                {
+                    "path": str(path / i.file) if isinstance(i, RouteIssue) and i.file else str(path),
+                    "line": i.line,
+                    "severity": i.severity,
+                    "code": i.code,
+                    "message": i.message,
+                    "hint": i.hint,
+                }
+                for i in issues
+            ]
+            results.append({"path": str(path), "ok": ok, "diagnostics": diagnostics})
+        else:
+            for i in issues:
+                print(f"{path}/{i.format()}" if isinstance(i, RouteIssue) else i.format(str(path)))
+            if ok:
+                print(f"{path}: ok")
+    if args.json:
+        print(json.dumps({"version": 1, "ok": success, "strict": args.strict, "results": results}))
+    return 0 if success else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -15,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="validate .plume files")
     c.add_argument("files", nargs="+", type=Path, help="a .plume file, or an app folder to check as a route tree")
     c.add_argument("--component-types", choices=("error", "warn", "off"), default="error", help="how hard to check the values passed to shared components (route trees)")
+    c.add_argument("--json", action="store_true", help="emit a single versioned diagnostic report")
+    c.add_argument("--strict", action="store_true", help="fail on warnings as well as errors")
     rt = sub.add_parser("routes", help="list the route tree of an app folder")
     rt.add_argument("app", type=Path)
     b = sub.add_parser("build", help="render every route of an app folder to OUT/<route>/index.html")
@@ -32,25 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     if args.cmd == "check":
-        failed = False
-        for f in args.files:
-            if f.is_dir():
-                issues = RouteTree.load(f, component_types=args.component_types).check()
-                for i in issues:
-                    print(f"{f}/{i.format()}")
-                if any(i.severity == "error" for i in issues):
-                    failed = True
-                else:
-                    print(f"{f}: ok")
-                continue
-            result = analyze(f.read_text(encoding="utf-8"), f)
-            if result.report.diagnostics:
-                print(result.report.format(str(f)))
-            if not result.report.ok:
-                failed = True
-            else:
-                print(f"{f}: ok")
-        return 1 if failed else 0
+        return _check(args)
 
     if args.cmd == "serve":
         tree = RouteTree.load(args.app)
