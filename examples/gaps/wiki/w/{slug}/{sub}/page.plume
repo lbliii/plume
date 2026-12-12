@@ -1,0 +1,25 @@
+@plume 1
+title = "Subpage · Opal Wiki"
+
+@data
+[types.Sub]
+title = "str"
+body = "str"
+parent = "str"
+
+[slug]
+type = "str"
+input = true
+
+[sub]
+type = "str"
+input = true
+
+[entry]
+type = "Sub"
+file = "subpages.json"
+pick = ["slug", "sub"]
+
+@layout
+<article class="glass opal card stack" style="padding:28px"><p class="small muted"><a href="/w/{{ slug }}">{{ entry.parent }}</a> / {{ entry.title }}</p><h1>{{ entry.title }}</h1><p>{{ entry.body }}</p></article>
+<span hidden data-sub="{{ sub }}"></span>

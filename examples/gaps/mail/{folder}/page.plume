@@ -1,0 +1,11 @@
+@plume 1
+title = "Folder · Pearl"
+
+@data
+[folder]
+type = "str"
+input = true
+
+@layout
+<section class="glass card" style="min-height:420px;display:grid;place-items:center"><p class="muted" style="font-size:40px">✉</p></section>
+<span hidden data-folder="{{ folder }}"></span>

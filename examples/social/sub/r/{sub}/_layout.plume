@@ -1,0 +1,25 @@
+@plume 1
+title = "Sub · Prism"
+
+@data
+[types.Sub]
+name = "str"
+about = "str"
+members = "int"
+rules = "list[str]"
+
+[sub]
+type = "str"
+input = true
+
+[info]
+type = "Sub"
+file = "subs.json"
+pick = "sub"
+
+@layout
+<div class="grid" style="grid-template-columns:1fr 260px;align-items:start">
+  <div>{% block content %}{% end %}</div>
+  <aside class="glass opal card stack" style="position:sticky;top:24px"><div class="sheen tilt" style="height:70px;border-radius:14px"></div><h2>r/{{ info.name }}</h2><p class="muted">{{ info.about }}</p><p class="small muted">{{ info.members }} members</p><div class="hr"></div><ol class="small" style="padding-left:18px;margin:0">{% for r in info.rules %}<li>{{ r }}</li>{% end %}</ol></aside>
+</div>
+<span hidden data-sub="{{ sub }}"></span>

@@ -1,0 +1,15 @@
+@plume 1
+title = "Main page · Opal Wiki"
+
+@data
+[types.Link]
+slug = "str"
+title = "str"
+
+[index]
+type = "list[Link]"
+file = "index.json"
+
+@layout
+<section class="stack"><div class="glass opal sheen tilt card" style="padding:34px"><h1>The free encyclopedia of things that shimmer</h1><p class="muted">Every article is a folder; links between them are checked on every build.</p></div>
+<div class="grid" style="grid-template-columns:repeat(3,1fr)">{% for a in index %}<a class="glass card" href="/w/{{ a.slug }}"><strong>{{ a.title }}</strong></a>{% end %}</div></section>

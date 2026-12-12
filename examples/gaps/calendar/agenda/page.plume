@@ -1,0 +1,20 @@
+@plume 1
+title = "Agenda · Halo"
+
+@data
+[types.Event]
+id = "str"
+date = "str"
+start = "int"
+end = "int"
+title = "str"
+where = "str"
+hue = "str"
+span = "str"
+
+[events]
+type = "list[Event]"
+file = "events.json"
+
+@layout
+<section class="stack">{% for e in events %}<a href="/event/{{ e.id }}" class="glass card row" style="gap:16px"><span style="width:10px;align-self:stretch;border-radius:6px;background:{{ e.hue }}"></span><div style="flex:1"><strong>{{ e.title }}</strong><div class="small muted">{{ e.date }} · {{ e.span }} · {{ e.where }}</div></div></a>{% end %}</section>

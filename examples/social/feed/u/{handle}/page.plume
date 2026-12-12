@@ -1,0 +1,40 @@
+@plume 1
+title = "Profile · Murmur"
+
+@data
+[types.Tweet]
+id = "str"
+who = "str"
+text = "str"
+time = "str"
+replies = "int"
+reposts = "int"
+likes = "int"
+topic = "str"
+
+[types.Profile]
+handle = "str"
+name = "str"
+hue = "str"
+initials = "str"
+bio = "str"
+tweets = "list[Tweet]"
+
+[handle]
+type = "str"
+input = true
+
+[profile]
+type = "Profile"
+file = "people.json"
+pick = "handle"
+
+@layout
+{% def tweet(t: dict, big: bool = false) %}<article class="card hr" style="padding:16px 18px">
+  <div class="row between"><a href="/u/{{ t.who }}"><strong>{{ t.who }}</strong></a><span class="small muted">{{ t.time }}</span></div>
+  <a href="/status/{{ t.id }}" style="display:block;{{ 'font-size:21px' if big else '' }}"><p style="margin:6px 0 10px">{{ t.text }}</p></a>
+  <div class="row between"><span class="small muted">{{ t.replies }} replies · {{ t.reposts }} reposts · {{ t.likes }} likes</span>
+  <div class="row" x-data="{liked:false,re:false}"><a class="ico" href="/status/{{ t.id }}" aria-label="Reply" title="Reply">↩</a><button class="ico" type="button" aria-label="Repost" title="Repost" :class="re && 'up'" @click="re=!re">↻</button><button class="ico" type="button" aria-label="Like" title="Like" :class="liked && 'hot'" @click="liked=!liked" x-text="liked ? '♥' : '♡'">♡</button></div></div>
+</article>{% end %}
+<section><div class="sheen tilt" style="height:120px"></div><div class="card row"><span class="av" style="background:radial-gradient(circle at 30% 25%,#fff,{{ profile.hue }} 72%)">{{ profile.initials }}</span><div><h1>{{ profile.name }}</h1><p class="muted">{{ profile.bio }}</p></div></div>{% for t in profile.tweets %}{{ tweet(t) }}{% end %}</section>
+<span hidden data-handle="{{ handle }}"></span>
