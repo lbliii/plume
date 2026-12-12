@@ -1,0 +1,6 @@
+@plume 1
+title = "Form app"
+
+@layout
+<nav>{% block nav %}<a href="/">Home</a>{% end %}</nav>
+<main>{% block content %}{% end %}</main>

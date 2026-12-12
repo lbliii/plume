@@ -1,0 +1,11 @@
+@plume 1
+title = "Panel"
+
+@layout
+{% def panel(heading: str, items: list) %}
+<div class="panel">
+  {% call card(title=heading, tone="warm") %}
+    <ul>{% for i in items %}<li>{{ i }}</li>{% end %}</ul>
+  {% end %}
+</div>
+{% end %}

@@ -1,0 +1,38 @@
+@plume 1
+title = "Tenant feed"
+
+@data
+[types.Tenant]
+name = "str"
+
+[types.Item]
+text = "str"
+
+[tenant]
+type = "str"
+input = true
+
+[org]
+type = "Tenant"
+file = "tenants.json"
+pick = "tenant"
+
+[feed]
+type = "list[Item]"
+value = []
+
+@layout
+<main>
+<h1>{{ org.name }}</h1>
+<ul id="feed">{% block feed_items %}{% for item in feed %}<li>{{ item.text }}</li>{% end %}{% end %}</ul>
+<p><a href="/">Home</a></p>
+</main>
+
+@live
+[tenant_feed]
+topic = "tenants/{tenant}/feed"
+block = "feed_items"
+element = "feed"
+data = "feed"
+mode = "append"
+keep = 50
