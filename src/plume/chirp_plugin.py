@@ -168,7 +168,7 @@ class PlumeRoutes:
                 return Response("<h1>Not found</h1>", status=404)
 
         for route in tree.routes:
-            app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name="plume.route" + route.pattern.replace("/", ".").replace("{", "").replace("}", ""))(handler)
+            app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name=_route_name(route.pattern))(handler)
 
     def check(self, snapshot: Any, result: Any) -> None:
         from chirp.contracts.types import ContractIssue, Severity
@@ -183,6 +183,15 @@ class PlumeRoutes:
                     details=i.hint,
                 )
             )
+
+
+def _route_name(pattern: str) -> str:
+    """Handler name for a route pattern, unique per pattern.
+
+    A parameter folder keeps a leading underscore ({slug} -> _slug). Static folders
+    cannot start with one, so /slug and /{slug} no longer share the name plume.route.slug.
+    """
+    return "plume.route" + pattern.replace("/", ".").replace("{", "_").replace("}", "")
 
 
 def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any:
