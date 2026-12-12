@@ -86,6 +86,7 @@ app.mount("/", PlumePlugin("pages"))
 * `hello.plume`, `tasks.plume`, `signup.plume`: a static page, a data-driven list, and a form.
 * `stress/`: five web pages that push styling and layout (store, feed, blog, news, dashboard).
 * `desktop/`: five desktop-style apps (file manager, code editor, chat, settings, media player).
+* `routes/`: five multi-route apps on the draft route tree (store, blog, dashboard, chat, docs). Try `plume routes examples/routes/docs`, `plume check examples/routes/docs` and `plume build examples/routes/docs out/`. See SPEC section 16.
 
 ## Tests
 
