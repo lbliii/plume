@@ -1,0 +1,51 @@
+@plume 1
+title = "Title · Iris"
+
+@data
+[types.Season]
+n = "int"
+episodes = "list[str]"
+
+[types.Show]
+id = "str"
+title = "str"
+kind = "str"
+genre = "str"
+year = "int"
+a = "str"
+b = "str"
+synopsis = "str"
+seasons = "list[Season]?"
+runtime = "str?"
+match = "int"
+
+[types.Detail]
+id = "str"
+title = "str"
+kind = "str"
+genre = "str"
+year = "int"
+a = "str"
+b = "str"
+synopsis = "str"
+seasons = "list[Season]?"
+runtime = "str?"
+match = "int"
+more = "list[Show]"
+
+[id]
+type = "str"
+input = true
+
+[show]
+type = "Detail"
+file = "shows.json"
+pick = "id"
+
+@layout
+<style>.rowx{display:flex;gap:14px;overflow-x:auto;padding:10px 4px 26px;scroll-snap-type:x mandatory}.tile{flex:0 0 230px;scroll-snap-align:start;aspect-ratio:16/10;border-radius:16px;position:relative;transition:transform .25s ease,box-shadow .25s ease;transform-origin:50% 60%}.tile .peek{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;border-radius:0 0 16px 16px;background:rgba(255,255,255,.82);backdrop-filter:blur(12px);opacity:0;transform:translateY(8px);transition:.25s}.tile:hover,.tile:focus-visible{transform:perspective(900px) rotateX(4deg) scale(1.12);z-index:2;box-shadow:0 30px 50px -24px rgba(30,30,80,.55)}.tile:hover .peek,.tile:focus-visible .peek{opacity:1;transform:none}</style>
+{% def tile(s: dict) %}<a class="tile glass" href="/title/{{ s.id }}" style="background:radial-gradient(circle at 25% 20%,#fff 0,{{ s.a }} 40%,{{ s.b }} 120%)"><strong style="position:absolute;left:12px;top:10px;font-size:18px">{{ s.title }}</strong><div class="peek small"><strong>{{ s.match }}% match</strong> · {{ s.year }} · {{ s.runtime if s.runtime else (s.seasons | length) ~ ' seasons' }}<div class="muted">{{ s.synopsis }}</div></div></a>{% end %}
+<section class="stack"><div class="glass opal tilt" style="padding:40px;border-radius:26px;background:radial-gradient(800px 360px at 85% 0%,{{ show.a }},transparent 70%),radial-gradient(600px 300px at 0% 100%,{{ show.b }}55,transparent 70%),rgba(255,255,255,.5)"><h1 style="font-size:38px">{{ show.title }}</h1><p><strong>{{ show.match }}% match</strong> · {{ show.year }} · <a class="tag" href="/genre/{{ show.genre }}">{{ show.genre }}</a></p><p class="muted" style="max-width:520px">{{ show.synopsis }}</p></div>
+{% if show.seasons %}{% for s in show.seasons %}<div class="glass card"><h2>Season {{ s.n }}</h2><ol style="margin:0;padding-left:20px">{% for e in s.episodes %}<li>{{ e }}</li>{% end %}</ol></div>{% end %}{% else %}<div class="glass card"><h2>{{ show.runtime }}</h2></div>{% end %}
+{% if show.more %}<h2>More like this</h2><div class="rowx">{% for s in show.more %}{{ tile(s) }}{% end %}</div>{% end %}</section>
+<span hidden data-id="{{ id }}"></span>

@@ -1,0 +1,37 @@
+@plume 1
+title = "Day · Halo"
+
+@data
+[types.Event]
+id = "str"
+date = "str"
+start = "int"
+end = "int"
+title = "str"
+where = "str"
+hue = "str"
+span = "str"
+
+[types.Day]
+date = "str"
+label = "str"
+prev = "str?"
+next = "str?"
+events = "list[Event]"
+
+[date]
+type = "str"
+input = true
+
+[day]
+type = "Day"
+file = "days.json"
+pick = "date"
+
+@layout
+<section class="glass opal" style="padding:20px"><div class="row between"><h1>{{ day.label }}</h1><div class="row">{% if day.prev %}<a class="ico" href="/day/{{ day.prev }}" aria-label="Previous day" title="Previous day">←</a>{% end %}{% if day.next %}<a class="ico" href="/day/{{ day.next }}" aria-label="Next day" title="Next day">→</a>{% end %}</div></div>
+<div style="position:relative;height:{{ 17 * 48 }}px;margin-top:12px">
+{% for h in range(7, 24) %}<div class="hr small muted" style="position:absolute;left:0;right:0;top:{{ (h - 7) * 48 }}px;padding-top:2px">{{ h }}:00</div>{% end %}
+{% for e in day.events %}<a href="/event/{{ e.id }}" class="glass" style="position:absolute;left:70px;right:12px;top:{{ (e.start - 420) * 48 / 60 }}px;height:{{ (e.end - e.start) * 48 / 60 }}px;padding:8px 12px;background:{{ e.hue }}"><strong>{{ e.title }}</strong> <span class="small muted">{{ e.span }} · {{ e.where }}</span></a>{% end %}
+</div></section>
+<span hidden data-date="{{ date }}"></span>

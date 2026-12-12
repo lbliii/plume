@@ -1,0 +1,538 @@
+{
+  "lampwork": {
+    "welcome": {
+      "id": "welcome",
+      "cat": "general",
+      "title": "Welcome to Lampwork Circle",
+      "author": "irisstatic",
+      "secret": "TENANT-LAMPWORK-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Lampwork Circle only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Lampwork Circle only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Lampwork Circle only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "general-2": {
+      "id": "general-2",
+      "cat": "general",
+      "title": "Lampwork Circle General thread 2",
+      "author": "softfocus",
+      "secret": "TENANT-LAMPWORK-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Lampwork Circle only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Lampwork Circle only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Lampwork Circle only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "help-1": {
+      "id": "help-1",
+      "cat": "help",
+      "title": "Lampwork Circle Help thread 1",
+      "author": "irisstatic",
+      "secret": "TENANT-LAMPWORK-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Lampwork Circle only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Lampwork Circle only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Lampwork Circle only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "help-2": {
+      "id": "help-2",
+      "cat": "help",
+      "title": "Lampwork Circle Help thread 2",
+      "author": "softfocus",
+      "secret": "TENANT-LAMPWORK-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Lampwork Circle only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Lampwork Circle only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Lampwork Circle only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "showcase-1": {
+      "id": "showcase-1",
+      "cat": "showcase",
+      "title": "Lampwork Circle Showcase thread 1",
+      "author": "irisstatic",
+      "secret": "TENANT-LAMPWORK-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Lampwork Circle only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Lampwork Circle only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Lampwork Circle only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "showcase-2": {
+      "id": "showcase-2",
+      "cat": "showcase",
+      "title": "Lampwork Circle Showcase thread 2",
+      "author": "softfocus",
+      "secret": "TENANT-LAMPWORK-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Lampwork Circle only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Lampwork Circle only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Lampwork Circle only."
+        }
+      ],
+      "min_role": "guest"
+    }
+  },
+  "synths": {
+    "welcome": {
+      "id": "welcome",
+      "cat": "general",
+      "title": "Welcome to Patch Bay",
+      "author": "glasshouse",
+      "secret": "TENANT-SYNTHS-SECRET",
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1 inside Patch Bay only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2 inside Patch Bay only."
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3 inside Patch Bay only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "general-2": {
+      "id": "general-2",
+      "cat": "general",
+      "title": "Patch Bay General thread 2",
+      "author": "mothlamp",
+      "secret": "TENANT-SYNTHS-SECRET",
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1 inside Patch Bay only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2 inside Patch Bay only."
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3 inside Patch Bay only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "help-1": {
+      "id": "help-1",
+      "cat": "help",
+      "title": "Patch Bay Help thread 1",
+      "author": "glasshouse",
+      "secret": "TENANT-SYNTHS-SECRET",
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1 inside Patch Bay only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2 inside Patch Bay only."
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3 inside Patch Bay only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "help-2": {
+      "id": "help-2",
+      "cat": "help",
+      "title": "Patch Bay Help thread 2",
+      "author": "mothlamp",
+      "secret": "TENANT-SYNTHS-SECRET",
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1 inside Patch Bay only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2 inside Patch Bay only."
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3 inside Patch Bay only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "showcase-1": {
+      "id": "showcase-1",
+      "cat": "showcase",
+      "title": "Patch Bay Showcase thread 1",
+      "author": "glasshouse",
+      "secret": "TENANT-SYNTHS-SECRET",
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1 inside Patch Bay only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2 inside Patch Bay only."
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3 inside Patch Bay only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "showcase-2": {
+      "id": "showcase-2",
+      "cat": "showcase",
+      "title": "Patch Bay Showcase thread 2",
+      "author": "mothlamp",
+      "secret": "TENANT-SYNTHS-SECRET",
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1 inside Patch Bay only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2 inside Patch Bay only."
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3 inside Patch Bay only."
+        }
+      ],
+      "min_role": "guest"
+    }
+  },
+  "darkroom": {
+    "welcome": {
+      "id": "welcome",
+      "cat": "general",
+      "title": "Welcome to Darkroom Club",
+      "author": "irisstatic",
+      "secret": "TENANT-DARKROOM-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Darkroom Club only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Darkroom Club only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Darkroom Club only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "general-2": {
+      "id": "general-2",
+      "cat": "general",
+      "title": "Darkroom Club General thread 2",
+      "author": "softfocus",
+      "secret": "TENANT-DARKROOM-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Darkroom Club only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Darkroom Club only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Darkroom Club only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "help-1": {
+      "id": "help-1",
+      "cat": "help",
+      "title": "Darkroom Club Help thread 1",
+      "author": "irisstatic",
+      "secret": "TENANT-DARKROOM-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Darkroom Club only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Darkroom Club only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Darkroom Club only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "help-2": {
+      "id": "help-2",
+      "cat": "help",
+      "title": "Darkroom Club Help thread 2",
+      "author": "softfocus",
+      "secret": "TENANT-DARKROOM-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Darkroom Club only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Darkroom Club only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Darkroom Club only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "showcase-1": {
+      "id": "showcase-1",
+      "cat": "showcase",
+      "title": "Darkroom Club Showcase thread 1",
+      "author": "irisstatic",
+      "secret": "TENANT-DARKROOM-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Darkroom Club only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Darkroom Club only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Darkroom Club only."
+        }
+      ],
+      "min_role": "guest"
+    },
+    "showcase-2": {
+      "id": "showcase-2",
+      "cat": "showcase",
+      "title": "Darkroom Club Showcase thread 2",
+      "author": "softfocus",
+      "secret": "TENANT-DARKROOM-SECRET",
+      "replies": [
+        {
+          "who": "irisstatic",
+          "text": "Reply 1 inside Darkroom Club only."
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 2 inside Darkroom Club only."
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 3 inside Darkroom Club only."
+        }
+      ],
+      "min_role": "guest"
+    }
+  },
+  "staff": {
+    "welcome": {
+      "id": "welcome",
+      "cat": "general",
+      "title": "Welcome to Staff Room",
+      "author": "pearlwave",
+      "secret": "TENANT-STAFF-SECRET",
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1 inside Staff Room only."
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2 inside Staff Room only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3 inside Staff Room only."
+        }
+      ],
+      "min_role": "staff"
+    },
+    "general-2": {
+      "id": "general-2",
+      "cat": "general",
+      "title": "Staff Room General thread 2",
+      "author": "glasshouse",
+      "secret": "TENANT-STAFF-SECRET",
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1 inside Staff Room only."
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2 inside Staff Room only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3 inside Staff Room only."
+        }
+      ],
+      "min_role": "staff"
+    },
+    "help-1": {
+      "id": "help-1",
+      "cat": "help",
+      "title": "Staff Room Help thread 1",
+      "author": "pearlwave",
+      "secret": "TENANT-STAFF-SECRET",
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1 inside Staff Room only."
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2 inside Staff Room only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3 inside Staff Room only."
+        }
+      ],
+      "min_role": "staff"
+    },
+    "help-2": {
+      "id": "help-2",
+      "cat": "help",
+      "title": "Staff Room Help thread 2",
+      "author": "glasshouse",
+      "secret": "TENANT-STAFF-SECRET",
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1 inside Staff Room only."
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2 inside Staff Room only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3 inside Staff Room only."
+        }
+      ],
+      "min_role": "staff"
+    },
+    "showcase-1": {
+      "id": "showcase-1",
+      "cat": "showcase",
+      "title": "Staff Room Showcase thread 1",
+      "author": "pearlwave",
+      "secret": "TENANT-STAFF-SECRET",
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1 inside Staff Room only."
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2 inside Staff Room only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3 inside Staff Room only."
+        }
+      ],
+      "min_role": "staff"
+    },
+    "showcase-2": {
+      "id": "showcase-2",
+      "cat": "showcase",
+      "title": "Staff Room Showcase thread 2",
+      "author": "glasshouse",
+      "secret": "TENANT-STAFF-SECRET",
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1 inside Staff Room only."
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2 inside Staff Room only."
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3 inside Staff Room only."
+        }
+      ],
+      "min_role": "staff"
+    }
+  }
+}

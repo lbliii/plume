@@ -1,0 +1,154 @@
+{
+  "iridescence": {
+    "slug": "iridescence",
+    "title": "Iridescence",
+    "summary": "Color that shifts with the angle of view.",
+    "html": "<h2 id='overview'>Overview</h2><p>Color that shifts with the angle of view. It is closely related to <a href='/w/thin-film-interference'>Thin-film interference</a>, <a href='/w/nacre'>Nacre</a>, <a href='/w/opal'>Opal</a>.</p><h2 id='see-also'>See also</h2><ul><li><a href='/recent'>Recent changes</a></li></ul>",
+    "facts": [
+      {
+        "k": "Links out",
+        "v": "3"
+      },
+      {
+        "k": "Edited",
+        "v": "Dec 12, 2026"
+      }
+    ],
+    "backlinks": [
+      {
+        "slug": "thin-film-interference",
+        "title": "Thin-film interference"
+      },
+      {
+        "slug": "nacre",
+        "title": "Nacre"
+      },
+      {
+        "slug": "opal",
+        "title": "Opal"
+      }
+    ]
+  },
+  "thin-film-interference": {
+    "slug": "thin-film-interference",
+    "title": "Thin-film interference",
+    "summary": "Light waves reflecting off two surfaces of a thin layer interfere.",
+    "html": "<h2 id='overview'>Overview</h2><p>Light waves reflecting off two surfaces of a thin layer interfere. It is closely related to <a href='/w/iridescence'>Iridescence</a>.</p><h2 id='see-also'>See also</h2><ul><li><a href='/recent'>Recent changes</a></li></ul>",
+    "facts": [
+      {
+        "k": "Links out",
+        "v": "1"
+      },
+      {
+        "k": "Edited",
+        "v": "Dec 12, 2026"
+      }
+    ],
+    "backlinks": [
+      {
+        "slug": "iridescence",
+        "title": "Iridescence"
+      },
+      {
+        "slug": "dichroic-glass",
+        "title": "Dichroic glass"
+      }
+    ]
+  },
+  "nacre": {
+    "slug": "nacre",
+    "title": "Nacre",
+    "summary": "Mother of pearl: layered aragonite that shimmers.",
+    "html": "<h2 id='overview'>Overview</h2><p>Mother of pearl: layered aragonite that shimmers. It is closely related to <a href='/w/iridescence'>Iridescence</a>, <a href='/w/opal'>Opal</a>.</p><h2 id='see-also'>See also</h2><ul><li><a href='/recent'>Recent changes</a></li></ul>",
+    "facts": [
+      {
+        "k": "Links out",
+        "v": "2"
+      },
+      {
+        "k": "Edited",
+        "v": "Dec 12, 2026"
+      }
+    ],
+    "backlinks": [
+      {
+        "slug": "iridescence",
+        "title": "Iridescence"
+      },
+      {
+        "slug": "opal",
+        "title": "Opal"
+      }
+    ]
+  },
+  "opal": {
+    "slug": "opal",
+    "title": "Opal",
+    "summary": "A hydrated silica whose spheres diffract light.",
+    "html": "<h2 id='overview'>Overview</h2><p>A hydrated silica whose spheres diffract light. It is closely related to <a href='/w/iridescence'>Iridescence</a>, <a href='/w/nacre'>Nacre</a>.</p><h2 id='see-also'>See also</h2><ul><li><a href='/w/opal/precious'>Precious opal</a></li><li><a href='/w/opal/common'>Common opal</a></li></ul>",
+    "facts": [
+      {
+        "k": "Links out",
+        "v": "2"
+      },
+      {
+        "k": "Edited",
+        "v": "Dec 12, 2026"
+      }
+    ],
+    "backlinks": [
+      {
+        "slug": "iridescence",
+        "title": "Iridescence"
+      },
+      {
+        "slug": "nacre",
+        "title": "Nacre"
+      }
+    ]
+  },
+  "lampworking": {
+    "slug": "lampworking",
+    "title": "Lampworking",
+    "summary": "Shaping glass with a torch flame.",
+    "html": "<h2 id='overview'>Overview</h2><p>Shaping glass with a torch flame. It is closely related to <a href='/w/dichroic-glass'>Dichroic glass</a>.</p><h2 id='see-also'>See also</h2><ul><li><a href='/w/lampworking/torches'>Torches</a></li></ul>",
+    "facts": [
+      {
+        "k": "Links out",
+        "v": "1"
+      },
+      {
+        "k": "Edited",
+        "v": "Dec 12, 2026"
+      }
+    ],
+    "backlinks": [
+      {
+        "slug": "dichroic-glass",
+        "title": "Dichroic glass"
+      }
+    ]
+  },
+  "dichroic-glass": {
+    "slug": "dichroic-glass",
+    "title": "Dichroic glass",
+    "summary": "Glass coated with metal oxide layers that split light.",
+    "html": "<h2 id='overview'>Overview</h2><p>Glass coated with metal oxide layers that split light. It is closely related to <a href='/w/thin-film-interference'>Thin-film interference</a>, <a href='/w/lampworking'>Lampworking</a>.</p><h2 id='see-also'>See also</h2><ul><li><a href='/recent'>Recent changes</a></li></ul>",
+    "facts": [
+      {
+        "k": "Links out",
+        "v": "2"
+      },
+      {
+        "k": "Edited",
+        "v": "Dec 12, 2026"
+      }
+    ],
+    "backlinks": [
+      {
+        "slug": "lampworking",
+        "title": "Lampworking"
+      }
+    ]
+  }
+}

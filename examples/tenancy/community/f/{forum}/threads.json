@@ -1,0 +1,154 @@
+{
+  "lampwork": [
+    {
+      "id": "welcome",
+      "cat": "general",
+      "title": "Welcome to Lampwork Circle",
+      "author": "irisstatic"
+    },
+    {
+      "id": "general-2",
+      "cat": "general",
+      "title": "Lampwork Circle General thread 2",
+      "author": "softfocus"
+    },
+    {
+      "id": "help-1",
+      "cat": "help",
+      "title": "Lampwork Circle Help thread 1",
+      "author": "irisstatic"
+    },
+    {
+      "id": "help-2",
+      "cat": "help",
+      "title": "Lampwork Circle Help thread 2",
+      "author": "softfocus"
+    },
+    {
+      "id": "showcase-1",
+      "cat": "showcase",
+      "title": "Lampwork Circle Showcase thread 1",
+      "author": "irisstatic"
+    },
+    {
+      "id": "showcase-2",
+      "cat": "showcase",
+      "title": "Lampwork Circle Showcase thread 2",
+      "author": "softfocus"
+    }
+  ],
+  "synths": [
+    {
+      "id": "welcome",
+      "cat": "general",
+      "title": "Welcome to Patch Bay",
+      "author": "glasshouse"
+    },
+    {
+      "id": "general-2",
+      "cat": "general",
+      "title": "Patch Bay General thread 2",
+      "author": "mothlamp"
+    },
+    {
+      "id": "help-1",
+      "cat": "help",
+      "title": "Patch Bay Help thread 1",
+      "author": "glasshouse"
+    },
+    {
+      "id": "help-2",
+      "cat": "help",
+      "title": "Patch Bay Help thread 2",
+      "author": "mothlamp"
+    },
+    {
+      "id": "showcase-1",
+      "cat": "showcase",
+      "title": "Patch Bay Showcase thread 1",
+      "author": "glasshouse"
+    },
+    {
+      "id": "showcase-2",
+      "cat": "showcase",
+      "title": "Patch Bay Showcase thread 2",
+      "author": "mothlamp"
+    }
+  ],
+  "darkroom": [
+    {
+      "id": "welcome",
+      "cat": "general",
+      "title": "Welcome to Darkroom Club",
+      "author": "irisstatic"
+    },
+    {
+      "id": "general-2",
+      "cat": "general",
+      "title": "Darkroom Club General thread 2",
+      "author": "softfocus"
+    },
+    {
+      "id": "help-1",
+      "cat": "help",
+      "title": "Darkroom Club Help thread 1",
+      "author": "irisstatic"
+    },
+    {
+      "id": "help-2",
+      "cat": "help",
+      "title": "Darkroom Club Help thread 2",
+      "author": "softfocus"
+    },
+    {
+      "id": "showcase-1",
+      "cat": "showcase",
+      "title": "Darkroom Club Showcase thread 1",
+      "author": "irisstatic"
+    },
+    {
+      "id": "showcase-2",
+      "cat": "showcase",
+      "title": "Darkroom Club Showcase thread 2",
+      "author": "softfocus"
+    }
+  ],
+  "staff": [
+    {
+      "id": "welcome",
+      "cat": "general",
+      "title": "Welcome to Staff Room",
+      "author": "pearlwave"
+    },
+    {
+      "id": "general-2",
+      "cat": "general",
+      "title": "Staff Room General thread 2",
+      "author": "glasshouse"
+    },
+    {
+      "id": "help-1",
+      "cat": "help",
+      "title": "Staff Room Help thread 1",
+      "author": "pearlwave"
+    },
+    {
+      "id": "help-2",
+      "cat": "help",
+      "title": "Staff Room Help thread 2",
+      "author": "glasshouse"
+    },
+    {
+      "id": "showcase-1",
+      "cat": "showcase",
+      "title": "Staff Room Showcase thread 1",
+      "author": "pearlwave"
+    },
+    {
+      "id": "showcase-2",
+      "cat": "showcase",
+      "title": "Staff Room Showcase thread 2",
+      "author": "glasshouse"
+    }
+  ]
+}

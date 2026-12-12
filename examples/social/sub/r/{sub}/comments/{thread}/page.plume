@@ -1,0 +1,43 @@
+@plume 1
+title = "Thread · Prism"
+
+@data
+[types.Comment]
+id = "str"
+who = "str"
+score = "int"
+text = "str"
+replies = "list[Comment]"
+
+[types.Thread]
+id = "str"
+sub = "str"
+title = "str"
+who = "str"
+score = "int"
+body = "str"
+age = "str"
+comments = "list[Comment]"
+
+[sub]
+type = "str"
+input = true
+
+[thread]
+type = "str"
+input = true
+
+[post]
+type = "Thread"
+file = "threads.json"
+pick = ["sub", "thread"]
+
+@layout
+{% def vote(score: int) %}<div x-data="{v:0}" style="display:grid;justify-items:center;gap:2px;flex:none"><button class="ico" type="button" aria-label="Upvote" title="Upvote" :class="v==1 && 'up'" @click="v = v==1 ? 0 : 1">▲</button><strong x-text="{{ score }} + v">{{ score }}</strong><button class="ico" type="button" aria-label="Downvote" title="Downvote" :class="v==-1 && 'hot'" @click="v = v==-1 ? 0 : -1">▼</button></div>{% end %}
+{% def comments(items: list, depth: int) %}{% for c in items %}<div x-data="{open:true}" class="trail" style="margin-left:{{ 0 if depth == 0 else 6 }}px">
+  <div class="row"><button class="ico" type="button" :aria-label="open ? 'Collapse' : 'Expand'" title="Collapse" @click="open=!open" x-text="open ? '−' : '+'" style="width:26px;height:26px;font-size:13px">−</button><strong class="small">{{ c.who }}</strong><span class="small muted">{{ c.score }} points</span></div>
+  <div x-show="open"><p style="margin:6px 0">{{ c.text }}</p>{{ comments(c.replies, depth + 1) }}</div>
+</div>{% end %}{% end %}
+<section class="stack"><article class="glass opal card row" style="align-items:flex-start;gap:16px">{{ vote(post.score) }}<div><span class="small muted">{{ post.who }} · {{ post.age }}</span><h1>{{ post.title }}</h1><p>{{ post.body }}</p></div></article>
+<div class="glass card">{{ comments(post.comments, 0) }}</div></section>
+<span hidden data-sub="{{ sub }}" data-thread="{{ thread }}"></span>

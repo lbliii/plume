@@ -1,0 +1,32 @@
+{
+  "glass": {
+    "name": "glass",
+    "about": "Glassblowing, lampwork and everything that glows.",
+    "members": 2719,
+    "rules": [
+      "Be kind",
+      "Show your work",
+      "No reposts within a week"
+    ]
+  },
+  "synth": {
+    "name": "synth",
+    "about": "Patches, pads and modular rabbit holes.",
+    "members": 2409,
+    "rules": [
+      "Be kind",
+      "Show your work",
+      "No reposts within a week"
+    ]
+  },
+  "film": {
+    "name": "film",
+    "about": "Analog photography, grain and chemistry.",
+    "members": 2440,
+    "rules": [
+      "Be kind",
+      "Show your work",
+      "No reposts within a week"
+    ]
+  }
+}

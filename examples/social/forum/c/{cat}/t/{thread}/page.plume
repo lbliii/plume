@@ -1,0 +1,36 @@
+@plume 1
+title = "Thread · Lustre"
+
+@data
+[types.Reply]
+who = "str"
+text = "str"
+when = "str"
+
+[types.Page]
+id = "str"
+title = "str"
+n = "int"
+pages = "int"
+replies = "list[Reply]"
+
+[cat]
+type = "str"
+input = true
+
+[thread]
+type = "str"
+input = true
+
+[part]
+type = "Page"
+file = "threads.json"
+pick = ["cat", "thread"]
+
+@layout
+<section class="stack"><p class="small muted"><a href="/">Categories</a> / <a href="/c/{{ cat }}">{{ cat }}</a></p><h1>{{ part.title }}</h1>
+{% for r in part.replies %}<article class="glass card row" style="align-items:flex-start"><span class="av" style="background:radial-gradient(circle at 30% 25%,#fff,#cfe6ff 72%)">{{ r.who[:2] | upper }}</span><div><strong>{{ r.who }}</strong> <span class="small muted">{{ r.when }}</span><p>{{ r.text }}</p></div></article>{% end %}
+<nav class="row" aria-label="Pages">{% if part.n > 1 %}<a class="ico" aria-label="Previous page" title="Previous page" href="{{ '/c/' ~ cat ~ '/t/' ~ thread if part.n == 2 else '/c/' ~ cat ~ '/t/' ~ thread ~ '/p/' ~ (part.n - 1) }}">←</a>{% end %}
+{% for i in range(1, part.pages + 1) %}<a class="pill" style="{{ 'background:var(--accent);color:#fff' if i == part.n else '' }}" href="{{ '/c/' ~ cat ~ '/t/' ~ thread if i == 1 else '/c/' ~ cat ~ '/t/' ~ thread ~ '/p/' ~ i }}">{{ i }}</a>{% end %}
+{% if part.n < part.pages %}<a class="ico" aria-label="Next page" title="Next page" href="/c/{{ cat }}/t/{{ thread }}/p/{{ part.n + 1 }}">→</a>{% end %}</nav>
+<form class="glass card stack" method="post" action="/c/{{ cat }}/t/{{ thread }}/reply"><textarea class="field" name="body" rows="3" placeholder="Write a reply"></textarea><div class="row" style="justify-content:flex-end"><button class="ico" type="submit" aria-label="Reply" title="Reply">➤</button></div></form></section>
