@@ -195,7 +195,10 @@ file line, a message and a hint. Errors stop a page from loading; warnings do no
 | BNG-301 to 314 | @layout: Kida syntax error, Kida warnings (BNG-302), banned tag, bad or duplicate block name, undeclared name, unknown record field, unused data (warning), unknown `page` field |
 | BNG-401 to 422 | @interactions: shape, unknown event or action, missing id, event does not fit the element, bad path, unknown block, bad swap, state problems, duplicate element and event, missing no-JavaScript fallback (warning), set/toggle not compiled yet (warning) |
 
-The tests in `tests/test_diagnostics.py` have one case per rule.
+The CLI reports BNG-109 for an unreadable check input, including invalid
+UTF-8. See the README for the versioned JSON output and strict warning policy.
+Diagnostic and CLI cases live in `tests/test_diagnostics.py` and
+`tests/test_check_cli.py`.
 
 ## 9. The reader
 
