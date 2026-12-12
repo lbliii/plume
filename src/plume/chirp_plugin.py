@@ -183,3 +183,24 @@ class PlumeRoutes:
                     details=i.hint,
                 )
             )
+
+
+def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any:
+    """One Chirp app serving one route tree, the same for the web and the desktop host.
+
+    Turns on what partial swaps need: managed htmx and view transitions (same-document
+    for swaps, cross-document for full loads). Pass any other AppConfig field as a
+    keyword, for example managed_assets="bundle" so a desktop build loads htmx from
+    the app instead of a CDN.
+
+        app = route_app("examples/routes/store")
+        app.run()                                   # web
+        chirp_desktop.serve_window(app, ...)        # desktop host, unchanged
+    """
+    from chirp import App, AppConfig
+
+    settings: dict[str, Any] = {"htmx": True, "view_transitions": "full"}
+    settings.update(config)
+    app = App(config=AppConfig(**settings))
+    app.mount(prefix, PlumeRoutes(directory))
+    return app
