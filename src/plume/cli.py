@@ -1,4 +1,4 @@
-"""plume check FILE|DIR...  |  plume render FILE ...  |  plume routes DIR  |  plume build DIR OUT  (folders are route trees, draft)"""
+"""plume check FILE|DIR...  |  plume render FILE ...  |  plume routes DIR  |  plume build DIR OUT  |  plume serve DIR  (folders are route trees, draft)"""
 
 import argparse
 import sys
@@ -19,6 +19,10 @@ def main(argv: list[str] | None = None) -> int:
     b = sub.add_parser("build", help="render every route of an app folder to OUT/<route>/index.html")
     b.add_argument("app", type=Path)
     b.add_argument("out", type=Path)
+    sv = sub.add_parser("serve", help="serve an app folder through Chirp, with partial swaps (needs bengal-chirp)")
+    sv.add_argument("app", type=Path)
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
     r = sub.add_parser("render", help="render one .plume file to stdout")
     r.add_argument("file", type=Path)
     r.add_argument("--block", help="render only this named block")
@@ -46,6 +50,22 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(f"{f}: ok")
         return 1 if failed else 0
+
+    if args.cmd == "serve":
+        tree = RouteTree.load(args.app)
+        if not tree.ok:
+            for i in tree.issues:
+                print(f"{args.app}/{i.format()}", file=sys.stderr)
+            return 1
+        try:
+            from plume.chirp_plugin import route_app
+
+            app = route_app(args.app)
+        except ImportError as e:
+            print(f"plume serve needs Chirp: pip install bengal-chirp ({e})", file=sys.stderr)
+            return 1
+        app.run(host=args.host, port=args.port)
+        return 0
 
     if args.cmd in ("routes", "build"):
         tree = RouteTree.load(args.app)
