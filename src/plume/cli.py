@@ -17,6 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("file", type=Path)
     r.add_argument("--block", help="render only this named block")
     r.add_argument("--document", action="store_true", help="wrap in a minimal HTML document")
+    r.add_argument("--theme", choices=["opal"], help="with --document, add a packaged theme stylesheet")
     r.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="string input for an input = true entry")
     args = ap.parse_args(argv)
 
@@ -38,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.block:
             out = page.render_block(args.block, inputs)
         elif args.document:
-            out = page.render_document(inputs)
+            out = page.render_document(inputs, theme=args.theme)
         else:
             out = page.render(inputs)
     except PlumeError as e:

@@ -1,0 +1,118 @@
+/* Plume Opal theme
+ *
+ * Classless styles for render_document(theme="opal"). Values mirror
+ * chirp-ui's generated themes/opal.tokens.json (chirp_ui.design_language),
+ * the shared glass design language. Glass goes on navigation, forms and
+ * asides; articles, tables and code stay opaque so they read cleanly.
+ */
+:root {
+  color-scheme: light dark;
+  --b-bg: #f6f4fb;
+  --b-surface: #ffffff;
+  --b-surface-alt: #f3f1f9;
+  --b-border: #d9d3e6;
+  --b-text: #221f33;
+  --b-muted: #5c5672;
+  --b-accent: #655082;
+  --b-accent-2: #166b7a;
+  --b-on-accent: #ffffff;
+  --b-glass: rgba(255, 255, 255, 0.58);
+  --b-rim: linear-gradient(125deg, #6596b3, #f5e1fa 35%, #907fa6 62%, #a0808d);
+  --b-sheen: rgba(255, 255, 255, 0.75);
+  --b-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --b-lift: 0 18px 40px rgba(34, 31, 51, 0.12), 0 2px 6px rgba(34, 31, 51, 0.06);
+  --b-halo: rgba(194, 174, 234, 0.45);
+  --b-gold: #d9a441;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --b-bg: #16141f;
+    --b-surface: #232134;
+    --b-surface-alt: #2a2740;
+    --b-border: #3d3956;
+    --b-text: #ece8f6;
+    --b-muted: #b3abc8;
+    --b-accent: #b1a1d0;
+    --b-accent-2: #84bed6;
+    --b-on-accent: #16141f;
+    --b-glass: rgba(35, 33, 52, 0.62);
+    --b-rim: linear-gradient(125deg, #84bed6, #f5e1fa 35%, #b1a1d0 62%, #aa899e);
+    --b-sheen: rgba(245, 225, 250, 0.16);
+    --b-highlight: inset 0 1px 0 rgba(156, 145, 211, 0.35);
+    --b-lift: 0 18px 40px rgba(0, 0, 0, 0.4), 0 2px 6px rgba(0, 0, 0, 0.25);
+    --b-halo: rgba(194, 174, 234, 0.35);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(120% 80% at 0% 0%, var(--b-sheen), transparent 55%) fixed, var(--b-bg);
+  color: var(--b-text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 68rem; margin: 2.5rem auto; padding: 0 1.25rem; display: grid; gap: 1.25rem; }
+h1, h2, h3 { font-family: ui-serif, "New York", Georgia, serif; font-weight: 500; letter-spacing: -0.01em; line-height: 1.15; margin: 0 0 0.5rem; }
+h1 { font-size: clamp(2rem, 4vw, 3rem); }
+p { margin: 0 0 0.75rem; }
+small, figcaption, time { color: var(--b-muted); }
+a { color: var(--b-accent); text-underline-offset: 0.2em; }
+nav, aside, form, details, header > nav, dialog {
+  border: 1px solid transparent;
+  border-radius: 18px;
+  padding: 1rem 1.25rem;
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--b-sheen), transparent 62%) padding-box,
+    linear-gradient(var(--b-glass), var(--b-glass)) padding-box,
+    var(--b-rim) border-box;
+  box-shadow: var(--b-highlight), var(--b-lift);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+}
+article, section > table, pre, blockquote {
+  background: var(--b-surface);
+  border: 1px solid var(--b-border);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+}
+ul, ol { padding-inline-start: 1.25rem; }
+button {
+  appearance: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  color: var(--b-on-accent);
+  background: linear-gradient(var(--b-accent), var(--b-accent)) padding-box, var(--b-rim) border-box;
+  box-shadow: var(--b-highlight), 0 6px 18px var(--b-halo);
+}
+input, select, textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--b-surface);
+  border: 1px solid var(--b-border);
+  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+}
+:focus-visible { outline: 2px solid var(--b-accent-2); outline-offset: 2px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--b-surface); border: 1px solid var(--b-border); border-radius: 14px; overflow: hidden; }
+th, td { padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--b-border); text-align: start; }
+th { color: var(--b-muted); font-weight: 600; background: var(--b-surface-alt); }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+pre { overflow: auto; }
+img { max-width: 100%; height: auto; border-radius: 12px; }
+hr { border: 0; height: 1px; background: var(--b-rim); opacity: 0.6; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  nav, aside, form, details, dialog {
+    background: var(--b-surface);
+    border-color: var(--b-border);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  button { background: var(--b-accent); border-color: var(--b-accent); }
+}
+@media (forced-colors: active) {
+  nav, aside, form, details, dialog, button { background: Canvas; border-color: CanvasText; box-shadow: none; backdrop-filter: none; }
+}

@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "plume-pages"
+name = "bangle"
 version = "0.0.1"
-description = "Single-file pages: data, layout and interactions in one .plume file, rendered by Kida"
+description = "Single-file pages: data, layout and interactions in one .bangle file, rendered by Kida"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"
@@ -15,13 +15,13 @@ dependencies = ["kida-templates>=0.14.0,<0.15"]
 dev = ["pytest>=8", "hypothesis>=6.100"]
 
 [project.scripts]
-plume = "plume.cli:main"
+bangle = "bangle.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-plume = ["py.typed"]
+plume = ["py.typed", "themes/*.css"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -145,8 +145,13 @@ class Page:
             raise KeyError(f"no block {name!r}; blocks: {', '.join(self.blocks) or 'none'}")
         return self._template.render_block(name, **self.context(inputs))
 
-    def render_document(self, inputs: dict[str, object] | None = None) -> str:
-        return self.document_template().render(**self.context(inputs))
+    def render_document(self, inputs: dict[str, object] | None = None, theme: str | None = None) -> str:
+        html = self.document_template().render(**self.context(inputs))
+        if theme is None:
+            return html
+        from plume.themes_api import apply_theme
+
+        return apply_theme(html, theme)
 
     def template_source(self) -> str:
         """The standalone page as plain Kida source, for hosts that own a Kida environment."""
