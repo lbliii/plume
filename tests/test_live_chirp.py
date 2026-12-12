@@ -67,7 +67,7 @@ def test_partial_swap_carries_a_fresh_manifest():
 
     async def go():
         async with TestClient(app) as client:
-            r = await client.get("/t/acme", headers=SWAP)
+            r = await client.get("/t/acme", headers={**SWAP, "HX-Current-URL": "http://test/"})
             assert r.status == 200
             assert manifest(r.text)["subs"]["tenant_feed"]["el"] == "feed"
             assert "/_plume/live.js" not in r.text

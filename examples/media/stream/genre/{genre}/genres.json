@@ -1,0 +1,120 @@
+{
+  "drama": [
+    {
+      "id": "prism-hearts",
+      "title": "Prism Hearts",
+      "kind": "series",
+      "genre": "drama",
+      "year": 2026,
+      "a": "#f7d8ff",
+      "b": "#5b4bd6",
+      "synopsis": "Two glassblowers, one kiln, a lot of feelings.",
+      "seasons": [
+        {
+          "n": 1,
+          "episodes": [
+            "Pilot",
+            "Cold Start",
+            "Anneal"
+          ]
+        },
+        {
+          "n": 2,
+          "episodes": [
+            "Crack",
+            "Polish"
+          ]
+        }
+      ],
+      "runtime": null,
+      "match": 97
+    },
+    {
+      "id": "grain",
+      "title": "Grain",
+      "kind": "film",
+      "genre": "drama",
+      "year": 2024,
+      "a": "#ffd9e4",
+      "b": "#e2557b",
+      "synopsis": "A darkroom, a deadline and a roll nobody can explain.",
+      "seasons": null,
+      "runtime": "1h 38m",
+      "match": 84
+    }
+  ],
+  "nature": [
+    {
+      "id": "tide-line",
+      "title": "Tide Line",
+      "kind": "film",
+      "genre": "nature",
+      "year": 2025,
+      "a": "#d4fbef",
+      "b": "#1fb58f",
+      "synopsis": "Twelve hours on one rock pool.",
+      "seasons": null,
+      "runtime": "1h 52m",
+      "match": 91
+    },
+    {
+      "id": "lampwork",
+      "title": "Lampwork",
+      "kind": "film",
+      "genre": "nature",
+      "year": 2026,
+      "a": "#fff0c9",
+      "b": "#ff9a3c",
+      "synopsis": "The quiet craft of the torch.",
+      "seasons": null,
+      "runtime": "58m",
+      "match": 79
+    }
+  ],
+  "thriller": [
+    {
+      "id": "night-signal",
+      "title": "Night Signal",
+      "kind": "series",
+      "genre": "thriller",
+      "year": 2026,
+      "a": "#e7e0ff",
+      "b": "#7a6cff",
+      "synopsis": "A late-night radio host hears her own voice.",
+      "seasons": [
+        {
+          "n": 1,
+          "episodes": [
+            "Static",
+            "Callback",
+            "Dead Air",
+            "Sign Off"
+          ]
+        }
+      ],
+      "runtime": null,
+      "match": 88
+    },
+    {
+      "id": "aurora-club",
+      "title": "Aurora Club",
+      "kind": "series",
+      "genre": "thriller",
+      "year": 2025,
+      "a": "#cfe6ff",
+      "b": "#2f8cff",
+      "synopsis": "Synth players vanish one by one.",
+      "seasons": [
+        {
+          "n": 1,
+          "episodes": [
+            "Pad",
+            "Arp"
+          ]
+        }
+      ],
+      "runtime": null,
+      "match": 93
+    }
+  ]
+}

@@ -142,6 +142,26 @@
       if (e) { put(key + SENT, e); remove(key); }
     });
   }
+  /* Plume intercepts submit in capture, so the document submit listener never runs.
+     Leave the draft durable until success. A later edit (even on another page) wins. */
+  function pending(form) {
+    var entries = kept(form).filter(function (el) {
+      return el.getAttribute("data-plume-keep-clear") === "submit";
+    }).map(function (el) {
+      var key = el.getAttribute("data-plume-keep");
+      return { el: el, key: key, saved: get(key), value: snapshot(el, false) };
+    });
+    return function commit() {
+      var unchanged = true;
+      entries.forEach(function (item) {
+        if (same(get(item.key), item.saved) && same(snapshot(item.el, false), item.value)) {
+          remove(item.key);
+          remove(item.key + SENT);
+        } else unchanged = false;
+      });
+      return unchanged;
+    };
+  }
   function unsend(form) {
     kept(form).forEach(function (el) {
       var key = el.getAttribute("data-plume-keep"), e = get(key + SENT);
@@ -166,5 +186,5 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 
-  P.keep = { get: get, put: put, remove: remove, save: save, restore: restore, scan: scan, send: send, unsend: unsend, prefix: PREFIX };
+  P.keep = { get: get, put: put, remove: remove, save: save, restore: restore, scan: scan, send: send, pending: pending, unsend: unsend, prefix: PREFIX };
 })();

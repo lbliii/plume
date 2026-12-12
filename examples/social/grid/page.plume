@@ -1,0 +1,26 @@
+@plume 1
+title = "Feed · Nacre"
+
+@data
+[types.Comment]
+who = "str"
+text = "str"
+
+[types.Photo]
+id = "str"
+who = "str"
+a = "str"
+b = "str"
+caption = "str"
+likes = "int"
+comments = "list[Comment]"
+prev = "str?"
+next = "str?"
+
+[photos]
+type = "list[Photo]"
+file = "photos.json"
+
+@layout
+{% def tile(p: dict) %}<a href="/p/{{ p.id }}" class="glass" style="display:block;aspect-ratio:1;border-radius:18px;background:radial-gradient(circle at 28% 22%,#fff 0,{{ p.a }} 38%,{{ p.b }} 110%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 18px 36px -20px {{ p.b }}" aria-label="{{ p.caption }}"></a>{% end %}
+<section class="grid" style="grid-template-columns:repeat(3,1fr)">{% for p in photos %}{{ tile(p) }}{% end %}</section>

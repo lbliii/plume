@@ -9,10 +9,12 @@ from pathlib import Path
 from kida import Template, SandboxedEnvironment
 
 from plume.diagnostics import Report, did_you_mean
+from plume.shared import SharedData, ref_problem
 from plume.layout import TagScan, reserved_names
 from plume.model import (
     PlumeDocument,
     FileSource,
+    SharedSource,
     InputSource,
     LiteralSource,
     PostEffect,
@@ -41,7 +43,7 @@ _ID_ATTR = re.compile(r"""\bid\s*=\s*["']([^"'{}]+)["']""")
 # --- @data --------------------------------------------------------------
 
 
-def validate_data(doc: PlumeDocument, env: SandboxedEnvironment, base_dir: Path | None, check_files: bool, report: Report) -> None:
+def validate_data(doc: PlumeDocument, env: SandboxedEnvironment, base_dir: Path | None, check_files: bool, report: Report, shared: SharedData | None = None) -> None:
     records = doc.record_map()
     for rec in doc.types:
         if not _RECORD.match(rec.name):
@@ -64,12 +66,27 @@ def validate_data(doc: PlumeDocument, env: SandboxedEnvironment, base_dir: Path 
                 report.error("BNG-224", f"{d.name}: state = true needs a value written in the file", d.line, "state starts from a literal value")
             if not (isinstance(inner, Scalar) and inner.name != "any"):
                 report.error("BNG-225", f"{d.name}: state must be str, int, float or bool", d.line)
-        _check_source(d, records, base_dir, check_files, report)
-        if isinstance(d.source, FileSource) and d.source.pick is not None:
+        _check_source(d, records, base_dir, check_files, report, shared)
+        if isinstance(d.source, (FileSource, SharedSource)) and d.source.pick is not None:
             for pname in d.source.pick:
                 target = doc.data_by_name().get(pname)
                 if target is None or not isinstance(target.source, InputSource) or render_type(target.type) not in ("str", "str?"):
                     report.error("BNG-232", f"{d.name}: pick names {pname!r}, which must be a str input of this file", d.line, f'declare [{pname}] with type = "str" and input = true')
+                elif target.source.query:
+                    report.error("BNG-243", f"{d.name}: pick names {pname!r}, which is a query input", d.line, "pick by a route parameter folder, so every entry has its own address that plume check can list")
+        if isinstance(d.source, InputSource) and d.source.query:
+            _check_query_input(d, report)
+
+
+QUERY_TYPES = ("str", "int", "float", "bool")
+
+
+def _check_query_input(d, report: Report) -> None:
+    inner = d.type.inner if isinstance(d.type, OptionalOf) else d.type
+    if not (isinstance(inner, Scalar) and inner.name in QUERY_TYPES):
+        report.error("BNG-244", f"{d.name}: a query input must be str, int, float or bool (optional allowed), not {render_type(d.type)}", d.line, "the address carries text; keep structured data in _data/ and pick it by a key")
+    elif not d.source.has_default and not isinstance(d.type, OptionalOf):
+        report.error("BNG-245", f"{d.name}: a query input needs a default or an optional type", d.line, f"a link without ?{d.name}= must still render; add default = ... or write type = \"{render_type(d.type)}?\"")
 
 
 def _check_refs(t, records, where, line, report) -> None:
@@ -78,8 +95,11 @@ def _check_refs(t, records, where, line, report) -> None:
             report.error("BNG-226", f"{where}: unknown record {name}", line, did_you_mean(name, list(records)) or f"declare it with [types.{name}]")
 
 
-def _check_source(d, records, base_dir: Path | None, check_files: bool, report: Report) -> None:
+def _check_source(d, records, base_dir: Path | None, check_files: bool, report: Report, shared: SharedData | None = None) -> None:
     src = d.source
+    if isinstance(src, SharedSource):
+        _check_shared(d, records, check_files, report, shared)
+        return
     if isinstance(src, LiteralSource):
         for p in check_value(src.value, d.type, records, d.name):
             report.error("BNG-227", p, d.line)
@@ -90,7 +110,7 @@ def _check_source(d, records, base_dir: Path | None, check_files: bool, report: 
     elif isinstance(src, FileSource):
         problem = file_problem(src.path)
         if problem:
-            report.error("BNG-228", f"{d.name}: {problem}", d.line, "files must be .json, written as a relative path inside the page's folder")
+            report.error("BNG-228", f"{d.name}: {problem}", d.line, "files must be .json, written as a relative path inside the page's folder; for data many folders read, put it in _data/ and write shared = \"name\"")
             return
         if not check_files:
             return
@@ -115,6 +135,37 @@ def _check_source(d, records, base_dir: Path | None, check_files: bool, report: 
             problems = check_value(value, d.type, records, d.name)
         for p in problems[:5]:
             report.error("BNG-227", p, d.line, f"the file {src.path} does not match type {render_type(d.type)}")
+
+
+def _check_shared(d, records, check_files: bool, report: Report, shared: SharedData | None) -> None:
+    src = d.source
+    problem = ref_problem(src.name)
+    if problem:
+        report.error("BNG-246", f"{d.name}: {problem}", d.line)
+        return
+    if not check_files:
+        return
+    if shared is None:
+        report.error("BNG-247", f"{d.name}: shared = {src.name!r} only works inside an app folder", d.line, "check or serve the app folder (plume check DIR), so Plume can find its _data/ folder")
+        return
+    shared.used.add(src.name)
+    if src.name in shared.broken:
+        return  # the folder scan already reported why the file did not load
+    if not shared.has(src.name):
+        report.error("BNG-248", f"{d.name}: no shared file {src.name!r} in _data/", d.line, shared.missing_hint(src.name))
+        return
+    value = shared.peek(src.name)
+    where = f"_data/{src.name}"
+    if src.pick is not None:
+        if not isinstance(value, dict):
+            report.error("BNG-233", f"{d.name}: pick needs {where} to hold an object keyed by {', '.join(src.pick)}", d.line)
+            return
+        leaves = [(".".join(path), v) for path, v in _leaves(value, len(src.pick))]
+        problems = [p for k, v in leaves for p in check_value(v, d.type, records, f"{d.name}[{k}]")]
+    else:
+        problems = check_value(value, d.type, records, d.name)
+    for p in problems[:5]:
+        report.error("BNG-227", p, d.line, f"the shared file {where} does not match type {render_type(d.type)}")
 
 
 def file_problem(path: str) -> str | None:
@@ -219,24 +270,9 @@ def validate_layout(
             hint = did_you_mean(root, list(data) + list(local)) or f"declare {root} under @data, or define it with {{% let {root} = ... %}}"
             report.error("BNG-311", f"layout reads {root!r} but @data does not declare it", line_of(root), hint)
             continue
-        t = decl.type
-        walked = root
-        for seg in rest:
-            if isinstance(t, OptionalOf):
-                t = t.inner
-            if not isinstance(t, RecordRef):
-                break
-            fields = records.get(t.name, {})
-            if seg not in fields:
-                report.error(
-                    "BNG-312",
-                    f"{walked} is a {t.name}, which has no field {seg!r}",
-                    line_of(seg),
-                    did_you_mean(seg, list(fields)) or "fields: " + ", ".join(fields),
-                )
-                break
-            t = fields[seg]
-            walked += f".{seg}"
+    from plume.fields import check_fields
+
+    check_fields(doc, template, report)
     referenced_by_interactions = {e.state for i in doc.interactions for e in [i.effect] if isinstance(e, SetEffect | ToggleEffect)}
     referenced_by_interactions.update(
         name for d in doc.data if isinstance(d.source, FileSource) for name in d.source.pick or ()
@@ -245,7 +281,7 @@ def validate_layout(
 
     referenced_by_interactions |= {s.data for s in doc.live} | {ph for s in doc.live for ph in _placeholders(s.topic)}
     for d in doc.data:
-        if d.name not in used_roots and d.name not in referenced_by_interactions:
+        if d.name not in used_roots and d.name not in referenced_by_interactions and d.name not in reserved_names(env):
             report.warn("BNG-313", f"{d.name!r} is declared but the layout never reads it", d.line, "remove it, or use it in the layout")
 
 

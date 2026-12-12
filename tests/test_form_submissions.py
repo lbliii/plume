@@ -30,7 +30,7 @@ def test_post_element_gets_runtime_attributes_and_hidden_page_field():
     for attr in ('data-plume-on="submit"', 'data-plume-path="/send"', 'data-plume-target="messages"', 'data-plume-swap="outerHTML"', "data-plume-reset", 'hx-boost="false"'):
         assert attr in form
     assert '<input type="hidden" name="_plume_page" value="/"><input name="_csrf_token" value="t">' in html
-    assert "<!--HEAD--></head>" in html
+    assert html.index("<head>") < html.index("<!--HEAD-->") < html.index('data-plume-runtime="keep"') < html.index("</head>")
 
 
 def test_click_button_gets_attributes_but_no_hidden_fields():

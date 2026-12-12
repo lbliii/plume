@@ -1,0 +1,28 @@
+@plume 1
+title = "December · Halo"
+
+@data
+[types.Event]
+id = "str"
+date = "str"
+start = "int"
+end = "int"
+title = "str"
+where = "str"
+hue = "str"
+span = "str"
+
+[types.Day]
+date = "str?"
+num = "int?"
+events = "list[Event]"
+
+[weeks]
+type = "list[list[Day]]"
+file = "month.json"
+
+@layout
+<section class="glass opal tilt" style="padding:18px"><div class="row between" style="padding:0 6px 12px"><h1>December 2026</h1></div>
+<div class="grid small muted" style="grid-template-columns:repeat(7,1fr);gap:8px;padding:0 6px 6px">{% for d in ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] %}<span>{{ d }}</span>{% end %}</div>
+{% for wk in weeks %}<div class="grid" style="grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:8px">{% for d in wk %}{% if d.date %}<a href="/day/{{ d.date }}" class="glass" style="min-height:92px;padding:8px;border-radius:14px;{{ 'outline:2px solid var(--accent)' if d.date == '2026-12-12' else '' }}"><strong>{{ d.num }}</strong>{% for e in d.events %}<div class="small" style="margin-top:4px;padding:2px 6px;border-radius:8px;background:{{ e.hue }}">{{ e.title }}</div>{% end %}</a>{% else %}<span></span>{% end %}{% end %}</div>{% end %}
+</section>

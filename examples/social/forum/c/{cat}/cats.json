@@ -1,0 +1,80 @@
+{
+  "lampwork": {
+    "name": "Lampwork",
+    "threads": [
+      {
+        "id": "lampwork-t1",
+        "title": "Beginner torch recommendations?",
+        "starter": "pearlwave",
+        "replies": 3,
+        "pages": 1
+      },
+      {
+        "id": "lampwork-t2",
+        "title": "Show your bench",
+        "starter": "glasshouse",
+        "replies": 8,
+        "pages": 2
+      },
+      {
+        "id": "lampwork-t3",
+        "title": "Annealing schedule help",
+        "starter": "mothlamp",
+        "replies": 13,
+        "pages": 3
+      }
+    ]
+  },
+  "synths": {
+    "name": "Synths",
+    "threads": [
+      {
+        "id": "synths-t1",
+        "title": "Weekly patch swap",
+        "starter": "pearlwave",
+        "replies": 4,
+        "pages": 1
+      },
+      {
+        "id": "synths-t2",
+        "title": "Repair log: old poly",
+        "starter": "glasshouse",
+        "replies": 9,
+        "pages": 2
+      },
+      {
+        "id": "synths-t3",
+        "title": "MIDI clock drift",
+        "starter": "mothlamp",
+        "replies": 14,
+        "pages": 3
+      }
+    ]
+  },
+  "darkroom": {
+    "name": "Darkroom",
+    "threads": [
+      {
+        "id": "darkroom-t1",
+        "title": "Fixer exhausted?",
+        "starter": "pearlwave",
+        "replies": 5,
+        "pages": 1
+      },
+      {
+        "id": "darkroom-t2",
+        "title": "Fiber vs RC paper",
+        "starter": "glasshouse",
+        "replies": 10,
+        "pages": 2
+      },
+      {
+        "id": "darkroom-t3",
+        "title": "Enlarger alignment",
+        "starter": "mothlamp",
+        "replies": 15,
+        "pages": 3
+      }
+    ]
+  }
+}

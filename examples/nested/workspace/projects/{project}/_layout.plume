@@ -1,0 +1,28 @@
+@plume 1
+title = "Project · Halo"
+
+@data
+
+[types.Project]
+name = "str"
+marker = "str"
+runs = "list[str]"
+
+[project]
+type = "str"
+input = true
+
+[p]
+type = "Project"
+file = "projects.json"
+pick = "project"
+
+@layout
+<section class="glass opal" style="padding:24px" data-project="{{ project }}">
+  <h1>{{ p.name }}</h1><span class="pill">{{ p.marker }}</span>
+  {% block nav %}<nav class="tabs" style="margin:14px 0 18px">
+    <a href="/projects/{{ project }}" class="{{ 'on' if page.path == '/projects/' ~ project else '' }}">Overview</a>
+    <a href="/projects/{{ project }}/runs" class="{{ 'on' if page.path.endswith('/runs') else '' }}">Runs</a>
+  </nav>{% end %}
+  {% block content %}{% end %}
+</section>

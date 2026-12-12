@@ -1,0 +1,21 @@
+@plume 1
+title = "Item · Alpha Guild"
+
+@data
+[types.Item]
+id = "str"
+title = "str"
+secret = "str"
+
+[id]
+type = "str"
+input = true
+
+[item]
+type = "Item"
+file = "items.json"
+pick = "id"
+
+@layout
+{% set marker = item.secret %}
+<section class="glass card" data-marker="{{ marker }}" data-id="{{ id }}"><h1>{{ item.title }}</h1></section>

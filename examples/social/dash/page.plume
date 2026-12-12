@@ -1,0 +1,38 @@
+@plume 1
+title = "Dashboard · Sheen"
+
+@data
+[types.Trail]
+blog = "str"
+body = "str"
+
+[types.Post]
+id = "str"
+blog = "str"
+kind = "str"
+title = "str?"
+body = "str"
+hue = "str?"
+tags = "list[str]"
+notes = "int"
+trail = "list[Trail]"
+
+[posts]
+type = "list[Post]"
+file = "posts.json"
+
+@layout
+{% def post_card(p: dict) %}<article class="glass card stack">
+  <div class="row between"><a class="row" href="/blog/{{ p.blog }}"><strong>{{ p.blog }}</strong></a><a class="ico" href="/post/{{ p.id }}" aria-label="Open post" title="Open post">⤢</a></div>
+  {% for t in p.trail %}<div class="trail"><a class="small muted" href="/blog/{{ t.blog }}">{{ t.blog }}</a><p>{{ t.body }}</p></div>{% end %}
+  {% if p.title %}<h2>{{ p.title }}</h2>{% end %}
+  {% if p.kind == "photo" %}<div class="tilt" style="height:240px;border-radius:16px;background:radial-gradient(circle at 70% 20%,#fff,{{ p.hue }} 45%,#2b2350 120%)"></div>{% end %}
+  {% if p.kind == "quote" %}<blockquote style="font-size:22px;margin:0;font-style:italic">{{ p.body }}</blockquote>{% else %}<p>{{ p.body }}</p>{% end %}
+  <div class="row">{% for t in p.tags %}<a class="tag" href="/tagged/{{ t }}">#{{ t }}</a>{% end %}</div>
+  <div class="row between"><span class="small muted">{{ p.notes }} notes</span>
+    <div class="row" x-data="{liked:false,reblogged:false}">
+      <button class="ico" type="button" aria-label="Reblog" title="Reblog" :class="reblogged && 'up'" @click="reblogged=!reblogged">↻</button>
+      <button class="ico" type="button" aria-label="Like" title="Like" :class="liked && 'hot'" @click="liked=!liked" x-text="liked ? '♥' : '♡'">♡</button>
+    </div></div>
+</article>{% end %}
+<section class="stack">{% for p in posts %}{{ post_card(p) }}{% end %}</section>

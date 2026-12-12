@@ -1,0 +1,5 @@
+@plume 1
+title = "Profile · Settings · Halo"
+
+@layout
+<div class="grid"><p>Lawrence Lane</p><p class="muted">Profile settings</p></div>

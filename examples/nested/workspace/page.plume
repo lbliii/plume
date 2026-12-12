@@ -1,0 +1,5 @@
+@plume 1
+title = "Home · Halo"
+
+@layout
+<section class="glass opal" style="padding:28px"><h1>Home</h1><p class="muted">Pick a project or open settings.</p></section>

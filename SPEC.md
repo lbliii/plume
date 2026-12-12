@@ -192,6 +192,7 @@ file line, a message and a hint. Errors stop a page from loading; warnings do no
 |---|---|
 | BNG-101 to 114 | File structure and the @plume header: text before the first section, unknown or reserved section, duplicate, wrong order, missing @layout, unsupported version, bad TOML, unknown or missing header keys, bad route |
 | BNG-201 to 231 | @data: bad entry shape (unknown key, missing type, not exactly one source, `default` without `input`), bad type text, unknown record, value does not fit its type, reserved or badly cased names, state rules, file path rules, missing or unreadable file |
+| BNG-240 to 248 | @data: shared = and query = entries (docs/design/shared-data-folder.md) |
 | BNG-301 to 314 | @layout: Kida syntax error, Kida warnings (BNG-302), banned tag, bad or duplicate block name, undeclared name, unknown record field, unused data (warning), unknown `page` field |
 | BNG-401 to 422 | @interactions: shape, unknown event or action, missing id, event does not fit the element, bad path, unknown block, bad swap, state problems, duplicate element and event, missing no-JavaScript fallback (warning), set/toggle not compiled yet (warning) |
 
@@ -326,15 +327,33 @@ Rules:
 5. **Per-route data.** Every file declares its own data. Route parameters fill inputs of the same name in every file of the chain. `page.path` is the URL being rendered. A layout input that no parameter above it fills needs a default or an optional type (BNG-512). A page input with no parameter needs the same (BNG-516).
 6. **Picking.** `file = "x.json"` with `pick = "slug"` reads a JSON object and takes the entry keyed by the parameter. `pick = ["section", "article"]` walks nested objects. A missing entry means the route does not exist, and hosts answer 404. Picked keys also list the concrete URLs of a parameter route.
 7. **Checking.** `plume check DIR` checks the tree and every file, renders every URL it can list, and fails on an internal link that matches no route, matches a parameter route with no data entry, or is relative (BNG-523). A parameter route with no picked data cannot be listed and gets a warning (BNG-520).
-8. **Hosting.** `app.mount("/", PlumeRoutes("store"))` with `AppConfig(htmx=True)` registers one Chirp route per pattern. A full load gets the whole document. Each layout's output is boosted with its slot as the target; a boosted click under the same layout gets only the slot's content plus the out-of-band nav blocks. A click that leaves the layout gets `HX-Redirect` and a full load. Swaps use view transitions, and full loads use cross-document view transitions.
+8. **Hosting.** `app.mount("/", PlumeRoutes("store"))` with `AppConfig(htmx=True)` registers one Chirp route per pattern. A full load gets the whole document. Each layout's output is boosted with its slot as the target; a boosted click under the same layout gets only the slot's content plus the out-of-band nav blocks. A layout stays on screen when it is the same file at the same depth with the same inputs, and so does every layout above it. A click whose layout leaves is retargeted (`HX-Retarget`) to the deepest layout that stays; with none, or no current URL, it gets `HX-Redirect` and a full load. History restores get the full document. Each slot has its own view-transition name, `plume-slot-D`, so nested sections animate. Full loads use cross-document view transitions. Layouts nest at most 8 deep (BNG-540); ids starting plume-slot- or plume-nav- are reserved (BNG-541); the same id in two files of one chain warns (BNG-542). See docs/design/nested-layouts.md.
 9. **One app for web and desktop.** `route_app("store")` returns a Chirp app with the tree mounted at `/`, managed htmx and view transitions on. `plume serve DIR` runs it. The desktop host wraps the same app object behind its one-time launch cookie; nothing about the tree changes. A desktop build should pass `managed_assets="bundle"` so htmx is served by the app, not a CDN.
 10. **Regions.** A file may list blocks in `regions = [...]` in its header. In a route tree each one gets a stable element and a hidden refresher, kept layouts' regions follow navigation out of band, and a request with `HX-Target: plume-region-<name>` gets just that block. Every answer carries `Vary: HX-Request, HX-Target, HX-Current-URL`. Rules BNG-360 to 365 and BNG-560. Design: docs/design/partial-refresh-regions.md.
 11. **Static output.** `plume build DIR OUT` writes every listed URL as `OUT/<url>/index.html`. With no htmx these are plain multi-page links.
-10. **Static output.** `plume build DIR OUT` writes every listed URL as `OUT/<url>/index.html`. With no htmx these are plain multi-page links.
 12. **Kept state.** An optional last section, `@keep`, keeps what the user typed in a field (per tab, split by route parameters) and carries live elements across partial swaps. See docs/design/state-across-navigation.md (BNG-801 to BNG-814, BNG-580 to BNG-582).
 
-Not decided yet: data shared across folders (file paths cannot leave the page's folder, so the samples copy some JSON), loading and error pages per route, POST routes for forms, and whether this moves onto Chirp's own pages discovery once it accepts `.plume` files.
+13. **Shared data and address state (draft, docs/design/shared-data-folder.md).** One read-only `_data/` folder at the app root holds .json and .toml files that any file reads with `shared = "name"` (no extension), with `pick` as for `file`. It loads once per tree into a snapshot, and each render gets a copy. Inputs marked `query = true` read typed scalars from `?name=value`; a bad value is a 400. Live data never comes from `_data/`. Codes BNG-240 to 248 and BNG-550 to 559, plus BNG-590.
+
+Not decided yet: loading and error pages per route, and whether this moves onto Chirp's own pages discovery once it accepts `.plume` files.
 
 ## 17. Live data subscriptions (DRAFT)
 
 Status: draft for Lawrence's review. A new optional last section, @live, keeps a block current: the app publishes to a topic on a LiveHub, and every open page showing that topic re-renders the block on the server and swaps it in over SSE on the page's own URL. Full design, limits, failure modes and check codes BNG-601..614: docs/design/live-data-subscriptions.md. Sample: examples/live/runs/.
+
+### Author checks
+
+The checker follows declared record types through list loops, direct
+subscripts and simple assignments. Missing required local arguments fail
+the check. Type checks cover local and shared component calls when Plume
+knows both the argument type and the parameter annotation. Unknown
+expressions remain subject to runtime checks.
+
+* BNG-315 reports a Kida rendering error at the original page line when
+  available. A route check retains the location inside BNG-522.
+* BNG-316 flags script interpolation without an unquoted JSON expression.
+* BNG-317 flags direct use of a collection as an HTML attribute value.
+
+Page rendering rejects JavaScript, VBScript and data schemes in link and
+form destinations. These checks cover specific mistakes in trusted page
+templates. They do not sanitize arbitrary HTML or evaluate JavaScript.

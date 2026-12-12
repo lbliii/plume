@@ -1,0 +1,29 @@
+{
+  "id": "prism-hearts",
+  "title": "Prism Hearts",
+  "kind": "series",
+  "genre": "drama",
+  "year": 2026,
+  "a": "#f7d8ff",
+  "b": "#5b4bd6",
+  "synopsis": "Two glassblowers, one kiln, a lot of feelings.",
+  "seasons": [
+    {
+      "n": 1,
+      "episodes": [
+        "Pilot",
+        "Cold Start",
+        "Anneal"
+      ]
+    },
+    {
+      "n": 2,
+      "episodes": [
+        "Crack",
+        "Polish"
+      ]
+    }
+  ],
+  "runtime": null,
+  "match": 97
+}

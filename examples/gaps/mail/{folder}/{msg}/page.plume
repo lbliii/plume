@@ -1,0 +1,33 @@
+@plume 1
+title = "Message · Pearl"
+
+@data
+[types.Msg]
+id = "str"
+sender = "str"
+subject = "str"
+snippet = "str"
+unread = "bool"
+time = "str"
+html = "str"
+
+[folder]
+type = "str"
+input = true
+
+[msg]
+type = "str"
+input = true
+
+[mail]
+type = "Msg"
+file = "messages.json"
+pick = ["folder", "msg"]
+
+@layout
+<article class="glass opal card stack" style="padding:26px;min-height:420px">
+  <div class="row between"><h1>{{ mail.subject }}</h1><div class="row"><a class="ico" href="/archive" aria-label="Archive" title="Archive">⌂</a><a class="ico" href="/{{ folder }}" aria-label="Close" title="Close">✕</a></div></div>
+  <p class="small muted">{{ mail.sender }} · {{ mail.time }}</p><div class="hr"></div>
+  <div>{{ mail.html | safe }}</div>
+</article>
+<span hidden data-msg="{{ msg }}"></span>

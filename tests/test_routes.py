@@ -10,7 +10,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from plume.cli import main
@@ -191,7 +191,6 @@ SEGMENTS = st.sampled_from(["a", "b", "docs", "{id}", "{slug}", "{Bad}", "{}", "
 FILES = st.sampled_from(["page.plume", "_layout.plume", "other.plume", "d.json", None])
 
 
-@settings(max_examples=150, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture])
 @given(st.lists(st.tuples(st.lists(SEGMENTS, max_size=3), FILES), max_size=8), st.booleans())
 def test_random_trees_never_crash(tmp_path_factory, entries, slotless):
     root = tmp_path_factory.mktemp("t")

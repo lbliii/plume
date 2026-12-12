@@ -1,0 +1,61 @@
+name: Verify Plume
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHON_GIL: "0"
+      PLUME_FUZZ: ci
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: lbliii/chirp
+          ref: bff34871b88b38a0290b98424a3c391f67496808
+          path: .ci/chirp
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+      - name: Build and install the wheel with the hosted test stack
+        run: |
+          uv build --wheel
+          uv venv --python 3.14t
+          uv pip install dist/*.whl -e .ci/chirp bengal-pounce==0.11.0 itsdangerous httpx pytest hypothesis playwright==1.66.0
+          uv pip check
+          .venv/bin/playwright install --with-deps chromium
+      - name: Verify installed CLI and package
+        run: |
+          .venv/bin/python -c 'import plume,sys; from pathlib import Path; assert Path(plume.__file__).is_relative_to(sys.prefix)'
+          .venv/bin/plume check --strict --json examples/hello.plume examples/routes/chat
+          .venv/bin/plume build examples/routes/dashboard "$RUNNER_TEMP/dashboard"
+      - name: Run deterministic fuzz, browser, rendering and host contracts
+        run: .venv/bin/python -m pytest -q -rsx --junitxml=results.xml
+      - name: Require the browser and host tests to execute
+        run: |
+          .venv/bin/python - <<'PY'
+          import xml.etree.ElementTree as ET
+          cases = list(ET.parse("results.xml").iter("testcase"))
+          skipped = [c.get("name") for c in cases if c.find("skipped") is not None
+                     and c.find("skipped").get("type") != "pytest.xfail"]
+          if skipped:
+              raise SystemExit(f"Tests skipped: {skipped}")
+          for suite in ("test_form_browser", "test_keep_browser", "test_live_chirp", "test_routes_serving"):
+              if not any(suite in c.get("classname", "").split(".") for c in cases):
+                  raise SystemExit(f"Missing suite: {suite}")
+          PY
