@@ -410,6 +410,13 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
             ok = await ok
         if not ok:
             return Response("forbidden", status=403)
+    # Confirm picked files and loader-backed records exist before opening the stream.
+    # Keep the lookup behind the same authorization hook as the subscription.
+    values = await tree.aresolve(path, request=request)
+    _, params = tree.match(path)
+    for rel in dict.fromkeys(plan.file for plan in plans):
+        page = tree.page(rel)
+        page.context({name: value for name, value in params.items() if name in page.document.data_by_name()}, loaded=values.get(rel))
     if hub.connection_count >= hub.max_connections:
         return Response("live updates are busy; retry soon", status=503).with_header("Retry-After", "5")
     raw = request.headers.get("last-event-id") or request.query.get("since")
