@@ -238,19 +238,24 @@ def test_a_data_file_of_the_wrong_shape_is_an_error_at_load_or_a_named_input_err
         assert not a.report.ok and any(d.code in {"BNG-227", "BNG-228", "BNG-229"} for d in a.report.diagnostics), [d.code for d in a.report.diagnostics]
 
 
-@finding("a data file edited into invalid JSON after load raises a bare JSONDecodeError at render")
 @settings(report_multiple_bugs=False)
 @given(junk=st.sampled_from(["{not json", "", "[1, 2", "nul", "{'a': 1}", "\x00"]))
 def test_invalid_json_after_load_is_a_plume_error(tmp_path_factory, junk) -> None:
     tmp = tmp_path_factory.mktemp("bj")
     page, f = _data_page(tmp, "str", "a")
     f.write_text(junk)
-    try:
+    with pytest.raises(PlumeInputError, match=r"d\.json at line \d+, column \d+"):
         page.render()
-    except (PlumeInputError, PlumeNotFound, PlumeError):
-        return
-    except Exception as e:  # noqa: BLE001
-        raise AssertionError(f"bare {type(e).__name__} from render: {e}") from e
+
+
+def test_deleted_data_file_reports_the_relative_path_and_recovers(tmp_path) -> None:
+    page, data = _data_page(tmp_path, "str", "start")
+    data.unlink()
+    with pytest.raises(PlumeInputError, match=r"d\.json") as error:
+        page.render()
+    assert str(tmp_path) not in str(error.value)
+    data.write_text(json.dumps("fixed"))
+    assert "fixed" in page.render()
 
 
 @given(junk=st.sampled_from(["{not json", "", "[1, 2", "nul", "{'a': 1}", "\x00", '{"a": 1}']), type_=st.sampled_from(sorted(_JSON_OK)))
@@ -265,7 +270,6 @@ def test_invalid_json_at_load_is_reported_not_raised(tmp_path_factory, junk, typ
         assert d.code.startswith("BNG-") and d.message
 
 
-@finding("the render error for a bad data file does not say which file it came from")
 @given(st.sampled_from(["list[str]", "int"]))
 def test_bad_data_error_names_the_file(tmp_path_factory, type_) -> None:
     tmp = tmp_path_factory.mktemp("bn")

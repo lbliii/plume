@@ -1,6 +1,7 @@
 """Analyze, load and render a .plume file."""
 
 import copy
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -163,7 +164,14 @@ class Page:
                     raise PlumeInputError(f"{d.name!r} comes from {src.path} and cannot be passed in")
                 if self._base_dir is None:
                     raise PlumeInputError(f"{d.name!r} reads {src.path}, but this page has no folder")
-                value = validate.read_json(self._base_dir, src.path)
+                try:
+                    value = validate.read_json(self._base_dir, src.path)
+                except json.JSONDecodeError as exc:
+                    raise PlumeInputError(
+                        f"{d.name}: invalid JSON in {src.path} at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+                    ) from exc
+                except (OSError, ValueError) as exc:
+                    raise PlumeInputError(f"{d.name}: cannot read {src.path} ({type(exc).__name__})") from exc
                 for pname in src.pick or ():
                     key = given.get(pname)
                     if not isinstance(value, dict) or key not in value:
@@ -181,7 +189,8 @@ class Page:
                     raise PlumeInputError(f"input {d.name!r} ({render_type(d.type)}) is required")
             problems = check_value(value, d.type, records, d.name)
             if problems:
-                raise PlumeInputError("; ".join(problems[:3]))
+                origin = f"{src.path}: " if isinstance(src, FileSource) and d.name not in overrides else ""
+                raise PlumeInputError(origin + "; ".join(problems[:3]))
             ctx[d.name] = fill_optional(value, d.type, records)
         meta = self.document.meta
         ctx["page"] = {"title": meta.title, "lang": meta.lang, "description": meta.description, "route": meta.route, "path": path}
