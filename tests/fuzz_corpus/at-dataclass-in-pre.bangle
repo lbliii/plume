@@ -1,0 +1,8 @@
+@bangle 1
+title = "T"
+
+@layout
+<pre>
+@dataclass
+class A: pass
+</pre>

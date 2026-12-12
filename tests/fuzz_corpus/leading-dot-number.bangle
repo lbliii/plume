@@ -1,0 +1,10 @@
+@bangle 1
+title = "T"
+
+@data
+[ratio]
+type = "float"
+value = .25
+
+@layout
+<p>{{ ratio }}</p>

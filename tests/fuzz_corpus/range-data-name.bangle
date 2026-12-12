@@ -1,0 +1,10 @@
+@bangle 1
+title = "T"
+
+@data
+[range]
+type = "int"
+value = 3
+
+@layout
+<p>{{ range }}</p>

@@ -1,0 +1,10 @@
+@bangle 1
+title = "T"
+
+@data
+[xs]
+type = "list[int]"
+value = [1, 2]
+
+@layout
+{% let n = xs | length %}<main>{% block b %}<p>{{ n }}</p>{% end %}</main>

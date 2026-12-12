@@ -12,7 +12,7 @@ license = "MIT"
 dependencies = ["kida-templates>=0.14.0,<0.15"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "hypothesis>=6.100"]
 
 [project.scripts]
 bangle = "bangle.cli:main"
