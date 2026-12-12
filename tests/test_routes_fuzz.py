@@ -170,6 +170,9 @@ class _RecordingApp:
     def __init__(self) -> None:
         self.registered: list[tuple[str, str]] = []
 
+    def add_loader(self, loader: object) -> None:
+        """Desktop builds may register resource folders alongside HTTP routes."""
+
     def register_contract_check(self, fn) -> None:  # noqa: ANN001
         pass
 
