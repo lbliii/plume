@@ -238,3 +238,11 @@ async def _serve_islands(tmp_path):
         assert js.status == 200
         payload = js.text.rsplit("window.ChirpIslands.define(", 1)[1].rsplit(");", 1)[0]
         assert set(json.loads(payload)) == {"menu", "counter"}
+
+
+def test_islands_and_saved_fields_share_a_page():
+    layout = GOOD_LAYOUT + '<input id="draft" name="draft">\n'
+    page = Page.from_string(HEAD + layout + GOOD_ISLANDS + '\n@keep\n[message]\nfield = "draft"\n')
+    assert page.document.keeps[0].target == "draft"
+    assert page.document.islands[0].name == "sketch"
+    assert "x-data" in page.render()

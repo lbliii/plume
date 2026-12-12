@@ -12,7 +12,7 @@ Today stock Alpine works inside a Plume layout and nothing checks it. This gap a
 
 ### 2.1 The `@islands` section
 
-A new optional TOML section after `@interactions` (with `@keep` from state-across-navigation the final order is `@plume, @data, @layout, @interactions, @keep, @islands`).
+A new optional TOML section after `@interactions` (with `@keep` from state-across-navigation the final order is `@plume, @data, @layout, @interactions, @islands, @live, @keep`).
 
 ```toml
 @islands
