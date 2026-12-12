@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 from urllib.request import urlopen
 
+import kida
 import pytest
 
 pytest.importorskip("chirp")
@@ -25,13 +26,16 @@ def get(url):
         return response.read().decode()
 
 
-def test_markdown_and_live_blocks_through_pounce(tmp_path):
+@pytest.mark.parametrize("filtered_let", [False, True], ids=["plain", "filtered-let"])
+def test_markdown_and_live_blocks_through_pounce(tmp_path, filtered_let):
     # Only this fixed, trusted fixture contributes layout source.
     root = tmp_path / "runs"
     shutil.copytree(APP, root)
     page = root / "runs" / "{run_id}" / "page.plume"
     snippet = Markdown(highlight=True)("~~~python\nprint(123)\n~~~")
-    page.write_text(page.read_text().replace("<main>", "<main>" + snippet + "{% let count = lines | length %}"))
+    if filtered_let:
+        snippet += "{% let count = lines | length %}"
+    page.write_text(page.read_text().replace("<main>", "<main>" + snippet))
     hub = LiveHub()
     app = route_app(root, live=hub, managed_assets="bundle")
     hub.publish("runs/r1/log", [{"n": 1, "text": "<ready>"}])
@@ -49,9 +53,15 @@ def test_markdown_and_live_blocks_through_pounce(tmp_path):
                     messages.append(json.loads(line[6:]))
                     if len(messages) == 3:
                         break
-            assert [m["m"] for m in messages] == ["hello", "append", "replace"]
-            assert "&lt;ready&gt;" in messages[1]["html"]
-            assert "running" in messages[2]["html"]
+            if filtered_let and kida.__version__ == "0.14.0":
+                # Kida 0.14 cannot render a block with a filtered top-level
+                # let. Both failed blocks must request a full-page resync.
+                assert [m["m"] for m in messages] == ["hello", "resync", "resync"]
+                assert all("html" not in m for m in messages[1:])
+            else:
+                assert [m["m"] for m in messages] == ["hello", "append", "replace"]
+                assert "&lt;ready&gt;" in messages[1]["html"]
+                assert "running" in messages[2]["html"]
     assert hub.connection_count == 0
 
 
