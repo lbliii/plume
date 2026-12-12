@@ -18,6 +18,7 @@ from plume.model import (
     ToggleEffect,
 )
 from plume.types import (
+    ListOf,
     OptionalOf,
     RecordRef,
     Scalar,
@@ -213,6 +214,9 @@ def validate_layout(
             t = fields[seg]
             walked += f".{seg}"
     referenced_by_interactions = {e.state for i in doc.interactions for e in [i.effect] if isinstance(e, SetEffect | ToggleEffect)}
+    from plume.live import placeholders as _placeholders
+
+    referenced_by_interactions |= {s.data for s in doc.live} | {ph for s in doc.live for ph in _placeholders(s.topic)}
     for d in doc.data:
         if d.name not in used_roots and d.name not in referenced_by_interactions:
             report.warn("BNG-313", f"{d.name!r} is declared but the layout never reads it", d.line, "remove it, or use it in the layout")
@@ -318,3 +322,62 @@ def _leaves(value: object, depth: int) -> list[tuple[list[str], object]]:
     if depth == 0 or not isinstance(value, dict):
         return [([], value)]
     return [([str(k), *rest], leaf) for k, v in value.items() for rest, leaf in _leaves(v, depth - 1)]
+
+
+# --- @live ----------------------------------------------------------------
+
+LIVE_PLACEHOLDER_TYPES = ("str", "int", "str?", "int?")
+
+
+def validate_live(doc: PlumeDocument, template: Template, report: Report) -> None:
+    from plume.live import placeholders, topic_problem
+
+    if not doc.live:
+        return
+    elements = find_elements(doc.layout.source, doc.layout.first_line)
+    blocks = set(template.list_blocks())
+    data = doc.data_by_name()
+    seen_el: dict[str, str] = {}
+    for sub in doc.live:
+        line = sub.line
+        if not _SNAKE.match(sub.name):
+            report.error("BNG-606", f"live entry name {sub.name!r} must be lower_snake_case", line)
+        problem = topic_problem(sub.topic)
+        if problem:
+            report.error("BNG-607", f"{sub.name}: topic {sub.topic!r} is malformed: {problem}", line, 'for example: topic = "runs/{run_id}/status"')
+        else:
+            for ph in placeholders(sub.topic):
+                d = data.get(ph)
+                if d is None or not isinstance(d.source, InputSource):
+                    report.error(
+                        "BNG-608",
+                        f"{sub.name}: topic placeholder {{{ph}}} is not an input",
+                        line,
+                        f"placeholders are filled from inputs (route parameters); declare [{ph}] with input = true",
+                    )
+                elif render_type(d.type) not in LIVE_PLACEHOLDER_TYPES:
+                    report.error("BNG-608", f"{sub.name}: topic placeholder {{{ph}}} must be a str or int input, not {render_type(d.type)}", line)
+        if sub.block not in blocks:
+            report.error(
+                "BNG-609",
+                f"{sub.name}: block {sub.block!r} is not defined in the layout",
+                line,
+                did_you_mean(sub.block, list(blocks)) or "wrap the live part in {% block name %}...{% end %}",
+            )
+        if sub.element not in elements:
+            report.error(
+                "BNG-610",
+                f"{sub.name}: no element with id {sub.element!r} in the layout",
+                line,
+                did_you_mean(sub.element, list(elements)) or 'put the block inside an element with a written-out id="..."',
+            )
+        elif sub.element in seen_el:
+            report.error("BNG-613", f"{sub.name}: #{sub.element} is already updated by {seen_el[sub.element]!r}", line, "one live entry per element")
+        seen_el.setdefault(sub.element, sub.name)
+        decl = data.get(sub.data)
+        if decl is None:
+            report.error("BNG-611", f"{sub.name}: data {sub.data!r} is not declared in @data", line, did_you_mean(sub.data, list(data)) or "declare the entry the payload fills")
+        elif sub.mode == "append":
+            inner = decl.type.inner if isinstance(decl.type, OptionalOf) else decl.type
+            if not isinstance(inner, ListOf):
+                report.error("BNG-612", f"{sub.name}: append needs list data, but {decl.name} is {render_type(decl.type)}", line, "each publish sends a list of new rows")

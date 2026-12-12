@@ -99,6 +99,21 @@ class Interaction:
 
 
 @dataclass(frozen=True, slots=True)
+class LiveSub:
+    """Keep one block current: when the app publishes to topic, re-render block with the
+    payload as the data entry named data, and put it into the element with id element."""
+
+    name: str
+    topic: str  # "runs/{run_id}/status"; {name} placeholders are filled from inputs
+    block: str
+    element: str
+    data: str
+    mode: str = "replace"  # "replace" | "append"
+    keep: int | None = None  # append only: how many child elements the browser keeps
+    line: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Layout:
     """Kida source. first_line is the file line where source line 1 sits."""
 
@@ -115,6 +130,7 @@ class PlumeDocument:
     layout: Layout
     interactions: tuple[Interaction, ...] = ()
     path: Path | None = field(default=None, compare=False)
+    live: tuple[LiveSub, ...] = ()
 
     def record_map(self) -> dict[str, dict[str, TypeRef]]:
         return {r.name: dict(r.fields) for r in self.types}

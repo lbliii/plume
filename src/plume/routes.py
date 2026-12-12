@@ -94,6 +94,14 @@ class Route:
         return "/" + "/".join(params[m.group(1)] if (m := _PARAM.match(s)) else s for s in self.segments)
 
 
+@dataclass(frozen=True, slots=True)
+class LivePlan:
+    file: str  # relative file that declares the live entry
+    sub: object  # plume.model.LiveSub
+    topic: str  # concrete topic for this URL
+    url: str
+
+
 @dataclass(slots=True)
 class RouteTree:
     root: Path
@@ -276,6 +284,18 @@ class RouteTree:
             p = self._pages.get(rel)
             if p is None:
                 continue
+            for s in p.document.live:
+                from plume.live import placeholders
+
+                for ph in placeholders(s.topic):
+                    if ph not in route.params:
+                        self._err(
+                            "BNG-614",
+                            rel,
+                            f"live entry {s.name!r}: topic placeholder {{{ph}}} is not a parameter of {route.pattern}",
+                            "in a route tree, topics may only use route parameters, so one visitor never shares another's topic by default",
+                            s.line,
+                        )
             for d in p.document.data:
                 if isinstance(d.source, FileSource) and d.source.pick and not set(d.source.pick) <= set(route.params):
                     bad = [p for p in d.source.pick if p not in route.params]
@@ -356,6 +376,34 @@ class RouteTree:
             f"{head}</head>\n<body>\n{body}\n</body>\n</html>\n",
             csrf_field,
         )
+
+    # -- live data -------------------------------------------------------
+
+    @property
+    def has_live(self) -> bool:
+        return any(p.document.live for p in self._pages.values())
+
+    def live_entries(self):
+        """Every (file, live entry) in the tree, for declaring topic patterns to a hub."""
+        return [(rel, sub) for rel, p in sorted(self._pages.items()) for sub in p.document.live]
+
+    def live_plan(self, path: str) -> list["LivePlan"]:
+        """The live entries on screen at path, layouts first, with concrete topics."""
+        route, params = self.match(path)
+        url = route.url(params)
+        out: list[LivePlan] = []
+        for rel in (*route.layouts, route.page):
+            page = self.page(rel)
+            if not page.document.live:
+                continue
+            for name, topic in page.live_topics(_inputs(page, params)).items():
+                out.append(LivePlan(rel, page.live_sub(name), topic, url))
+        return out
+
+    def render_live(self, plan: "LivePlan", payload: object) -> str:
+        page = self.page(plan.file)
+        _, params = self.match(plan.url)
+        return page.render_live(plan.sub.name, payload, _inputs(page, params), path=plan.url)
 
     def shared_depth(self, path: str, slot: int, previous: str | None) -> bool:
         """True when the route at path sits inside the same layout at slot depth."""
