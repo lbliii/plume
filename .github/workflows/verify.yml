@@ -14,6 +14,15 @@ concurrency:
 
 jobs:
   wheel:
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: wheel
+            kida: kida-templates==0.14.0
+          - job: wheel-kida-candidate
+            kida: .ci/kida
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -29,6 +38,13 @@ jobs:
           ref: bff34871b88b38a0290b98424a3c391f67496808
           path: .ci/chirp
           persist-credentials: false
+      - uses: actions/checkout@v7
+        if: matrix.job == 'wheel-kida-candidate'
+        with:
+          repository: lbliii/kida
+          ref: af0cbf82f1cbb406793e1e88ba1ed7b9c2c35d78
+          path: .ci/kida
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14t"
@@ -36,26 +52,39 @@ jobs:
         run: |
           uv build --wheel
           uv venv --python 3.14t
-          uv pip install dist/*.whl -e .ci/chirp bengal-pounce==0.11.0 itsdangerous httpx pytest hypothesis playwright==1.66.0
+          uv pip install dist/*.whl "${{ matrix.kida }}" -e .ci/chirp bengal-pounce==0.11.0 itsdangerous httpx pytest hypothesis playwright==1.66.0
           uv pip check
           .venv/bin/playwright install --with-deps chromium
       - name: Verify installed CLI and package
         run: |
           .venv/bin/python -c 'import plume,sys; from pathlib import Path; assert Path(plume.__file__).is_relative_to(sys.prefix)'
+          .venv/bin/python -c 'from importlib.metadata import version; import plume; assert plume.__version__ == version("plume-pages")'
+          .venv/bin/plume --version
+          .venv/bin/plume journeys examples/routes/dashboard --to /settings/team --max-clicks 2 --json
           .venv/bin/plume check --strict --json examples/hello.plume examples/routes/chat
           .venv/bin/plume build examples/routes/dashboard "$RUNNER_TEMP/dashboard"
       - name: Run deterministic fuzz, browser, rendering and host contracts
         run: .venv/bin/python -m pytest -q -rsx --junitxml=results.xml
+      - name: Exercise tenant isolation over a real socket
+        if: matrix.job == 'wheel-kida-candidate'
+        env:
+          LEAK_THREADS: "4"
+        run: .venv/bin/python tests/leak_harness.py --server
       - name: Require the browser and host tests to execute
         run: |
           .venv/bin/python - <<'PY'
           import xml.etree.ElementTree as ET
+          import kida
+          expected = "0.15.0" if "${{ matrix.job }}" == "wheel-kida-candidate" else "0.14.0"
+          if kida.__version__ != expected:
+              raise SystemExit(f"Expected Kida {expected}, got {kida.__version__}")
           cases = list(ET.parse("results.xml").iter("testcase"))
           skipped = [c.get("name") for c in cases if c.find("skipped") is not None
-                     and c.find("skipped").get("type") != "pytest.xfail"]
+                     and (expected != "0.14.0" or c.find("skipped").get("type") != "pytest.xfail")]
           if skipped:
               raise SystemExit(f"Tests skipped: {skipped}")
-          for suite in ("test_form_browser", "test_keep_browser", "test_live_chirp", "test_routes_serving"):
+          for suite in ("test_form_browser", "test_keep_browser", "test_live_chirp", "test_live_browser",
+                        "test_routes_serving", "test_tenancy_samples", "test_journeys"):
               if not any(suite in c.get("classname", "").split(".") for c in cases):
                   raise SystemExit(f"Missing suite: {suite}")
           PY

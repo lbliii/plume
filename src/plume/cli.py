@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from plume import __version__
 from plume.diagnostics import Diagnostic, PlumeError, PlumeInputError
 from plume.page import Page, analyze
 from plume.routes import RouteIssue, RouteTree
@@ -53,6 +54,7 @@ def _check(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="plume")
+    ap.add_argument("--version", action="version", version=f"plume {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
     desc = sub.add_parser("describe", help="show the language or a page/app contract as JSON")
     desc.add_argument("path", type=Path, nargs="?")

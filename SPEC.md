@@ -1,8 +1,8 @@
-# Plume format, version 1 (milestone one)
+# Plume format, version 1
 
-Status: draft for Lawrence's review. Written against kida-templates 0.14.0 and
-bengal-chirp 0.13.0. Everything here is implemented by the reader in this folder
-and checked by its tests.
+This draft describes the Plume 0.1 release candidate. The format version
+stays at `@plume 1`. The [README](README.md) lists the tested dependencies
+and the limits of the Kida 0.14 compatibility path.
 
 ## 1. What Plume is
 
@@ -15,23 +15,21 @@ A Plume page is one file, ending in `.plume`, that holds three things:
 The point is that an AI can write that one file and get a working page, and
 that a checker can tell it exactly what is wrong in the same file.
 
-The plan has three milestones. This spec fully defines the first and only leaves
-hooks for the other two.
+| Target | Current behavior |
+|---|---|
+| Standalone file | Type-check and render a page or named block. The caller supplies host inputs. |
+| Route tree | Compose layouts and components. The Chirp integration runs registered posts, partial navigation and live updates. |
+| Static build | Export enumerable pages. A static file alone cannot execute server handlers. |
+| Proposed | Browser-side `set` and `toggle` effects and the self-contained compile target remain future work. |
 
-| Milestone | What a Plume file becomes | Status here |
-|---|---|---|
-| 1 | A server-rendered page. Kida renders the layout, Chirp serves it. Interactions are checked but do not change the output. | Specified and implemented |
-| 2 | Interactions compile to htmx and Alpine attributes. | Hooks only (section 7) |
-| 3 | Kida compiles the whole file to one self-contained page with no runtime. | Hooks only (section 12) |
+### Format rules
 
-### What milestone one decides
-
-1. **One file, four sections, fixed order:** `@plume`, `@data`, `@layout`, `@interactions`.
+1. **Sections have a fixed order.** Start with `@plume`, then use `@data`, `@layout`, `@interactions`, `@live` and `@keep` as applicable.
 2. **The layout is plain Kida.** Plume adds no template syntax. It only adds limits, so a page stays in one file and an AI cannot reach for files that do not exist.
 3. **Data and interactions are TOML.** Parsing is free, errors point at a line, and every model knows TOML.
 4. **Types are small and checked.** `str int float bool any`, `list[T]`, `dict[str, T]`, `T?`, and named records.
 5. **Everything the layout reads must be declared.** An undeclared name or a misspelled record field is an error with a line number and a "did you mean".
-6. **Interactions are declared next to the layout, not inside it.** Milestone one validates them. It does not run them.
+6. **Interactions are declared next to the layout, not inside it.** The checker validates declarations. The host runs registered posts.
 7. **A form must work with no JavaScript.** Interactions only upgrade it.
 8. **A Plume route is an ordinary Chirp route.** It returns Chirp's normal `Template` or `Page`. No new return type is needed (section 10).
 9. **Plume's checks run inside `chirp check` through Chirp's existing check hook.**
@@ -140,7 +138,7 @@ Line numbers in every message are lines of the .plume file, not of the layout.
 
 ## 6. Components
 
-Milestone one components are local `{% def %}` calls with typed parameters; Kida warns about wrong or missing arguments and Plume shows that warning at the right file line. There is no shared catalog yet. Roadmap step 2 (a closed component vocabulary for agents) is where that arrives.
+Components use typed `{% def %}` parameters. Route trees can also load a shared catalog from `_components/`. Plume checks required arguments and statically known types at the call site. See `examples/routes/gallery` for a working catalog.
 
 ## 7. The @interactions block
 
@@ -157,11 +155,11 @@ replace = "status"          # post: the layout block the reply replaces
 swap    = "outerHTML"       # post, optional
 ```
 
-| `do` | Needs | Meaning | Compiled to (milestone two) |
+| `do` | Needs | Meaning | Runtime support |
 |---|---|---|---|
-| `post` | `path`, `replace`, optional `swap` | Send the form or click to the server; swap one named block with the reply. | `hx-post`, `hx-target`, `hx-swap` on the element, with the target pointing at the block's root element |
-| `set` | `state`, `to` | Set a page-state value in the browser, no network. | Alpine state and an event handler |
-| `toggle` | `state` | Flip a page-state bool. | Alpine state and an event handler |
+| `post` | `path`, `replace`, optional `swap` | Send the form or click to the server; swap one named block with the reply. | Plume runtime via `data-plume-*` attributes and a registered host handler |
+| `set` | `state`, `to` | Set a page-state value in the browser, no network. | Checked only, emits a warning |
+| `toggle` | `state` | Flip a page-state bool. | Checked only, emits a warning |
 
 Rules:
 
@@ -172,12 +170,9 @@ Rules:
 * A `post` form should still say `method="post" action="<path>"` itself, so it works with no JavaScript. Missing, that is a warning.
 * `set` and `toggle` are accepted and checked but do nothing until milestone two. Each produces a warning saying so.
 
-**Update (form submissions, docs/design/form-submissions.md):** `post` interactions now run in route trees: Plume compiles them onto the element, serves a small runtime and calls handlers registered with `plume.actions.Actions`. The paragraph below describes milestone one.
-
-**In milestone one, interactions change nothing about the output.** The reader
-parses them, checks them, and exposes them as typed objects (`page.interactions`).
-The posted-to route is ordinary server code that you write in Chirp. The Chirp
-check warns if no POST route exists at `path`.
+Route-tree posts use the [form submission runtime](docs/design/form-submissions.md).
+The host registers the handlers with `plume.actions.Actions`. Rendering
+a page alone does not start a server or invoke a handler.
 
 Forward compatibility: milestone two adds more events, more actions and optional
 keys, never changes the meaning of these, and makes unknown keys a clear error
@@ -295,12 +290,12 @@ From **Chirp** (not edited here):
 9. **Version floor.** Python 3.14 (as Kida) and Kida 0.14. Fine to require?
 10. **Name and extension.** `.plume` and the package name `plume`.
 
-## 15. Known limits of milestone one
+## 15. Known limits
 
-* Interactions do not run. `set` and `toggle` are checked and warn that they are not compiled.
+* `set` and `toggle` are checked and warn that they are not compiled.
 * The element check is textual. It finds ids written as plain `id="..."` in the layout and cannot see ids computed in `{{ }}`.
 * Names assigned by tags are found with Kida's lexer, which does not skip `{% raw %}` blocks.
-* Field typos are checked on declared data, not on loop variables (Kida request 4).
+* Field checks follow typed records through loops and subscripts. Dynamic values can still require a runtime check.
 * Unused-data and name checks cannot see through `{% include %}`, because includes are banned.
 
 

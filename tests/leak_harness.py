@@ -23,7 +23,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EX = ROOT / "examples"
-sys.path.insert(0, str(ROOT / "src"))
+# Prefer the installed wheel, including in the child process. A checkout
+# without an installed copy can still run the harness directly.
+if __name__ == "__main__":
+    from importlib.util import find_spec
+
+    if find_spec("plume") is None:
+        sys.path.insert(0, str(ROOT / "src"))
 
 from plume.routes import RouteTree  # noqa: E402
 
@@ -143,10 +149,15 @@ def cross_swaps():
                 return full, swap
 
         full, swap = asyncio.run(go())
+        assert full.status == swap.status == 200
+        if app_name == "dynamic":
+            roles = r'data-role="([^"]+)"'
+            expected_roles = re.findall(roles, full.text)
+            assert expected_roles and set(expected_roles) == {"guest"}
+            assert re.findall(roles, swap.text) == expected_roles
         if app_name == "community":
             heading = r"<h2 data-tenant-name>([^<]+)</h2>"
             expected = re.findall(heading, full.text)
-            assert full.status == swap.status == 200
             assert len(expected) == 1
             assert re.findall(heading, swap.text) == expected, (src, dst)
         chrome_markers = ["data-tenant-name", "data-unread", "data-sister", "data-role="]
@@ -157,20 +168,30 @@ def cross_swaps():
 
 
 def run_server(base):
+    import socket
     import subprocess
     import time
     import urllib.request
 
-    port = 8851
-    code = f"import sys; sys.path.insert(0, {str(ROOT / 'tests')!r}); sys.path.insert(0, {str(ROOT / 'src')!r}); import leak_harness as h; h.build_app().run(host='127.0.0.1', port={port})"
-    proc = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    proc = subprocess.Popen(
+        [sys.executable, str(Path(__file__).resolve()), "--serve", str(port)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
     try:
         for _ in range(60):
             try:
-                urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1)
-                break
-            except Exception:  # noqa: BLE001
+                if proc.poll() is not None:
+                    raise RuntimeError("Plume test server exited before accepting traffic")
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1):
+                    break
+            except OSError:
                 time.sleep(0.25)
+        else:
+            raise TimeoutError("Plume test server never became ready")
         reqs = []
         for (name, url, slot), html in base.items():
             if name in MOUNTS and slot is None:
@@ -209,6 +230,20 @@ def run_server(base):
             proc.wait(timeout=5)
 
 
+def failed(report):
+    local = report["local"]
+    server = report.get("server")
+    return bool(
+        local["interleaved_mismatches"]
+        or local["threaded_mismatches"]
+        or report["chirp_in_process"].get("mismatch_count") != 0
+        or not report["cross_tenant_swaps"]
+        or any(c["status"] != 200 or c["chrome_left_from_previous_tenant"]
+               for c in report["cross_tenant_swaps"])
+        or (server is not None and (server["errors"] or server["mismatch_count"]))
+    )
+
+
 def main():
     random.seed(7)
     js, base, local = run_local()
@@ -216,9 +251,11 @@ def main():
     if "--server" in sys.argv:
         report["server"] = run_server(base)
     print(json.dumps(report, indent=1, default=str))
-    leak = local["interleaved_mismatches"] or local["threaded_mismatches"] or report["chirp_in_process"].get("mismatch_count") or any(c["chrome_left_from_previous_tenant"] and c["status"] == 200 for c in report["cross_tenant_swaps"]) or report.get("server", {}).get("mismatch_count")
-    return 1 if leak else 0
+    return int(failed(report))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if len(sys.argv) == 3 and sys.argv[1] == "--serve":
+        build_app().run(host="127.0.0.1", port=int(sys.argv[2]))
+    else:
+        sys.exit(main())
