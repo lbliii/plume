@@ -226,7 +226,11 @@ class Page:
             if src == self.document.layout.source:
                 self._live = self._template
             else:
-                live = layout_mod.compile_source(self._env, src, (self._template.name or "page.html") + ".live", self.document.layout.first_line, None)
+                # keep the shared-component imports that analyze() put in front of the layout
+                own = self.document.layout.source
+                full = self._layout_source
+                prefix = full[: len(full) - len(own)] if full.endswith(own) else ""
+                live = layout_mod.compile_source(self._env, prefix + src, (self._template.name or "page.html") + ".live", self.document.layout.first_line, None)
                 assert live is not None, "compiled post interactions did not compile"
                 self._live = live
         return self._live
