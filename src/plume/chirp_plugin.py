@@ -43,6 +43,17 @@ class PlumeLoader:
         """
         return () if self._directory is None else (self._directory.resolve(),)
 
+    def bundle_hidden_imports(self) -> tuple[str, ...]:
+        """Modules the app's own .py files import. PyInstaller cannot see them, because those files ship as data.
+
+        Perch does not read this yet (see docs/design/frozen-bundle-packaging.md); plume bundle prints it.
+        """
+        if self._directory is None:
+            return ()
+        from plume.bundle import plan
+
+        return plan(self._directory).hidden_imports
+
     def get_source(self, name: str) -> tuple[str, str]:
         try:
             return self._sources[name], f"plume://{name}"
@@ -154,7 +165,10 @@ class PlumeRoutes:
     def __init__(self, directory: str | Path) -> None:
         from plume.routes import RouteTree
 
-        self.tree = RouteTree.load(directory)
+        from plume import bundle
+
+        self.tree = RouteTree.load(bundle.resolve_root(directory))
+        bundle.verify_tree(self.tree)  # frozen apps only: a missing file stops start-up with its name
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
@@ -214,7 +228,11 @@ def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any
     """
     from chirp import App, AppConfig
 
+    from plume.bundle import is_frozen
+
     settings: dict[str, Any] = {"htmx": True, "view_transitions": "full"}
+    if is_frozen():
+        settings["managed_assets"] = "bundle"  # a frozen app must not reach for a CDN
     settings.update(config)
     app = App(config=AppConfig(**settings))
     app.mount(prefix, PlumeRoutes(directory))

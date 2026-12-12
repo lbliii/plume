@@ -20,6 +20,9 @@ dev = ["pytest>=8", "hypothesis>=6.100"]
 [project.scripts]
 plume = "plume.cli:main"
 
+[project.entry-points.pyinstaller40]
+hook-dirs = "plume._pyinstaller:get_hook_dirs"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

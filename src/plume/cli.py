@@ -1,4 +1,4 @@
-"""plume check FILE|DIR...  |  plume render FILE ...  |  plume routes DIR  |  plume build DIR OUT  |  plume serve DIR  (folders are route trees, draft)"""
+"""plume check FILE|DIR...  |  plume render FILE ...  |  plume routes DIR  |  plume build DIR OUT  |  plume serve DIR  |  plume bundle DIR  (folders are route trees, draft)"""
 
 import argparse
 import sys
@@ -23,6 +23,11 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("app", type=Path)
     sv.add_argument("--host", default="127.0.0.1")
     sv.add_argument("--port", type=int, default=8000)
+    bd = sub.add_parser("bundle", help="list what a frozen desktop app must carry for an app folder (files, loader imports, network assets)")
+    bd.add_argument("app", type=Path)
+    bd.add_argument("--dest", help="folder name inside the bundle (default: the app folder's name)")
+    bd.add_argument("--args", action="store_true", help="print the PyInstaller flags, one per line")
+    bd.add_argument("--allow-external", action="store_true", help="do not fail when a page loads an http(s) asset")
     r = sub.add_parser("render", help="render one .plume file to stdout")
     r.add_argument("file", type=Path)
     r.add_argument("--block", help="render only this named block")
@@ -50,6 +55,23 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print(f"{f}: ok")
         return 1 if failed else 0
+
+    if args.cmd == "bundle":
+        from plume.bundle import PlumeBundleError, plan
+
+        try:
+            result = plan(args.app, dest=args.dest)
+        except PlumeBundleError as e:
+            print(e, file=sys.stderr)
+            return 1
+        print("\n".join(result.pyinstaller_args()) if args.args else result.format())
+        if result.missing_modules:
+            print("not installed, so not bundled: " + ", ".join(result.missing_modules), file=sys.stderr)
+            return 1
+        if result.external and not args.allow_external:
+            print("a desktop app has no network: serve these from the app (Chirp's managed assets) or pass --allow-external", file=sys.stderr)
+            return 1
+        return 0
 
     if args.cmd == "serve":
         tree = RouteTree.load(args.app)
