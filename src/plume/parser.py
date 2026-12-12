@@ -40,7 +40,7 @@ _TOML_LINE = re.compile(r"\(at line (\d+)")
 
 META_KEYS = ("title", "lang", "description", "route")
 DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick")
-INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "state", "to")
+INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "reset", "state", "to")
 LIVE_KEYS = ("topic", "block", "element", "data", "mode", "keep", "doc")
 LIVE_MODES = ("replace", "append")
 DEFAULT_KEEP = 500
@@ -349,7 +349,7 @@ def _parse_interactions(raw: _Raw, report: Report) -> tuple[Interaction, ...]:
 def _parse_effect(name: str, entry: dict[str, object], line: int | None, report: Report):
     do = entry["do"]
     spec = {
-        "post": (("path", "replace"), ("swap",)),
+        "post": (("path", "replace"), ("swap", "reset")),
         "set": (("state", "to"), ()),
         "toggle": (("state",), ()),
     }
@@ -378,7 +378,11 @@ def _parse_effect(name: str, entry: dict[str, object], line: int | None, report:
         if swap is not None and not isinstance(swap, str):
             report.error("BNG-407", f"interaction {name!r}: swap must be a string", line)
             return None
-        return PostEffect(entry["path"], entry["replace"], swap)  # type: ignore[arg-type]
+        reset = entry.get("reset", False)
+        if not isinstance(reset, bool):
+            report.error("BNG-407", f"interaction {name!r}: reset must be true or false", line)
+            return None
+        return PostEffect(entry["path"], entry["replace"], swap, reset)  # type: ignore[arg-type]
     if not isinstance(entry["state"], str):
         report.error("BNG-407", f"interaction {name!r}: state must be a string", line)
         return None

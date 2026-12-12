@@ -154,7 +154,15 @@ def check_tags(doc: PlumeDocument, scan: TagScan, report: Report) -> bool:
     return not scan.banned
 
 
-def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: SandboxedEnvironment, report: Report) -> None:
+def validate_layout(
+    doc: PlumeDocument,
+    template: Template,
+    scan: TagScan,
+    env: SandboxedEnvironment,
+    report: Report,
+    components: frozenset[str] = frozenset(),
+    called: frozenset[str] = frozenset(),
+) -> None:
     first = doc.layout.first_line
     lines = doc.layout.source.split("\n")
 
@@ -167,7 +175,7 @@ def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: 
 
     data = doc.data_by_name()
     records = doc.record_map()
-    local = set(template.list_defs()) | set(template.list_blocks()) | scan.assigned | set(env.globals.keys())
+    local = set(template.list_defs()) | set(template.list_blocks()) | scan.assigned | set(env.globals.keys()) | set(components)
     used_roots: set[str] = set()
     for path in sorted(template.depends_on()):
         root, *rest = path.split(".")
@@ -179,6 +187,10 @@ def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: 
                 report.error("BNG-314", f"page.{rest[0]} does not exist", line_of("page"), did_you_mean(rest[0], PAGE_FIELDS) or "page has title, lang, description, route, path")
             continue
         decl = data.get(root)
+        if decl is None and root in called:
+            hint = did_you_mean(root, sorted(components)) or f"add _components/{root}.plume with {{% def {root}(...) %}}, or define {root} in this file"
+            report.error("BNG-542", f"{root!r} is called like a component, but no component or def has that name", line_of(root), hint)
+            continue
         if decl is None:
             hint = did_you_mean(root, list(data) + list(local)) or f"declare {root} under @data, or define it with {{% let {root} = ... %}}"
             report.error("BNG-311", f"layout reads {root!r} but @data does not declare it", line_of(root), hint)
@@ -268,10 +280,21 @@ def validate_interactions(doc: PlumeDocument, template: Template, report: Report
                 )
             if eff.swap is not None and eff.swap not in SWAPS:
                 report.error("BNG-416", f"{it.name}: unknown swap {eff.swap!r}", line, "swaps: " + ", ".join(SWAPS))
+            if eff.reset and it.on != "submit":
+                report.error("BNG-423", f"{it.name}: reset only goes with on = \"submit\"", line, "reset clears a form after it sends")
+            if el is not None and it.on == "click" and el[0] != "button":
+                report.warn(
+                    "BNG-424",
+                    f"{it.name}: click post on a <{el[0]}>; use a <button>",
+                    el[2],
+                    "put the button in a plain method=\"post\" form, or give it formaction, so it works with no JavaScript",
+                )
             if el is not None and el[0] == "form":
                 attrs = el[1]
                 has_method = re.search(r"""method\s*=\s*["']post["']""", attrs, re.I)
-                has_action = re.search(rf"""action\s*=\s*["']{re.escape(eff.path)}["']""", attrs)
+                action_m = re.search(r"""action\s*=\s*["']([^"']*)["']""", attrs)
+                written = re.sub(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}", r"{\1}", action_m.group(1)) if action_m else None
+                has_action = written == eff.path
                 if not (has_method and has_action):
                     report.warn(
                         "BNG-421",

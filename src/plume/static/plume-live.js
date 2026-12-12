@@ -1,7 +1,7 @@
 /* Plume live data runtime (v1).
  *
  * Standalone and isolated: it owns window.PlumeLive and nothing else. When the shared
- * Plume runtime exists (window.Plume.extend, from the form-submissions work), it also
+ * Plume runtime exists (window.Plume.use, from the form-submissions work), it also
  * registers itself there as the "live" extension, so the two merge without edits.
  *
  * The server puts a manifest in the page:
@@ -113,7 +113,7 @@
     get connected() { return !!(cur && cur.es && cur.es.readyState === 1); }
   };
   window.PlumeLive = api;
-  if (window.Plume && typeof window.Plume.extend === "function") window.Plume.extend("live", api);
+  if (window.Plume && typeof window.Plume.use === "function") window.Plume.use("live", () => api);
 
   new MutationObserver(function (records) {
     for (var i = 0; i < records.length; i++) {

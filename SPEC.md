@@ -172,6 +172,8 @@ Rules:
 * A `post` form should still say `method="post" action="<path>"` itself, so it works with no JavaScript. Missing, that is a warning.
 * `set` and `toggle` are accepted and checked but do nothing until milestone two. Each produces a warning saying so.
 
+**Update (form submissions, docs/design/form-submissions.md):** `post` interactions now run in route trees: Plume compiles them onto the element, serves a small runtime and calls handlers registered with `plume.actions.Actions`. The paragraph below describes milestone one.
+
 **In milestone one, interactions change nothing about the output.** The reader
 parses them, checks them, and exposes them as typed objects (`page.interactions`).
 The posted-to route is ordinary server code that you write in Chirp. The Chirp
