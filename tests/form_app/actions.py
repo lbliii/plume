@@ -21,6 +21,14 @@ async def send(form, ctx):
     return Render(messages=store)
 
 
+@actions.post("/find")
+async def find(form, ctx):
+    q = form.get("q", "").strip()
+    # shorter queries answer later than longer ones, so a stale reply would overwrite the newer one
+    await asyncio.sleep(0.5 if len(q) < 3 else 0.05)
+    return Render(found=q)
+
+
 @actions.post("/archive")
 def archive(form, ctx):
     store.clear()
