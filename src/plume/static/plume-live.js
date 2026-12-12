@@ -18,9 +18,13 @@
   var MAX_BACKOFF = 30000;
   var cur = null;
   var last = null;
+  var saved = {}; // page url -> { m: manifest, lastId } for streams stopped by navigation, kept so Back can resume them
+
+  function here() { return location.pathname + location.search; }
 
   function stop() {
     if (!cur) return;
+    saved[cur.url] = { m: cur.m, lastId: cur.lastId };
     if (cur.es) cur.es.close();
     clearTimeout(cur.timer);
     cur = null;
@@ -81,14 +85,24 @@
     };
   }
 
-  function start(m) {
+  // since: where to resume from. A fresh page uses the manifest's value; a resume after Back uses the
+  // last event this tab already applied, so append feeds neither repeat rows nor skip any.
+  function start(m, since) {
     var key = m.url + "|" + JSON.stringify(m.subs || {});
     if (cur && cur.key === key) return;
     stop();
     if (!m.url || !m.subs || !Object.keys(m.subs).length) { last = null; return; }
     last = m;
-    cur = { key: key, url: m.url, subs: m.subs, es: null, lastId: String(m.since || 0), backoff: 1000, timer: 0 };
+    cur = { key: key, url: m.url, m: m, subs: m.subs, es: null, lastId: String(since != null ? since : (m.since || 0)), backoff: 1000, timer: 0 };
     open(cur);
+  }
+
+  // Back or a bfcache restore put an old page on screen. A fresh manifest (a refetched page) has already
+  // started its own stream by now; when none did, re-subscribe this URL from where it left off.
+  function resume() {
+    var s = saved[here()];
+    if (!s || (cur && cur.url === here())) return;
+    start(s.m, s.lastId);
   }
 
   function consume(node) {
@@ -130,5 +144,6 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { scan(); });
   else scan();
   window.addEventListener("pagehide", function () { var keep = last; stop(); last = keep; });
-  window.addEventListener("pageshow", function (e) { if (e.persisted && last && !cur) start(last); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted) resume(); });
+  document.addEventListener("htmx:historyRestore", function () { setTimeout(resume, 0); });
 })();

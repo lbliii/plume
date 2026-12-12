@@ -1,0 +1,85 @@
+diff --git a/docs/design/partial-refresh-regions.md b/docs/design/partial-refresh-regions.md
+index d31b3ee..d7ece3d 100644
+--- a/docs/design/partial-refresh-regions.md
++++ b/docs/design/partial-refresh-regions.md
+@@ -103,7 +103,7 @@ No new routes. The existing route-tree handler branches on the htmx target:
+ The region renders with the context of the file that declares it (route parameters fill its
+ inputs, `page.path` is the URL), the same way nav blocks do.
+ 
+-Python API on `RouteTree`: `render_region(path, name)`, `render_regions(path, names)` (out of
++Python API on `RouteTree`: `render_region_at(path, name)`, `render_regions(path, names)` (out of
+ band), `region_owner(route, name)`. Helpers in `plume.regions`: `refresh_trigger`, `wrap`.
+ 
+ ## Caching and Vary
+diff --git a/src/plume/chirp_plugin.py b/src/plume/chirp_plugin.py
+index 743294b..8bf7227 100644
+--- a/src/plume/chirp_plugin.py
++++ b/src/plume/chirp_plugin.py
+@@ -155,7 +155,9 @@ class PlumeRoutes:
+ 
+         async def handler(request: Request) -> Any:
+             # one URL answers with a document, a slot or a region depending on these headers
+-            return (await answer(request)).with_vary(*VARY)
++            out = await answer(request)
++            # a live stream (EventStream) has no headers API, and streams are never cached anyway
++            return out.with_vary(*VARY) if hasattr(out, "with_vary") else out
+ 
+         async def answer(request: Request) -> Any:
+             path = request.path[len(base):] or "/"
+@@ -164,7 +166,7 @@ class PlumeRoutes:
+                 region = region_from_target(target)
+                 if region is not None:
+                     try:
+-                        return Response(tree.render_region(path, region))
++                        return Response(tree.render_region_at(path, region))
+                     except UnknownRegion:
+                         return Response(f"unknown region {region}", status=400).with_header("HX-Reswap", "none")
+                     except RegionNotOnRoute:
+diff --git a/src/plume/routes.py b/src/plume/routes.py
+index 2c21361..be07bc9 100644
+--- a/src/plume/routes.py
++++ b/src/plume/routes.py
+@@ -332,7 +332,7 @@ class RouteTree:
+             raise RegionNotOnRoute(f"region {name!r} is not on {route.pattern}")
+         raise UnknownRegion(f"no file declares region {name!r}")
+ 
+-    def render_region(self, path: str, name: str) -> str:
++    def render_region_at(self, path: str, name: str) -> str:
+         """Just the inside of one region, for an innerHTML swap into its element."""
+         route, params = self.match(path)
+         url = route.url(params)
+@@ -343,7 +343,7 @@ class RouteTree:
+         """Out-of-band markup for several regions, for a POST or stream reply to carry."""
+         route, params = self.match(path)
+         url = route.url(params)
+-        return "".join(wrap_region(n, url, self.render_region(url, n), oob=True) for n in names)
++        return "".join(wrap_region(n, url, self.render_region_at(url, n), oob=True) for n in names)
+ 
+     def shared_depth(self, path: str, slot: int, previous: str | None) -> bool:
+         """True when the route at path sits inside the same layout at slot depth."""
+diff --git a/tests/test_regions.py b/tests/test_regions.py
+index 80fd274..e89324e 100644
+--- a/tests/test_regions.py
++++ b/tests/test_regions.py
+@@ -114,16 +114,16 @@ def test_slot_swap_without_layout_regions_sends_no_extra_oob(tmp_path):
+ # -- region requests ---------------------------------------------------------------
+ 
+ 
+-def test_render_region_returns_only_the_inside(tree):
+-    assert tree.render_region("/chats/b", "chat_status") == '<p class="pill">b running</p>'
+-    assert tree.render_region("/about", "header_status") == '<span class="status">at /about</span>'
++def test_render_region_at_returns_only_the_inside(tree):
++    assert tree.render_region_at("/chats/b", "chat_status") == '<p class="pill">b running</p>'
++    assert tree.render_region_at("/about", "header_status") == '<span class="status">at /about</span>'
+ 
+ 
+ def test_unknown_region_and_region_missing_from_route(tree):
+     with pytest.raises(UnknownRegion):
+-        tree.render_region("/about", "nope")
++        tree.render_region_at("/about", "nope")
+     with pytest.raises(RegionNotOnRoute):
+-        tree.render_region("/about", "chat_status")
++        tree.render_region_at("/about", "chat_status")
+ 
+ 
+ def test_render_regions_is_out_of_band_markup_for_handlers(tree):

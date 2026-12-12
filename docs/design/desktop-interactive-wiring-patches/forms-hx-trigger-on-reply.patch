@@ -1,0 +1,59 @@
+diff --git a/src/plume/runtime/plume.js b/src/plume/runtime/plume.js
+index c12973b..961d041 100644
+--- a/src/plume/runtime/plume.js
++++ b/src/plume/runtime/plume.js
+@@ -125,6 +125,20 @@
+       if (slot) slot.textContent = "";
+     }
+ 
++    /* HX-Trigger on a reply: "name", "a,b" or {"name": detail}. The events fire on the body, so a hidden
++       htmx refresher with hx-trigger="name from:body" (partial-refresh regions) runs. */
++    function fireTriggers(raw, el) {
++      let events = {};
++      try {
++        const v = JSON.parse(raw);
++        events = v && typeof v === "object" ? v : { [String(v)]: null };
++      } catch {
++        for (const n of raw.split(",")) if (n.trim()) events[n.trim()] = null;
++      }
++      const at = el && el.isConnected ? el : d.body;
++      for (const [name, detail] of Object.entries(events)) at.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
++    }
++
+     async function send(el, form, submitter) {
+       if (el.hasAttribute("data-plume-busy")) return; // double submit: ignore while in flight
+       const url = el.getAttribute("data-plume-path");
+@@ -154,6 +168,8 @@
+           const html = await res.text();
+           clearReport(el);
+           P.swap(res.headers.get("X-Plume-Region") || target, html, mode);
++          const trigger = res.headers.get("HX-Trigger");
++          if (trigger) fireTriggers(trigger, el);
+           el.setAttribute("data-plume-state", res.ok ? "ok" : "invalid");
+           if (res.ok && form && el === form && el.hasAttribute("data-plume-reset")) form.reset();
+         } else {
+diff --git a/tests/test_form_browser.py b/tests/test_form_browser.py
+index 4aa0aa3..bcef029 100644
+--- a/tests/test_form_browser.py
++++ b/tests/test_form_browser.py
+@@ -132,3 +132,20 @@ def test_without_javascript_the_form_posts_the_whole_page(browser, base):
+     pg.wait_for_selector("#messages li:text('no-js-post')")
+     assert pg.url.rstrip("/").endswith("/send")
+     ctx.close()
++
++
++def test_a_reply_header_hx_trigger_fires_events_on_the_body(page):
++    page.evaluate("window.__fired = []; document.body.addEventListener('plume:refresh:feed', e => window.__fired.push(e.detail))")
++    page.route("**/send", lambda r: r.fulfill(status=200, headers={"HX-Trigger": '{"plume:refresh:feed": {"n": 1}}', "X-Plume-Region": "messages"}, body='<ul id="messages"></ul>'))
++    page.fill("textarea[name=text]", "refresh please")
++    page.click("#send-form button")
++    page.wait_for_function("window.__fired.length === 1")
++    assert page.evaluate("window.__fired[0].n") == 1
++
++
++def test_a_plain_name_list_in_hx_trigger_also_fires(page):
++    page.evaluate("window.__n = 0; for (const n of ['a:x', 'b:y']) document.body.addEventListener(n, () => window.__n++)")
++    page.route("**/send", lambda r: r.fulfill(status=200, headers={"HX-Trigger": "a:x, b:y", "X-Plume-Region": "messages"}, body='<ul id="messages"></ul>'))
++    page.fill("textarea[name=text]", "two events")
++    page.click("#send-form button")
++    page.wait_for_function("window.__n === 2")

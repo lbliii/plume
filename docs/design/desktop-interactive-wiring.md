@@ -1,6 +1,6 @@
 # Desktop interactive wiring (desktop blocker 5 of 7)
 
-Status: draft for Lawrence's review. Branch `plume/desktop-interactive-wiring` in lbliii/plume.
+Status: the eight decisions in section 9 were approved by Lawrence on 2026-12-12 and are implemented here. Branch `plume/desktop-interactive-wiring` in lbliii/plume.
 
 ## 1. Goal
 
@@ -148,7 +148,8 @@ storage here.
 | **Flush on close lost** | Beacons are best effort. If the window is killed without `pagehide`, the last `visibilitychange` flush (when you switch away) is the fallback. The host can also call `Plume.flush.now()` from a native close hook. |
 | **Open-tab set changes shape** (a chat is added or removed) | Keep drops the saved form value (different control set) and only the current chat is open. Reported as a decision below. |
 | **Shortcut collides with a field** | Only `mod+`/`alt+` chords are global. Plain keys never fire shortcuts, so typing is safe. |
-| **Palette types faster than the server** | **Known gap**: the forms runtime ignores new posts while one is in flight, so later keystrokes are dropped and the results can be stale. Input posts need "latest wins" (abort the old one) in the forms runtime. |
+| **Palette types faster than the server** | **Fixed on this branch.** Input and change posts are latest-wins in the forms runtime: a new keystroke aborts the post in flight and only the newest reply is swapped, so the palette filters on the whole query. Submits and clicks stay one at a time. Belongs on the forms runtime (`plume/form-submissions`, now merged), so this is a follow-up there. |
+| **Back or a restore after the page was hidden** | **Fixed on this branch.** The live runtime remembers each stopped stream and the last event it applied. A bfcache restore (`pageshow` with `persisted`) or an htmx history restore re-subscribes from that event, so append feeds neither repeat nor skip rows. A refetched page that brings its own manifest is not subscribed twice. Belongs on the live runtime (`plume/live-data-subscriptions`, now merged). |
 
 ## 6. Cross-branch friction found while composing
 
@@ -170,16 +171,36 @@ Each item was found by merging the in-flight branches into a local-only integrat
 8. **htmx vs Plume runtime.** Navigation, regions and keep ride htmx (boosted swaps, `hx-preserve`, `HX-Trigger`). Posts and
    live updates ride Plume's own scripts. A post reply can't trigger a region refresh with `HX-Trigger`, because htmx didn't
    send the request. Use `render_regions` in the reply body, or have the forms runtime honor `HX-Trigger`.
-9. **Live after Back.** After a Back-button history restore, the chat's live updates didn't resume in the browser check.
-   They do after a full load. The live runtime needs to resubscribe on htmx history restore.
+9. **Live after Back.** After a bfcache or htmx snapshot restore the chat's live updates did not resume (and a bfcache resume
+   replayed the page's first rows again). Fixed here, see section 5.
 10. **Islands vs raw Alpine.** Islands reject raw Alpine anywhere in the tree, which broke the prototype's palette and
     gutters until they were rewritten (section 2).
 
+### 6.1 Where each clash fix stands (checked 2026-12-12, 1:40 PM ET, against origin)
+
+A separate pass merges the gap branches, so nothing here is pushed to them. Items 1 to 8 are the eight cross-branch clashes.
+
+| # | Clash | State | Where |
+|---|---|---|---|
+| 1 | window.Plume ownership | landed | master (forms) |
+| 2 | Plugin API name (`use` not `extend`) | landed | master (live registers through `Plume.use`) |
+| 3 | Two region markers on one block | **missing** | partial-refresh-regions: wrap the inner HTML with `enhance.mark` before `wrap_region` in both render sites |
+| 4 | `render_region` name clash | **missing** | patch `regions-render-region-at-and-stream-vary.patch` |
+| 5 | Error code collision | landed | master (keep uses 801 to 814, live 601 to 614) |
+| 6 | Section order | **missing** | patch `islands-section-order.patch` |
+| 7 | Vary on streams | **missing** | same patch as 4 |
+| 8 | A form reply cannot trigger a region refresh | **missing** | patch `forms-hx-trigger-on-reply.patch` (against master; the forms runtime is merged) |
+
+Patches are in `docs/design/desktop-interactive-wiring-patches/`. Each was applied to a scratch copy of its owning branch and the branch's own tests passed.
+Item 3 has no patch file because it needs forms and regions together; it is two lines (regions-branch `routes.py`, both the layout and page render sites):
+`blocks[n] = wrap_region(n, url, enhance.mark(n, inner) if n in enhance.targets(doc) else inner)`.
+Items 9 (live after Back) and the palette fix are fixed on this branch and listed in section 5.
+
 ## 7. Dependencies
 
-* Needs merged: form-submissions, live-data-subscriptions, state-across-navigation, partial-refresh-regions,
-  alpine-islands (for the raw-Alpine check and later islands). These merge with conflicts. The local resolution is
-  `local/wiring-integration` on the Mac mini and is not pushed.
+* Merged to master already: form-submissions, live-data-subscriptions, state-across-navigation, shared-components. This branch has master merged in.
+  Still to merge: partial-refresh-regions, alpine-islands (for the raw-Alpine check and later islands), plus the clash fixes in 6.1.
+  The local resolution of everything is `local/wiring-integration` on the Mac mini and is not pushed.
 * Shimmed: python-data-loaders. The palette and the tab list read file data, and the send handler fakes a run. When the
   loader lands, `chat_index`, commands and the saved Python draft come from loaders.
 * Not yet reconciled: the main V2 folder moved its fixtures into `_data/` with `shared = "…"`. The wiring copy still uses
@@ -201,16 +222,19 @@ chat starts empty, the draft returns on Back, a close flush reaches Python, Ente
 appears and the composer clears, a failed send shows the error and keeps the text, the palette opens on Cmd+K, filters and
 opens with the keyboard, closing a tab survives a reload, and a dragged pane width survives navigation and reload.
 
-Still to add: live status and stream after Back (friction 9), latest-wins palette posts, `unsend` on failure, offline in
-the browser, and the open-tab shape change.
+Added with the fixes: browser tests for latest-wins typing posts and for a superseded post being aborted (`tests/test_form_browser.py`), HX-Trigger
+stays as a patch, live resume after a bfcache or htmx restore with a fake EventSource (`tests/test_live_browser.py`), and in the prototype checks
+(`check_fixes.py`): a multi-letter palette query filters on the whole query, Back and bfcache restores keep the feed with no repeats, and the
+inspector composer sends, streams, flushes on close and shows a failed send.
+Still to add: `unsend` on failure, offline in the browser, and the open-tab shape change.
 
-## 9. Decisions for Lawrence
+## 9. Decisions (approved by Lawrence, 2026-12-12)
 
-1. Plume gets a small `wiring.js` (shortcuts, listbox keys, flush on close) instead of putting these in islands or in each app.
-2. Closing the window hands the draft to Python by beacon, so Python owns durable drafts and the browser keeps only the per-tab copy.
-3. The palette filters on the server through a form post on every keystroke, not in the browser.
-4. The open-tab list is a kept form of checkboxes. Adding or removing a chat resets the open set to just the current chat.
-5. Pane widths are kept per tab (session storage) and shared across all chats, not saved per chat or to Python.
-6. Only Cmd or Ctrl (and Alt) chords are global shortcuts. Plain keys never are.
-7. The palette and panes stay off islands until islands gain a list binding and a drag action.
-8. The ten cross-branch fixes in section 6 go back to their owning branches, not into this one.
+1. **Decided.** Plume gets a small `wiring.js` (shortcuts, listbox keys, flush on close) instead of putting these in islands or in each app.
+2. **Decided.** Closing the window hands the draft to Python by beacon, so Python owns durable drafts and the browser keeps only the per-tab copy.
+3. **Decided.** The palette filters on the server through a form post on every keystroke, not in the browser. The newest keystroke wins (section 5).
+4. **Decided.** The open-tab list is kept per window or tab, as a form of checkboxes. Adding or removing a chat resets the open set to just the current chat.
+5. **Decided.** Pane widths are kept per window (session storage) and shared across all chats, not saved per chat or to Python.
+6. **Decided.** Only Cmd, Ctrl or Alt chords are global shortcuts. Plain keys never are.
+7. **Decided.** The palette and panes stay off islands until islands gain a list binding and a drag action.
+8. **Decided.** The cross-branch clash fixes in section 6 go back to their owning branches, not into this one. Where each stands is in 6.1.

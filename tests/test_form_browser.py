@@ -132,3 +132,46 @@ def test_without_javascript_the_form_posts_the_whole_page(browser, base):
     pg.wait_for_selector("#messages li:text('no-js-post')")
     assert pg.url.rstrip("/").endswith("/send")
     ctx.close()
+
+
+@pytest.fixture
+def find_page(browser, base):
+    ctx = browser.new_context()
+    pg = ctx.new_page()
+    pg.set_default_timeout(5000)
+    pg.goto(base + "/find")
+    pg.wait_for_function("window.Plume && window.Plume.version")
+    yield pg
+    ctx.close()
+
+
+def test_typing_is_latest_wins_not_first_letter_only(find_page):
+    page = find_page
+    # each keystroke posts; the first reply is slow, the later ones fast. The newest query must be the one shown.
+    page.focus("#find-q")
+    page.keyboard.type("hello", delay=40)
+    page.wait_for_function("document.querySelector('#found').textContent === 'hello'")
+    page.wait_for_timeout(800)  # let any stale slow reply arrive; it must not overwrite
+    assert page.inner_text("#found") == "hello"
+    assert page.evaluate("document.querySelector('#find-form').hasAttribute('data-plume-busy')") is False
+
+
+def test_a_superseded_post_is_aborted_not_swapped(find_page):
+    page = find_page
+    seen = []
+    page.on("requestfailed", lambda r: seen.append(r.url))
+    page.focus("#find-q")
+    page.keyboard.type("ab", delay=30)  # the first post (a) is still in flight when b is typed
+    page.wait_for_function("document.querySelector('#found').textContent === 'ab'")
+    page.wait_for_timeout(700)
+    assert page.inner_text("#found") == "ab"
+    assert any(u.endswith("/find") for u in seen)  # the older request was cancelled by the browser
+
+
+def test_submits_are_still_one_at_a_time(page):
+    page.fill("#send-form textarea", "slow one")
+    page.click("#send-form button")
+    page.click("#send-form button", force=True)  # ignored while busy
+    page.wait_for_function("document.querySelectorAll('#messages li').length >= 1")
+    page.wait_for_timeout(900)
+    assert page.locator("#messages li", has_text="slow one").count() == 1
