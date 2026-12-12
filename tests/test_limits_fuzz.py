@@ -102,6 +102,16 @@ def test_render_time_error_line_is_the_file_line_not_the_layout_line(before, ext
 # -- raw color codes ------------------------------------------------------------
 
 
+@pytest.fixture
+def colored_output(monkeypatch):
+    # Kida 0.14 caches the rendered-output color flag at import. Exercise the
+    # colored case on headless runners too, without depending on the login shell.
+    from kida.environment import terminal
+
+    monkeypatch.setattr(terminal, "_USE_COLORS", True)
+
+
+@pytest.mark.usefixtures("colored_output")
 @finding("render-time Kida errors carry raw terminal color codes into Plume's messages")
 @given(before=st.integers(0, 3))
 def test_render_time_errors_have_no_terminal_color_codes(before) -> None:
@@ -111,7 +121,7 @@ def test_render_time_errors_have_no_terminal_color_codes(before) -> None:
     assert ESC not in str(info.value)
 
 
-@finding("plume check prints a failed render with raw color codes (BNG-522)")
+@pytest.mark.usefixtures("colored_output")
 def test_route_check_messages_have_no_terminal_color_codes(tmp_path) -> None:
     (tmp_path / "page.plume").write_text(doc(data=RECORD, layout=_BADGE + "<main>{{ badge(3) }}{% for t in tasks %}{{ t.title }}{% end %}</main>"))
     messages = [i.format() for i in RouteTree.load(tmp_path).check()]

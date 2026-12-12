@@ -575,7 +575,9 @@ class RouteTree:
             try:
                 text = self.render(url)
             except Exception as e:  # noqa: BLE001 - every render failure is a check failure, including PlumeNotFound
-                issues.append(RouteIssue("error", "BNG-522", route.page, f"{url} does not render: {type(e).__name__}: {e}"))
+                # Diagnostics are also consumed by editors and automated checks.
+                message = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
+                issues.append(RouteIssue("error", "BNG-522", route.page, f"{url} does not render: {type(e).__name__}: {message}"))
                 continue
             for href in sorted(set(_HREF.findall(text))):
                 problem = self._link_problem(url, href, known, enumerable, urls)
