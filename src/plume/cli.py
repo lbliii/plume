@@ -14,6 +14,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="validate .plume files")
     c.add_argument("files", nargs="+", type=Path, help="a .plume file, or an app folder to check as a route tree")
+    c.add_argument("--component-types", choices=("error", "warn", "off"), default="error", help="how hard to check the values passed to shared components (route trees)")
     rt = sub.add_parser("routes", help="list the route tree of an app folder")
     rt.add_argument("app", type=Path)
     b = sub.add_parser("build", help="render every route of an app folder to OUT/<route>/index.html")
@@ -34,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         failed = False
         for f in args.files:
             if f.is_dir():
-                issues = RouteTree.load(f).check()
+                issues = RouteTree.load(f, component_types=args.component_types).check()
                 for i in issues:
                     print(f"{f}/{i.format()}")
                 if any(i.severity == "error" for i in issues):

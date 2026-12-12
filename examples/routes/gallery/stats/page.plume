@@ -1,0 +1,19 @@
+@plume 1
+title = "Stats"
+
+@data
+[visits]
+type = "int"
+value = 1204
+
+[ratio]
+type = "int"
+value = 87
+
+@layout
+<main>
+  {% call card(title="Today") %}
+    {{ stat(label="Visits", value=visits) }}
+    {{ stat(label="Return", value=ratio, unit="%") }}
+  {% end %}
+</main>

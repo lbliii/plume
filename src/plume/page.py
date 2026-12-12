@@ -6,6 +6,7 @@ from pathlib import Path
 
 from kida import SandboxedEnvironment, Template
 
+from plume import components as components_mod
 from plume import layout as layout_mod
 from plume import validate
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
@@ -21,6 +22,7 @@ class Analysis:
     report: Report
     document: PlumeDocument | None
     template: Template | None  # the layout alone, compiled; None if it did not compile
+    layout_source: str | None = None  # what Kida compiled: the layout, with component imports in front
 
 
 def analyze(
@@ -30,8 +32,16 @@ def analyze(
     base_dir: Path | None = None,
     check_files: bool = True,
     env: SandboxedEnvironment | None = None,
+    components: "components_mod.ComponentCatalog | None" = None,
+    component_types: "components_mod.TypeMode" = "error",
 ) -> Analysis:
-    """Parse and validate without raising. The same checks the Chirp plugin runs."""
+    """Parse and validate without raising. The same checks the Chirp plugin runs.
+
+    components is the shared catalog of a route tree; its components can be called with no import.
+    component_types is how hard to check the values passed to them: "error", "warn" or "off".
+    """
+    if components is not None and components.components and env is None:
+        env = components.new_environment()
     env = env or layout_mod.make_environment()
     report = Report()
     doc = parse(text, report, path)
@@ -41,11 +51,28 @@ def analyze(
     validate.validate_data(doc, env, base, check_files, report)
     name = (path.name if path else "page") + ".html"
     scan = layout_mod.scan_tags(doc.layout.source)
-    template = layout_mod.compile_source(env, doc.layout.source, name, doc.layout.first_line, report)
+    source = doc.layout.source
+    names: frozenset[str] = frozenset()
+    if components is not None and components.components:
+        names = components.names
+        clash = names & ({n for n, _ in scan.defs} | scan.assigned | {d.name for d in doc.data})
+        for n in sorted(clash):
+            report.error(
+                "BNG-535",
+                f"{n!r} is also a shared component ({components.components[n].file}), so this file cannot define it",
+                doc.layout.first_line,
+                "rename it here, or delete the shared one; components and page names share one namespace",
+            )
+        used = components.referenced(source) - clash
+        source = components.prefix_for(used) + source
+    template = layout_mod.compile_source(env, source, name, doc.layout.first_line, report, names)
     if template is not None and validate.check_tags(doc, scan, report):
-        validate.validate_layout(doc, template, scan, env, report)
+        called = frozenset(components_mod.called_names(template))
+        validate.validate_layout(doc, template, scan, env, report, names, called)
         validate.validate_interactions(doc, template, report)
-    return Analysis(report, doc, template)
+        if components is not None and names:
+            components_mod.check_calls(template, components, doc.data_by_name(), report, doc.layout.first_line, component_types, exclude=set())
+    return Analysis(report, doc, template, source)
 
 
 class Page:
@@ -57,8 +84,17 @@ class Page:
     >>> html = page.render_block("task_list")  # one named block, for fragments
     """
 
-    def __init__(self, document: PlumeDocument, template: Template, env: SandboxedEnvironment, report: Report, base_dir: Path | None) -> None:
+    def __init__(
+        self,
+        document: PlumeDocument,
+        template: Template,
+        env: SandboxedEnvironment,
+        report: Report,
+        base_dir: Path | None,
+        layout_source: str | None = None,
+    ) -> None:
         self.document = document
+        self._layout_source = layout_source if layout_source is not None else document.layout.source
         self.report = report
         self._template = template
         self._env = env
@@ -156,7 +192,7 @@ class Page:
 
     def template_source(self) -> str:
         """The standalone page as plain Kida source, for hosts that own a Kida environment."""
-        return layout_mod.wrap_document(self.document.layout.source)
+        return layout_mod.wrap_document(self._layout_source)
 
     def document_template(self) -> Template:
         if self._doc_template is None:

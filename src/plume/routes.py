@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from difflib import get_close_matches
 from pathlib import Path
 
+from plume.components import COMPONENTS_DIR, ComponentCatalog, TypeMode
 from plume.diagnostics import PlumeNotFound
 from plume.model import FileSource, InputSource
 from plume.page import Analysis, Page, analyze
@@ -99,12 +100,14 @@ class RouteTree:
     issues: list[RouteIssue] = field(default_factory=list)
     _analyses: dict[str, Analysis] = field(default_factory=dict)
     _pages: dict[str, Page] = field(default_factory=dict)
+    component_types: TypeMode = "error"  # how hard to check the values passed to shared components
+    catalog: ComponentCatalog | None = None
 
     # -- loading ---------------------------------------------------------
 
     @classmethod
-    def load(cls, root: str | Path) -> "RouteTree":
-        tree = cls(Path(root))
+    def load(cls, root: str | Path, *, component_types: TypeMode = "error") -> "RouteTree":
+        tree = cls(Path(root), component_types=component_types)
         tree._discover()
         return tree
 
@@ -135,6 +138,10 @@ class RouteTree:
                 full = here / d
                 rel = f"{rel_dir}/{d}".lstrip("/")
                 if d.startswith(".") or d == "__pycache__":
+                    continue
+                if d == COMPONENTS_DIR:  # shared components: not a route folder; read by the catalog
+                    if rel_parts:
+                        self._err("BNG-530", rel, "_components must sit at the app root", f"move it to {COMPONENTS_DIR}/ beside the top-level page.plume")
                     continue
                 if full.is_symlink():
                     self._warn("BNG-502", rel, "symlinked folder is not followed", "copy the folder in; links could make a cycle or escape the app")
@@ -186,15 +193,18 @@ class RouteTree:
         self._load_files()
 
     def _load_files(self) -> None:
+        self.catalog = ComponentCatalog.load(self.root)
+        for ci in self.catalog.issues:
+            self.issues.append(RouteIssue(ci.severity, ci.code, ci.file, ci.message, ci.hint, ci.line))
         files = sorted({r.page for r in self.routes} | {l for r in self.routes for l in r.layouts})
         for rel in files:
             path = self.root / rel
-            result = analyze(path.read_text(encoding="utf-8"), path)
+            result = analyze(path.read_text(encoding="utf-8"), path, components=self.catalog, component_types=self.component_types)
             self._analyses[rel] = result
             for d in result.report.diagnostics:
                 self.issues.append(RouteIssue(d.severity, d.code, rel, d.message, d.hint, d.line))
             if result.report.ok and result.document is not None and result.template is not None:
-                self._pages[rel] = Page(result.document, result.template, result.template.environment, result.report, path.parent)
+                self._pages[rel] = Page(result.document, result.template, result.template.environment, result.report, path.parent, result.layout_source)
         for rel, page in self._pages.items():
             if rel.endswith(LAYOUT_FILE):
                 self._check_layout(rel, page)
