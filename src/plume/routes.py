@@ -25,9 +25,10 @@ from dataclasses import dataclass, field
 from difflib import get_close_matches
 from pathlib import Path
 
+from plume import enhance
 from plume.components import COMPONENTS_DIR, ComponentCatalog, TypeMode
 from plume.diagnostics import PlumeNotFound
-from plume.model import FileSource, InputSource
+from plume.model import FileSource, InputSource, Interaction, PostEffect
 from plume.page import Analysis, Page, analyze
 from plume import validate
 
@@ -210,6 +211,37 @@ class RouteTree:
                 self._check_layout(rel, page)
         for route in self.routes:
             self._check_route(route)
+        for rel, page in self._pages.items():
+            folder = {m.group(1) for s in Path(rel).parent.parts if (m := _PARAM.match(s))}
+            for it in enhance.posts(page.document):
+                assert isinstance(it.effect, PostEffect)
+                for name in enhance.placeholders(it.effect.path):
+                    if name not in folder:
+                        self._err("BNG-524", rel, f"{it.name}: path names {{{name}}}, which is not a parameter of this folder", "use a parameter folder above this file, or write the path out", it.line)
+
+    # -- post interactions -----------------------------------------------
+
+    def posts(self) -> list[tuple[str, str, Interaction]]:
+        """(post path, declaring file, interaction) for every post interaction in the tree."""
+        out = []
+        for rel, page in sorted(self._pages.items()):
+            for it in enhance.posts(page.document):
+                assert isinstance(it.effect, PostEffect)
+                out.append((it.effect.path, rel, it))
+        return out
+
+    @property
+    def has_posts(self) -> bool:
+        return bool(self.posts())
+
+    def chain(self, path: str) -> tuple[str, ...]:
+        route, _ = self.match(path)
+        return (*route.layouts, route.page)
+
+    def render_region(self, rel: str, block: str, params: dict[str, str], inputs: dict[str, object] | None = None, *, url: str | None = None, csrf_field: str = "") -> str:
+        """One block of one file, for a post reply."""
+        page = self.page(rel)
+        return page.render_block(block, _inputs(page, params) | dict(inputs or {}), path=url, csrf_field=csrf_field)
 
     def _check_layout(self, rel: str, page: Page) -> None:
         if SLOT not in page.blocks:
@@ -266,7 +298,16 @@ class RouteTree:
         except KeyError:
             raise RouteNotFound(f"{rel} did not load; run plume check") from None
 
-    def render(self, path: str, *, document: bool = True, from_slot: int | None = None) -> str:
+    def render(
+        self,
+        path: str,
+        *,
+        document: bool = True,
+        from_slot: int | None = None,
+        inputs: dict[str, dict[str, object]] | None = None,
+        head: str = "",
+        csrf_field: str = "",
+    ) -> str:
         """Render a URL with its layouts composed.
 
         from_slot=d renders only what goes inside layout d's slot (for a partial swap).
@@ -274,7 +315,8 @@ class RouteTree:
         route, params = self.match(path)
         url = route.url(params)
         page = self.page(route.page)
-        body = page.render(_inputs(page, params), path=url)
+        extra = inputs or {}
+        body = page.render(_inputs(page, params) | extra.get(route.page, {}), path=url, csrf_field=None)
         start = 0 if from_slot is None else from_slot + 1
         oob = ""
         if from_slot is not None:
@@ -282,17 +324,17 @@ class RouteTree:
             for depth in range(0, min(from_slot + 1, len(route.layouts))):
                 layout = self.page(route.layouts[depth])
                 if NAV in layout.blocks:
-                    nav = layout._template.render_block(NAV, **layout.context(_inputs(layout, params), path=url))
+                    nav = layout.render_template.render_block(NAV, **layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url))
                     oob += f'<div id="{NAV_PREFIX}{depth}" hx-swap-oob="true" style="display:contents">{nav}</div>'
         for depth in range(len(route.layouts) - 1, start - 1, -1):
             layout = self.page(route.layouts[depth])
-            ctx = layout.context(_inputs(layout, params), path=url)
+            ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url)
             slot = f'<div id="{SLOT_PREFIX}{depth}" class="plume-slot">{body}</div>'
             blocks = {SLOT: slot}
             if NAV in layout.blocks:
-                nav = layout._template.render_block(NAV, **ctx)
+                nav = layout.render_template.render_block(NAV, **ctx)
                 blocks[NAV] = f'<div id="{NAV_PREFIX}{depth}" style="display:contents">{nav}</div>'
-            inner = layout._template.render_with_blocks(blocks, **ctx)
+            inner = layout.render_with(blocks, ctx)  # keeps the CSRF placeholder; filled once below
             if f'id="{SLOT_PREFIX}{depth}"' not in inner:
                 raise PlumeRenderError(f"{route.layouts[depth]} did not render its content slot for {url}; is the block inside an if?")
             body = (
@@ -301,17 +343,18 @@ class RouteTree:
             )
         title = html.escape(page.title)
         if from_slot is not None:
-            return f"<title>{title}</title>{body}{oob}"
+            return enhance.fill_csrf(f"<title>{title}</title>{body}{oob}", csrf_field)
         if not document:
-            return body
+            return enhance.fill_csrf(body, csrf_field)
         meta = page.document.meta
         desc = f'<meta name="description" content="{html.escape(meta.description)}">\n' if meta.description else ""
-        return (
+        return enhance.fill_csrf(
             f'<!doctype html>\n<html lang="{html.escape(meta.lang)}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>{title}</title>\n{desc}"
             "<style>@view-transition{navigation:auto}.plume-slot{view-transition-name:plume-slot}</style>\n"
-            f"</head>\n<body>\n{body}\n</body>\n</html>\n"
+            f"{head}</head>\n<body>\n{body}\n</body>\n</html>\n",
+            csrf_field,
         )
 
     def shared_depth(self, path: str, slot: int, previous: str | None) -> bool:
@@ -424,10 +467,16 @@ class RouteTree:
         """Write every listed URL as out_dir/<url>/index.html. Returns the URLs written."""
         out = Path(out_dir)
         urls, _ = self.urls()
+        head = ""
+        if self.has_posts:
+            runtime = out / enhance.RUNTIME_PATH.lstrip("/")
+            runtime.parent.mkdir(parents=True, exist_ok=True)
+            runtime.write_text(enhance.runtime_source(), encoding="utf-8")
+            head = enhance.script_tag() + "\n"
         for url in urls:
             target = out / url.strip("/") / "index.html" if url != "/" else out / "index.html"
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(self.render(url), encoding="utf-8")
+            target.write_text(self.render(url, head=head), encoding="utf-8")
         return urls
 
 

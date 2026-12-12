@@ -17,6 +17,8 @@ use plugin.page("tasks.plume") to get the Page and return Template or Page as us
 Nothing here imports chirp at module load, so the package works without it.
 """
 
+import html
+import logging
 from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -24,8 +26,12 @@ from typing import Any
 
 from kida.exceptions import TemplateNotFoundError
 
+from plume.enhance import RUNTIME_PATH, runtime_source, script_tag
 from plume.model import PostEffect
 from plume.page import Analysis, Page, analyze
+
+
+_log = logging.getLogger("plume")
 
 
 class PlumeLoader:
@@ -139,10 +145,11 @@ class PlumeRoutes:
     stays on screen. Otherwise the client is sent to the URL with a full load.
     """
 
-    def __init__(self, directory: str | Path) -> None:
+    def __init__(self, directory: str | Path, *, actions: Any = None) -> None:
         from plume.routes import RouteTree
 
         self.tree = RouteTree.load(directory)
+        self.actions = actions  # plume.actions.Actions: handlers for post interactions
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
@@ -151,6 +158,27 @@ class PlumeRoutes:
         base = prefix.rstrip("/")
         tree = self.tree
         app.register_contract_check(self.check)
+        has_posts = tree.has_posts
+
+        def head() -> str:
+            if not has_posts:
+                return ""
+            token = _csrf_token()
+            meta = f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else ""
+            return meta + script_tag(base or "/", _csp_nonce()) + "\n"
+
+        if has_posts:
+            source = runtime_source()
+
+            async def runtime() -> Any:
+                return (
+                    Response(source, content_type="text/javascript; charset=utf-8")
+                    .with_header("Cache-Control", "public, max-age=31536000, immutable")
+                )
+
+            app.route(base + RUNTIME_PATH, name="plume.runtime")(runtime)
+        if self.actions is not None:
+            self._register_posts(app, base, Response)
 
         async def handler(request: Request) -> Any:
             path = request.path[len(base):] or "/"
@@ -161,14 +189,92 @@ class PlumeRoutes:
                     current = request.headers.get("hx-current-url")
                     previous = urlsplit(current).path[len(base):] if current else None
                     if tree.shared_depth(path, depth, previous):
-                        return Response(tree.render(path, from_slot=depth))
+                        return Response(tree.render(path, from_slot=depth, csrf_field=_csrf_field()))
                     return Response("").with_header("HX-Redirect", request.path)
-                return Response(tree.render(path))
+                return Response(tree.render(path, head=head(), csrf_field=_csrf_field()))
             except RouteNotFound:
                 return Response("<h1>Not found</h1>", status=404)
 
         for route in tree.routes:
             app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name="plume.route" + route.pattern.replace("/", ".").replace("{", "").replace("}", ""))(handler)
+
+    def _register_posts(self, app: Any, base: str, Response: Any) -> None:
+        from plume.actions import ActionContext, Redirect, call, cross_origin, match_path
+        from plume.diagnostics import PlumeInputError, PlumeNotFound
+        from plume.enhance import PAGE_FIELD
+        from plume.routes import RouteNotFound
+
+        tree = self.tree
+        by_path: dict[str, list[tuple[str, Any]]] = {}
+        for path, rel, it in tree.posts():
+            by_path.setdefault(path, []).append((rel, it))
+        for pattern, entries in by_path.items():
+            handler_fn = self.actions.get(pattern)
+            if handler_fn is None:
+                continue  # no handler: leave the path to a hand-written Chirp route
+
+            def make(pattern: str = pattern, entries: list = entries, fn: Any = handler_fn):
+                async def post(request: Any) -> Any:
+                    headers = {k.lower(): v for k, v in request.headers.items()}
+                    if not headers.get("host") and getattr(request, "host", None):
+                        headers["host"] = str(request.host)
+                    if cross_origin(headers):
+                        return Response("Forbidden: cross-origin post", status=403)
+                    path = request.path[len(base):] or "/"
+                    params = match_path(pattern, path) or {}
+                    raw = await request.form()
+                    csrf_name = _csrf_field_name()
+                    form_all = {k: list(raw.getlist(k)) if hasattr(raw, "getlist") else [raw[k]] for k in raw if k not in (PAGE_FIELD, csrf_name)}
+                    form = {k: v[-1] for k, v in form_all.items() if v}
+                    js = headers.get("x-plume") == "1"
+                    page = _origin_page(headers.get("x-plume-page") or raw.get(PAGE_FIELD) or _referer_path(headers.get("referer")), base)
+                    rel, it = entries[0]
+                    page_params: dict[str, str] = {}
+                    if page is not None:
+                        for cand_rel, cand_it in entries:
+                            try:
+                                if cand_rel in tree.chain(page):
+                                    rel, it = cand_rel, cand_it
+                                    page_params = tree.match(page)[1]
+                                    break
+                            except RouteNotFound:
+                                pass
+                        else:
+                            page = None
+                    ctx = ActionContext(pattern if not params else path, params, page, it.name, js, form_all, request)
+                    try:
+                        result = await call(fn, form, ctx)
+                    except Exception:  # noqa: BLE001 - never echo a traceback to the browser
+                        _log.exception("plume action %s failed", pattern)
+                        return Response("Something went wrong.", status=500)
+                    if isinstance(result, Redirect):
+                        if js:
+                            return Response("").with_header("X-Plume-Redirect", base + result.url if base else result.url)
+                        return Response("", status=303).with_header("Location", base + result.url if base else result.url)
+                    try:
+                        if js or page is None:
+                            if not js:
+                                return Response("", status=303).with_header("Location", base or "/")
+                            body = tree.render_region(rel, it.effect.replace, page_params | params, result.inputs, url=page, csrf_field=_csrf_field())
+                            return (
+                                Response(body, status=result.status)
+                                .with_header("X-Plume-Region", it.effect.replace)
+                                .with_header("Cache-Control", "no-store")
+                                .with_header("Vary", "X-Plume")
+                            )
+                        token = _csrf_token()
+                        head = (f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else "") + script_tag(base or "/", _csp_nonce()) + "\n"
+                        body = tree.render(page, inputs={rel: result.inputs}, head=head, csrf_field=_csrf_field())
+                        return Response(body, status=result.status)
+                    except (PlumeNotFound, RouteNotFound):
+                        return Response("Not found", status=404)
+                    except PlumeInputError:
+                        _log.exception("plume action %s returned inputs the page does not declare", pattern)
+                        return Response("Something went wrong.", status=500)
+
+                return post
+
+            app.route(base + pattern, methods=["POST"], name="plume.post" + pattern.replace("/", ".").replace("{", "").replace("}", ""))(make())
 
     def check(self, snapshot: Any, result: Any) -> None:
         from chirp.contracts.types import ContractIssue, Severity
@@ -185,7 +291,15 @@ class PlumeRoutes:
             )
 
 
-def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any:
+def route_app(
+    directory: str | Path,
+    *,
+    prefix: str = "/",
+    actions: Any = None,
+    csrf: bool = False,
+    secret_key: str | None = None,
+    **config: Any,
+) -> Any:
     """One Chirp app serving one route tree, the same for the web and the desktop host.
 
     Turns on what partial swaps need: managed htmx and view transitions (same-document
@@ -202,5 +316,66 @@ def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any
     settings: dict[str, Any] = {"htmx": True, "view_transitions": "full"}
     settings.update(config)
     app = App(config=AppConfig(**settings))
-    app.mount(prefix, PlumeRoutes(directory))
+    if csrf:
+        import secrets
+
+        from chirp.middleware.csrf import CSRFMiddleware
+        from chirp.middleware.sessions import SessionConfig, SessionMiddleware
+
+        # a per-process key when none is given: fine for the desktop host, sessions reset on restart
+        app.add_middleware(SessionMiddleware(SessionConfig(secret_key=secret_key or secrets.token_hex(32))))
+        app.add_middleware(CSRFMiddleware())
+    app.mount(prefix, PlumeRoutes(directory, actions=actions))
     return app
+
+
+# -- helpers for post interactions (docs/design/form-submissions.md) ------------
+
+
+def _csrf_token() -> str:
+    try:
+        from chirp.middleware.csrf import get_csrf_token
+
+        return get_csrf_token()
+    except Exception:  # noqa: BLE001 - no CSRF middleware on this app
+        return ""
+
+
+def _csrf_field() -> str:
+    try:
+        from chirp.middleware.csrf import csrf_field
+
+        return str(csrf_field())
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _csrf_field_name() -> str:
+    try:
+        from chirp.middleware.csrf import _csrf_field_name_var
+
+        return _csrf_field_name_var.get()
+    except Exception:  # noqa: BLE001
+        return "_csrf_token"
+
+
+def _csp_nonce() -> str | None:
+    try:
+        from chirp.middleware.csp_nonce import get_csp_nonce
+
+        return get_csp_nonce()
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _referer_path(referer: str | None) -> str | None:
+    return urlsplit(referer).path if referer else None
+
+
+def _origin_page(url: str | None, base: str) -> str | None:
+    if not url or not url.startswith("/") or url.startswith("//"):
+        return None
+    url = urlsplit(url).path
+    if base and url.startswith(base):
+        url = url[len(base):] or "/"
+    return url

@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from plume.chirp_plugin import route_app
 
-            app = route_app(args.app)
+            app = route_app(args.app, actions=_load_actions(args.app))
         except ImportError as e:
             print(f"plume serve needs Chirp: pip install bengal-chirp ({e})", file=sys.stderr)
             return 1
@@ -99,6 +99,20 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     sys.stdout.write(out)
     return 0
+
+
+def _load_actions(app_dir: Path):
+    """DIR/actions.py, if present, must define actions = plume.actions.Actions(). The folder is trusted code."""
+    path = app_dir / "actions.py"
+    if not path.is_file():
+        return None
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("plume_app_actions", path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, "actions", None)
 
 
 if __name__ == "__main__":

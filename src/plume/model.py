@@ -68,6 +68,7 @@ class PostEffect:
     path: str
     replace: str
     swap: str | None = None
+    reset: bool = False  # clear the form after a 2xx reply
 
 
 @dataclass(frozen=True, slots=True)
