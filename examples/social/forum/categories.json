@@ -1,0 +1,23 @@
+[
+  {
+    "id": "lampwork",
+    "name": "Lampwork",
+    "blurb": "Torches, rods and annealing.",
+    "threads": 3,
+    "posts": 24
+  },
+  {
+    "id": "synths",
+    "name": "Synths",
+    "blurb": "Hardware, patches and repair.",
+    "threads": 3,
+    "posts": 27
+  },
+  {
+    "id": "darkroom",
+    "name": "Darkroom",
+    "blurb": "Chemistry, paper and enlargers.",
+    "threads": 3,
+    "posts": 30
+  }
+]

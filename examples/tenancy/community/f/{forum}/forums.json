@@ -1,0 +1,150 @@
+{
+  "lampwork": {
+    "id": "lampwork",
+    "others": [
+      {
+        "id": "synths",
+        "name": "Patch Bay"
+      },
+      {
+        "id": "darkroom",
+        "name": "Darkroom Club"
+      },
+      {
+        "id": "staff",
+        "name": "Staff Room"
+      }
+    ],
+    "cats": [
+      {
+        "id": "general",
+        "name": "General"
+      },
+      {
+        "id": "help",
+        "name": "Help"
+      },
+      {
+        "id": "showcase",
+        "name": "Showcase"
+      }
+    ],
+    "name": "Lampwork Circle",
+    "tagline": "Torches, rods and annealing.",
+    "accent": "#ff9a3c",
+    "visibility": "public",
+    "members": 412,
+    "unread": 3
+  },
+  "synths": {
+    "id": "synths",
+    "others": [
+      {
+        "id": "lampwork",
+        "name": "Lampwork Circle"
+      },
+      {
+        "id": "darkroom",
+        "name": "Darkroom Club"
+      },
+      {
+        "id": "staff",
+        "name": "Staff Room"
+      }
+    ],
+    "cats": [
+      {
+        "id": "general",
+        "name": "General"
+      },
+      {
+        "id": "help",
+        "name": "Help"
+      },
+      {
+        "id": "showcase",
+        "name": "Showcase"
+      }
+    ],
+    "name": "Patch Bay",
+    "tagline": "Hardware, patches and repair.",
+    "accent": "#2f8cff",
+    "visibility": "public",
+    "members": 980,
+    "unread": 7
+  },
+  "darkroom": {
+    "id": "darkroom",
+    "others": [
+      {
+        "id": "lampwork",
+        "name": "Lampwork Circle"
+      },
+      {
+        "id": "synths",
+        "name": "Patch Bay"
+      },
+      {
+        "id": "staff",
+        "name": "Staff Room"
+      }
+    ],
+    "cats": [
+      {
+        "id": "general",
+        "name": "General"
+      },
+      {
+        "id": "help",
+        "name": "Help"
+      },
+      {
+        "id": "showcase",
+        "name": "Showcase"
+      }
+    ],
+    "name": "Darkroom Club",
+    "tagline": "Chemistry, paper and enlargers.",
+    "accent": "#e2557b",
+    "visibility": "members",
+    "members": 133,
+    "unread": 0
+  },
+  "staff": {
+    "id": "staff",
+    "others": [
+      {
+        "id": "lampwork",
+        "name": "Lampwork Circle"
+      },
+      {
+        "id": "synths",
+        "name": "Patch Bay"
+      },
+      {
+        "id": "darkroom",
+        "name": "Darkroom Club"
+      }
+    ],
+    "cats": [
+      {
+        "id": "general",
+        "name": "General"
+      },
+      {
+        "id": "help",
+        "name": "Help"
+      },
+      {
+        "id": "showcase",
+        "name": "Showcase"
+      }
+    ],
+    "name": "Staff Room",
+    "tagline": "Moderators only.",
+    "accent": "#1fb58f",
+    "visibility": "private",
+    "members": 6,
+    "unread": 12
+  }
+}

@@ -42,10 +42,14 @@ SLOT = "content"
 SLOT_PREFIX = "plume-slot-"
 NAV = "nav"  # optional layout block, re-rendered on every navigation
 NAV_PREFIX = "plume-nav-"
+RESERVED_ID_PREFIXES = (SLOT_PREFIX, NAV_PREFIX)
+MAX_LAYOUT_DEPTH = 8  # layouts in one chain; deeper trees are an error (BNG-540)
+SWAP = "innerHTML transition:true show:window:top"  # how a slot is swapped on a boosted click
 
 _PARAM = re.compile(r"^\{([a-z][a-z0-9_]*)\}$")
 _STATIC = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 _HREF = re.compile(r"""\bhref\s*=\s*["']([^"']*)["']""")
+_ID = re.compile(r"""\bid\s*=\s*["']([^"'{}]+)["']""")
 
 
 RouteNotFound = PlumeNotFound  # no route answers the path, or picked data has no entry
@@ -192,6 +196,8 @@ class RouteTree:
                     self._err("BNG-506", rel, f"{f} is not a route file", f"name routes page.plume inside a folder: {stem}/page.plume")
             if PAGE_FILE in names:
                 chain = tuple(layouts_at[rel_parts[:i]] for i in range(len(rel_parts) + 1) if rel_parts[:i] in layouts_at)
+                if len(chain) > MAX_LAYOUT_DEPTH and not any(i.code == "BNG-540" and i.file == chain[MAX_LAYOUT_DEPTH] for i in self.issues):
+                    self._err("BNG-540", chain[MAX_LAYOUT_DEPTH], f"layouts nest {len(chain)} deep here; the limit is {MAX_LAYOUT_DEPTH}", "fold a section's layout into its parent; each level costs a slot on every swap")
                 self.routes.append(Route("/" + "/".join(rel_parts), rel_parts, f"{rel_dir}/{PAGE_FILE}".lstrip("/"), chain))
                 for i in range(len(rel_parts) + 1):
                     has_route_below[rel_parts[:i]] = True
@@ -229,6 +235,10 @@ class RouteTree:
         if len(self._analyses) == len(files) and all(a.document is not None for a in self._analyses.values()):
             for i in self.shared.unused_issues():  # only when every file parsed, or the count is wrong
                 self.issues.append(RouteIssue(i.severity, i.code, i.file, i.message, i.hint))
+        for rel, page in self._pages.items():
+            for name in sorted(set(_ids(page))):
+                if name.startswith(RESERVED_ID_PREFIXES):
+                    self._err("BNG-541", rel, f"id {name!r} is reserved for the layouts Plume composes", "rename it; ids starting plume-slot- and plume-nav- mark where swaps land")
         for rel, page in self._pages.items():
             if rel.endswith(LAYOUT_FILE):
                 self._check_layout(rel, page)
@@ -309,11 +319,16 @@ class RouteTree:
         for d in page.document.data:
             if isinstance(d.source, InputSource) and d.name not in route.params and not d.source.has_default and validate.render_type(d.type)[-1:] != "?":
                 self._err("BNG-516", route.page, f"input {d.name!r} is required but the route has no such parameter", "give it a default, or make it a parameter folder", d.line)
+        owner: dict[str, str] = {}
         owners: dict[str, str] = {}
         for rel in (*route.layouts, route.page):
             p = self._pages.get(rel)
             if p is None:
                 continue
+            for name in sorted(set(_ids(p))):
+                if name in owner and owner[name] != rel and not any(i.code == "BNG-542" and i.file == rel and name in i.message for i in self.issues):
+                    self._warn("BNG-542", rel, f"id {name!r} is also written by {owner[name]}, which wraps this file", "nested layouts share one document; give each level its own ids")
+                owner.setdefault(name, rel)
             for name in p.document.meta.regions:
                 if name in owners and owners[name] != rel:
                     self._err("BNG-560", rel, f"region {name!r} is also declared by {owners[name]}, which wraps {route.pattern}", "region names must be unique along a route; rename one")
@@ -434,7 +449,7 @@ class RouteTree:
         for depth in range(len(route.layouts) - 1, start - 1, -1):
             layout = self.page(route.layouts[depth])
             ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query)
-            slot = f'<div id="{SLOT_PREFIX}{depth}" class="plume-slot">{body}</div>'
+            slot = f'<div id="{SLOT_PREFIX}{depth}" class="plume-slot" data-plume-depth="{depth}">{body}</div>'
             blocks = {SLOT: slot}
             if NAV in layout.blocks:
                 nav = layout.render_template.render_block(NAV, **ctx)
@@ -446,7 +461,7 @@ class RouteTree:
                 raise PlumeRenderError(f"{route.layouts[depth]} did not render its content slot for {url}; is the block inside an if?")
             body = (
                 f'<div class="plume-layout" hx-boost="true" hx-target="#{SLOT_PREFIX}{depth}" '
-                f'hx-swap="innerHTML transition:true show:window:top" style="display:contents">{inner}</div>'
+                f'hx-swap="{SWAP}" style="display:contents">{inner}</div>'
             )
         body = self._apply_keeps(body, route, params, namespace)
         if oob:
@@ -462,7 +477,7 @@ class RouteTree:
             f'<!doctype html>\n<html lang="{html.escape(meta.lang)}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>{title}</title>\n{desc}"
-            "<style>@view-transition{navigation:auto}.plume-slot{view-transition-name:plume-slot}</style>\n"
+            f"<style>@view-transition{{navigation:auto}}{_TRANSITION_CSS}</style>\n"
             f"{head}{keep_mod.runtime_tag() if self.keeps_fields else ''}</head>\n<body>\n{body}\n</body>\n</html>\n",
             csrf_field,
         )
@@ -521,18 +536,35 @@ class RouteTree:
         url = self._address(route, route.url(params), _query(path))
         return "".join(wrap_region(n, url, self.render_region_at(url, n), oob=True) for n in names)
 
-    def shared_depth(self, path: str, slot: int, previous: str | None) -> bool:
-        """True when the route at path sits inside the same layout at slot depth."""
-        route, _ = self.match(path)
-        if slot >= len(route.layouts):
-            return False
+    def swap_depth(self, path: str, previous: str | None) -> int | None:
+        """The deepest layout that stays on screen going from previous to path, or None.
+
+        A layout stays when it is the same file at the same depth and renders with the
+        same inputs, so /f/a/t/1 to /f/b/t/1 under f/{forum}/_layout.plume swaps the
+        forum layout too. Every layout above the one that stays must stay as well.
+        None means nothing is shared, or the screen is unknown: send a full load.
+        """
+        route, params = self.match(path)
         if previous is None:
-            return True
+            return None
         try:
-            prev, _ = self.match(previous)
+            prev, prev_params = self.match(previous)
         except RouteNotFound:
-            return False
-        return slot < len(prev.layouts) and prev.layouts[slot] == route.layouts[slot]
+            return None
+        depth: int | None = None
+        for d in range(min(len(route.layouts), len(prev.layouts))):
+            if route.layouts[d] != prev.layouts[d]:
+                break
+            layout = self.page(route.layouts[d])
+            if _inputs(layout, params) != _inputs(layout, prev_params):
+                break
+            depth = d
+        return depth
+
+    def shared_depth(self, path: str, slot: int, previous: str | None) -> bool:
+        """True when the layout at slot depth, and every layout above it, stays on screen."""
+        depth = self.swap_depth(path, previous)
+        return depth is not None and slot <= depth
 
     # -- enumeration, checking, building -----------------------------------
 
@@ -679,6 +711,14 @@ class RouteTree:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(self.render(url, head=head), encoding="utf-8")
         return urls
+
+
+_TRANSITION_CSS = "".join(f"#{SLOT_PREFIX}{d}{{view-transition-name:{SLOT_PREFIX}{d}}}" for d in range(MAX_LAYOUT_DEPTH))
+
+
+def _ids(page: Page) -> list[str]:
+    """Ids written out in the file's layout (not computed in {{ }})."""
+    return _ID.findall(page.document.layout.source)
 
 
 def _region_inner(page: Page, name: str, ctx: dict[str, object]) -> str:

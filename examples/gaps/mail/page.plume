@@ -1,0 +1,16 @@
+@plume 1
+title = "All mail · Pearl"
+
+@data
+[types.Folder]
+id = "str"
+name = "str"
+unread = "int"
+
+[folders]
+type = "list[Folder]"
+file = "folders.json"
+
+@layout
+<section class="glass opal sheen tilt card" style="padding:34px"><h1>Good morning</h1><p class="muted">Choose a folder. Unread counts live in the rail, which stays put while the panes swap.</p>
+<div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:18px">{% for f in folders %}<a class="glass card" href="/{{ f.id }}"><strong>{{ f.name }}</strong><p class="small muted">{{ f.unread }} unread</p></a>{% end %}</div></section>

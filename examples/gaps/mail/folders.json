@@ -1,0 +1,22 @@
+[
+  {
+    "id": "inbox",
+    "name": "Inbox",
+    "unread": 2
+  },
+  {
+    "id": "starred",
+    "name": "Starred",
+    "unread": 0
+  },
+  {
+    "id": "sent",
+    "name": "Sent",
+    "unread": 0
+  },
+  {
+    "id": "archive",
+    "name": "Archive",
+    "unread": 0
+  }
+]

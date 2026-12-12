@@ -1,0 +1,17 @@
+{
+  "aurora": {
+    "name": "Aurora",
+    "marker": "PROJECT-AURORA",
+    "runs": [
+      "nightly build",
+      "store screenshots"
+    ]
+  },
+  "ember": {
+    "name": "Ember",
+    "marker": "PROJECT-EMBER",
+    "runs": [
+      "perf sweep"
+    ]
+  }
+}

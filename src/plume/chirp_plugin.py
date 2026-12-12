@@ -139,10 +139,13 @@ def _handler(template_cls: Any, template_name: str, page: Page):
 class PlumeRoutes:
     """Mount a route tree (draft): app.mount("/", PlumeRoutes("store")) with AppConfig(htmx=True).
 
-    A full load gets the whole document. A boosted click inside a layout arrives with
-    HX-Target set to that layout's slot; when the new URL sits under the same layout,
-    only the slot's content is sent back (plus out-of-band nav blocks), so the layout
-    stays on screen. Otherwise the client is sent to the URL with a full load.
+    A full load gets the whole document. A boosted click arrives with HX-Target set to
+    the slot of the layout the link sat in. That slot is swapped when its layout, and
+    every layout above it, stays on screen (same file, same inputs). Otherwise the
+    reply retargets to the deepest layout that does stay, so a settings sub-nav stays
+    on screen between settings pages and a sub-nav link out of settings swaps the app
+    shell's slot. Nav blocks of the layouts that stay refresh out of band. Nothing
+    shared, no current URL, or a history restore: a full load.
     """
 
     def __init__(self, directory: str | Path, *, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None) -> None:
@@ -168,7 +171,7 @@ class PlumeRoutes:
         from chirp import Request, Response
         from plume.diagnostics import PlumeQueryError
         from plume.regions import VARY, RegionNotOnRoute, UnknownRegion, region_from_target
-        from plume.routes import SLOT_PREFIX, RouteNotFound
+        from plume.routes import SLOT_PREFIX, SWAP, RouteNotFound
 
         base = prefix.rstrip("/")
         tree = self.tree
@@ -222,16 +225,23 @@ class PlumeRoutes:
                         return Response(f"unknown region {region}", status=400).with_header("HX-Reswap", "none")
                     except RegionNotOnRoute:
                         return Response(f"region {region} is not on this page", status=404).with_header("HX-Reswap", "none")
-                if target and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
-                    depth = int(target[len(SLOT_PREFIX):])
+                restore = request.headers.get("hx-history-restore-request") == "true"
+                if target and not restore and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
+                    asked = int(target[len(SLOT_PREFIX):])
                     current = request.headers.get("hx-current-url")
-                    previous = urlsplit(current).path[len(base):] if current else None
-                    if tree.shared_depth(path, depth, previous):
-                        body = tree.render(path, from_slot=depth, csrf_field=_csrf_field(), namespace=ns)
-                        if live is not None:
-                            body += _manifest(tree, path, base, since)
-                        return Response(body)
-                    return Response("").with_header("HX-Redirect", request.path)
+                    previous = urlsplit(current).path[len(base):] or "/" if current else None
+                    shared = tree.swap_depth(path, previous)
+                    if shared is None:
+                        return Response("").with_header("HX-Redirect", request.path)
+                    # never deeper than the slot the link sat in; shallower when that layout leaves
+                    depth = min(asked, shared)
+                    body = tree.render(path, from_slot=depth, csrf_field=_csrf_field(), namespace=ns)
+                    if live is not None:
+                        body += _manifest(tree, path, base, since)
+                    response = Response(body)
+                    if depth != asked:
+                        response = response.with_header("HX-Retarget", f"#{SLOT_PREFIX}{depth}").with_header("HX-Reswap", SWAP)
+                    return response
                 body = tree.render(path, head=head(), csrf_field=_csrf_field(), namespace=ns)
                 if live is not None:
                     tail = _manifest(tree, path, base, since) + f'<script src="{html_escape(script_url)}" defer></script>\n'

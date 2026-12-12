@@ -1,0 +1,20 @@
+@plume 1
+title = "Forums · Facet"
+
+@data
+[types.Forum]
+id = "str"
+name = "str"
+tagline = "str"
+accent = "str"
+visibility = "str"
+members = "int"
+unread = "int"
+
+[forums]
+type = "list[Forum]"
+file = "forums.json"
+
+@layout
+<section class="stack"><div class="glass opal sheen tilt card" style="padding:32px"><h1>One community, separate forums</h1><p class="muted">Each forum keeps its own categories, threads, members and rules.</p></div>
+<div class="grid" style="grid-template-columns:repeat(2,1fr)">{% for f in forums %}<a class="glass card stack" href="/f/{{ f.id }}" style="border-top:4px solid {{ f.accent }}"><div class="row between"><h2>{{ f.name }}</h2>{% if f.visibility != 'public' %}<span class="ico" aria-label="{{ f.visibility }}" title="{{ f.visibility }}">🔒</span>{% end %}</div><p class="muted">{{ f.tagline }}</p><p class="small muted">{{ f.members }} members</p></a>{% end %}</div></section>

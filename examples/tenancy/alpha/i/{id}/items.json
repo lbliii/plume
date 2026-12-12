@@ -1,0 +1,12 @@
+{
+  "one": {
+    "id": "one",
+    "title": "Alpha Guild item one",
+    "secret": "SECRET-ALPHA"
+  },
+  "two": {
+    "id": "two",
+    "title": "Alpha Guild item two",
+    "secret": "SECRET-ALPHA"
+  }
+}

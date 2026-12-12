@@ -1,0 +1,51 @@
+@plume 1
+title = "Watch · Lumen"
+
+@data
+[types.Video]
+id = "str"
+channel = "str"
+title = "str"
+views = "str"
+age = "int"
+length = "str"
+a = "str"
+desc = "str"
+
+[types.Chan]
+id = "str"
+name = "str"
+hue = "str"
+subs = "str"
+
+[types.Watch]
+id = "str"
+channel = "str"
+title = "str"
+views = "str"
+age = "int"
+length = "str"
+a = "str"
+desc = "str"
+chan = "Chan"
+next = "list[Video]"
+
+[video]
+type = "str"
+input = true
+
+[w]
+type = "Watch"
+file = "videos.json"
+pick = "video"
+
+@layout
+{% def thumb(v: dict) %}<a href="/watch/{{ v.id }}" class="stack" style="display:block"><div class="glass" style="position:relative;aspect-ratio:16/9;border-radius:16px;background:radial-gradient(circle at 25% 20%,#fff 0,{{ v.a }} 45%,#1c2133 130%)"><span class="pill" style="position:absolute;right:8px;bottom:8px">{{ v.length }}</span></div><div><strong>{{ v.title }}</strong><div class="small muted">{{ v.channel }} · {{ v.views }} · {{ v.age }}d</div></div></a>{% end %}
+<section class="grid" style="grid-template-columns:1fr 320px;align-items:start">
+  <div class="stack"><div class="glass opal tilt" x-data="{playing:false}" style="position:relative;aspect-ratio:16/9;border-radius:22px;background:radial-gradient(circle at 25% 20%,#fff 0,{{ w.a }} 45%,#1c2133 130%)"><button class="ico" type="button" :aria-label="playing ? 'Pause' : 'Play'" title="Play" @click="playing=!playing" x-text="playing ? '❚❚' : '▶'" style="position:absolute;inset:0;margin:auto;width:72px;height:72px;border-radius:50%;font-size:26px">▶</button></div>
+  <h1>{{ w.title }}</h1>
+  <div class="glass card row between"><a class="row" href="/c/{{ w.chan.id }}"><span class="av" style="background:radial-gradient(circle at 30% 25%,#fff,{{ w.chan.hue }} 72%)">{{ w.chan.name[:1] }}</span><span><strong>{{ w.chan.name }}</strong><br><span class="small muted">{{ w.chan.subs }} subscribers</span></span></a><span x-data="{on:false}"><button class="ico" type="button" aria-label="Subscribe" title="Subscribe" :class="on && 'hot'" @click="on=!on" x-text="on ? '🔔' : '🔕'">🔕</button></span></div>
+  <p class="muted">{{ w.views }} · {{ w.desc }}</p></div>
+  <aside class="stack">{% for v in w.next %}{{ thumb(v) }}{% end %}</aside>
+</section>
+<span hidden data-video="{{ video }}"></span>

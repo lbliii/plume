@@ -1,0 +1,19 @@
+@plume 1
+title = "Categories · Lustre"
+
+@data
+[types.Category]
+id = "str"
+name = "str"
+blurb = "str"
+threads = "int"
+posts = "int"
+
+[categories]
+type = "list[Category]"
+file = "categories.json"
+
+@layout
+<section class="glass opal"><table style="width:100%;border-collapse:collapse">
+<thead><tr class="small muted" style="text-align:left"><th style="padding:14px 18px">Category</th><th>Threads</th><th>Posts</th></tr></thead>
+<tbody>{% for c in categories %}<tr class="hr"><td style="padding:14px 18px"><a href="/c/{{ c.id }}"><strong>{{ c.name }}</strong></a><br><span class="small muted">{{ c.blurb }}</span></td><td>{{ c.threads }}</td><td>{{ c.posts }}</td></tr>{% end %}</tbody></table></section>

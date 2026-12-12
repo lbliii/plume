@@ -1,0 +1,20 @@
+@plume 1
+title = "History · Opal Wiki"
+
+@data
+[types.Edit]
+when = "str"
+who = "str"
+note = "str"
+
+[slug]
+type = "str"
+input = true
+
+[edits]
+type = "list[Edit]"
+file = "history.json"
+pick = "slug"
+
+@layout
+<section class="glass card"><p class="small muted"><a href="/w/{{ slug }}">Back to the article</a></p><h1>Revision history</h1>{% for e in edits %}<div class="row between hr" style="padding:10px 0"><span>{{ e.note }}</span><span class="small muted">{{ e.who }} · {{ e.when }}</span></div>{% end %}</section>

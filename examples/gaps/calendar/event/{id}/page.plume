@@ -1,0 +1,26 @@
+@plume 1
+title = "Event · Halo"
+
+@data
+[types.Event]
+id = "str"
+date = "str"
+start = "int"
+end = "int"
+title = "str"
+where = "str"
+hue = "str"
+span = "str"
+
+[id]
+type = "str"
+input = true
+
+[event]
+type = "Event"
+file = "events.json"
+pick = "id"
+
+@layout
+<section class="glass opal sheen tilt card stack" style="padding:30px;max-width:560px"><h1>{{ event.title }}</h1><p>{{ event.span }}</p><p class="muted">{{ event.where }}</p><a class="ico" href="/day/{{ event.date }}" aria-label="Open day" title="Open day">▦</a></section>
+<span hidden data-id="{{ id }}"></span>
