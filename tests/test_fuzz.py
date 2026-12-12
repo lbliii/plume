@@ -25,14 +25,16 @@ import html
 import re
 from pathlib import Path
 
+import kida
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from plume import PlumeError, Page, analyze
+from plume.layout import make_environment, reserved_names
 from conftest import EXAMPLES, doc
 
-_FUZZ = settings(max_examples=150, deadline=None, derandomize=True, suppress_health_check=list(HealthCheck))
+_FUZZ = settings()  # budget and seed come from the profile in conftest.py (PLUME_FUZZ=ci|random)
 _CODE = re.compile(r"^BNG-\d{3}$")
 SAMPLES = sorted(EXAMPLES.rglob("*.plume"))
 CORPUS = sorted((Path(__file__).parent / "fuzz_corpus").glob("*.plume"))
@@ -58,6 +60,7 @@ def check_contract(text: str, path: Path | None = None) -> None:
         assert _CODE.match(d.code), d
         assert d.line is None or 1 <= d.line <= n_lines + 1, (d, n_lines)
         assert d.message.strip(), d
+        assert "\x1b" not in d.message and "\x1b" not in (d.hint or ""), f"raw terminal color code in {d.code}"
     try:  # 3.
         page = Page.from_string(text, path)
     except PlumeError:
@@ -67,9 +70,14 @@ def check_contract(text: str, path: Path | None = None) -> None:
     try:  # 4. a page with required inputs cannot render without them; that is not a bug
         whole = page.render()
     except Exception as e:  # noqa: BLE001
+        from kida import UndefinedError
+
         from plume import PlumeInputError
 
-        assert isinstance(e, PlumeInputError), f"render raised {type(e).__name__}: {e}"
+        # a name defined by let inside a def can be read outside it: the reader cannot see
+        # scopes, so Kida's strict undefined is the loud failure (pinned in test_limits_fuzz.py)
+        loud_undefined = isinstance(e, UndefinedError)
+        assert isinstance(e, PlumeInputError) or loud_undefined, f"render raised {type(e).__name__}: {e}"
         return
     for block in page.blocks:
         assert page.render_block(block) in whole, f"block {block!r} disagrees with the whole render"
@@ -77,10 +85,10 @@ def check_contract(text: str, path: Path | None = None) -> None:
 
 # --- grammar: valid by construction --------------------------------------
 
-_name = st.from_regex(r"[a-z][a-z_]{1,8}", fullmatch=True).filter(
-    lambda n: n not in {"page", "types", "loop", "caller", "self", "true", "false", "none", "range", "dict", "list"}
-    and not n.endswith("_")
-)
+# Names the grammar generator must not use: Plume's own and every Kida global or operator word.
+# Using them is an error by design (BNG-223); test_limits_fuzz.py checks that separately.
+_RESERVED = reserved_names(make_environment()) | {"range", "dict", "list"}
+_name = st.from_regex(r"[a-z][a-z_]{1,8}", fullmatch=True).filter(lambda n: n not in _RESERVED and not n.endswith("_"))
 _text = st.text(alphabet="abcXYZ 019<>&'", min_size=1, max_size=10).filter(lambda s: s.strip() == s and s)
 
 
@@ -174,7 +182,7 @@ KNOWN_UPSTREAM = {"let-filter-block": "Kida render_block let fix, pending releas
 
 @pytest.mark.parametrize(
     "path",
-    [pytest.param(p, marks=pytest.mark.xfail(strict=False, reason=KNOWN_UPSTREAM[p.stem])) if p.stem in KNOWN_UPSTREAM else p for p in CORPUS],
+    [pytest.param(p, marks=pytest.mark.xfail(kida.__version__ == "0.14.0", strict=True, reason=KNOWN_UPSTREAM[p.stem])) if p.stem in KNOWN_UPSTREAM else p for p in CORPUS],
     ids=lambda p: p.stem,
 )
 def test_corpus_replays(path: Path) -> None:
@@ -196,13 +204,11 @@ def test_column_zero_at_line_in_pre_is_reported_with_the_indent_hint() -> None:
     assert "indent" in d.hint
 
 
-@pytest.mark.xfail(strict=True, reason="finding: hint opens with \"did you mean 'data'?\" for @dataclass")
 def test_at_dataclass_hint_does_not_suggest_data() -> None:
     d = _diag(doc(layout="<pre>\n@dataclass\n</pre>\n"), "BNG-102")
     assert "did you mean" not in d.hint
 
 
-@pytest.mark.xfail(strict=True, reason="finding: TOML error hint does not say .25 needs a leading zero")
 def test_leading_dot_number_hint_names_the_fix() -> None:
     """spec4.toml-numbers"""
     d = _diag(doc(data='[ratio]\ntype = "float"\nvalue = .25\n', layout="<p>{{ ratio }}</p>"), "BNG-110")
@@ -214,7 +220,6 @@ def test_reserved_global_name_is_an_error() -> None:
     _diag(doc(data='[range]\ntype = "int"\nvalue = 3\n', layout="<p>{{ range }}</p>"), "BNG-223")
 
 
-@pytest.mark.xfail(strict=True, reason="finding: a layout that reads range is also told range is never read")
 def test_reserved_global_name_is_not_also_called_unused() -> None:
     codes = [d.code for d in analyze(doc(data='[range]\ntype = "int"\nvalue = 3\n', layout="<p>{{ range }}</p>")).report.diagnostics]
     assert "BNG-313" not in codes
@@ -230,16 +235,14 @@ def test_computed_interaction_id_is_reported() -> None:
     assert "written out" in _diag(text, "BNG-412").hint
 
 
-@pytest.mark.xfail(strict=False, reason="finding: Kida's sandbox renders '' for a typo'd field; tracked in the Kida fuzz PR")
 def test_misspelled_field_in_a_loop_fails_loudly() -> None:
-    """spec5.declared: the reader cannot see loop variables; Kida must raise at render."""
+    """spec5.declared: the checker follows loop variables even before rendering."""
     text = doc(
         data='[types.T]\ntitle = "str"\n\n[tasks]\ntype = "list[T]"\nvalue = [{title = "a"}]\n',
         layout="<main>{% for t in tasks %}{{ t.titel }}{% end %}</main>",
     )
-    page = Page.from_string(text)
-    with pytest.raises(Exception, match="titel|title"):
-        page.render()
+    issue = _diag(text, "BNG-312")
+    assert "titel" in issue.message and "title" in issue.hint
 
 
 def test_catalog_ratchet() -> None:

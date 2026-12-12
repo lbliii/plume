@@ -1,10 +1,13 @@
 """Analyze, load and render a .plume file."""
 
 import copy
+import json
+import re
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from kida import SandboxedEnvironment, Template
+from kida import SandboxedEnvironment, Template, TemplateError
 
 from plume import enhance
 from plume import components as components_mod
@@ -13,6 +16,7 @@ from plume import regions as regions_mod
 from plume import validate
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
 from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
+from plume.output import check_contexts, check_links
 from plume.parser import parse
 from plume.types import OptionalOf, check_value, fill_optional, render_type
 
@@ -71,12 +75,13 @@ def analyze(
     if template is not None and validate.check_tags(doc, scan, report):
         called = frozenset(components_mod.called_names(template))
         validate.validate_layout(doc, template, scan, env, report, names, called)
+        check_contexts(doc, report)
         validate.validate_interactions(doc, template, report)
         first = doc.layout.first_line - 1
         regions_mod.check_regions(doc, template, report, {n: ln + first for n, ln in scan.blocks})
         validate.validate_keeps(doc, report)
         validate.validate_live(doc, template, report)
-        if components is not None and names:
+        if names or scan.defs:
             components_mod.check_calls(template, components, doc.data_by_name(), report, doc.layout.first_line, component_types, exclude=set())
     return Analysis(report, doc, template, source)
 
@@ -163,7 +168,14 @@ class Page:
                     raise PlumeInputError(f"{d.name!r} comes from {src.path} and cannot be passed in")
                 if self._base_dir is None:
                     raise PlumeInputError(f"{d.name!r} reads {src.path}, but this page has no folder")
-                value = validate.read_json(self._base_dir, src.path)
+                try:
+                    value = validate.read_json(self._base_dir, src.path)
+                except json.JSONDecodeError as exc:
+                    raise PlumeInputError(
+                        f"{d.name}: invalid JSON in {src.path} at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+                    ) from exc
+                except (OSError, ValueError) as exc:
+                    raise PlumeInputError(f"{d.name}: cannot read {src.path} ({type(exc).__name__})") from exc
                 for pname in src.pick or ():
                     key = given.get(pname)
                     if not isinstance(value, dict) or key not in value:
@@ -181,7 +193,8 @@ class Page:
                     raise PlumeInputError(f"input {d.name!r} ({render_type(d.type)}) is required")
             problems = check_value(value, d.type, records, d.name)
             if problems:
-                raise PlumeInputError("; ".join(problems[:3]))
+                origin = f"{src.path}: " if isinstance(src, FileSource) and d.name not in overrides else ""
+                raise PlumeInputError(origin + "; ".join(problems[:3]))
             ctx[d.name] = fill_optional(value, d.type, records)
         meta = self.document.meta
         ctx["page"] = {"title": meta.title, "lang": meta.lang, "description": meta.description, "route": meta.route, "path": path}
@@ -217,7 +230,8 @@ class Page:
         """Render the block of one live entry with payload as its data entry."""
         sub = self.live_sub(name)
         ctx = self.context(inputs, path=path, overrides={sub.data: payload})
-        return self._template.render_block(sub.block, **ctx)
+        with self._render_errors():
+            return check_links(self._template.render_block(sub.block, **ctx))
 
     # -- rendering -------------------------------------------------------
 
@@ -238,12 +252,36 @@ class Page:
                 self._live = live
         return self._live
 
+    @contextmanager
+    def _render_errors(self, wrapper_lines: int = 0):
+        """Translate Kida's layout locations to the file the author edits."""
+        try:
+            yield
+        except TemplateError as exc:
+            line = getattr(exc, "lineno", None)
+            source = self.document.path or Path("page.plume")
+            name = getattr(exc, "template_name", None)
+            if name and name.startswith("components/"):
+                # Shared components have a separate source, not this page's offset.
+                source = Path("_components") / (name.removeprefix("components/") + ".plume")
+                line = None
+            elif line is not None:
+                line += self.document.layout.first_line - 1 - wrapper_lines
+                if line < self.document.layout.first_line:
+                    line = None
+            message = getattr(exc, "message", None) or str(exc).splitlines()[0]
+            hint = getattr(exc, "suggestion", None)
+            report = Report()
+            report.error("BNG-315", re.sub(r"\x1b\[[0-9;]*m", "", message), line, hint)
+            raise PlumeError(report, str(source)) from exc
+
     def render_with(self, blocks: dict[str, str], ctx: dict[str, object]) -> str:
         """Render with pre-rendered blocks; every block a post replaces is wrapped in region markers."""
-        tpl = self.render_template
-        merged = {n: enhance.mark(n, tpl.render_block(n, **ctx)) for n in enhance.targets(self.document) if n not in blocks}
-        merged.update(blocks)
-        return tpl.render_with_blocks(merged, **ctx) if merged else tpl.render(**ctx)
+        with self._render_errors():
+            tpl = self.render_template
+            merged = {n: enhance.mark(n, tpl.render_block(n, **ctx)) for n in enhance.targets(self.document) if n not in blocks}
+            merged.update(blocks)
+            return check_links(tpl.render_with_blocks(merged, **ctx) if merged else tpl.render(**ctx))
 
     def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str | None = "") -> str:
         """csrf_field=None keeps the CSRF placeholder for a host that fills it later."""
@@ -253,10 +291,12 @@ class Page:
     def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str = "") -> str:
         if name not in self.blocks:
             raise KeyError(f"no block {name!r}; blocks: {', '.join(self.blocks) or 'none'}")
-        return enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path)), csrf_field)
+        with self._render_errors():
+            return check_links(enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path)), csrf_field))
 
     def render_document(self, inputs: dict[str, object] | None = None) -> str:
-        return self.document_template().render(**self.context(inputs))
+        with self._render_errors(layout_mod.WRAP_HEAD_LINES):
+            return check_links(self.document_template().render(**self.context(inputs)))
 
     def template_source(self) -> str:
         """The standalone page as plain Kida source, for hosts that own a Kida environment."""
