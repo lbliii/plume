@@ -1,0 +1,23 @@
+@plume 1
+title = "Compose · Ripple"
+
+@data
+[types.Thread]
+id = "str"
+name = "str"
+last = "str"
+time = "str"
+
+[threads]
+type = "list[Thread]"
+file = "threads.json"
+
+@layout
+<section style="max-width:520px">
+  <h1>New message</h1>
+  <form method="post" action="/compose" style="display:grid;gap:12px">
+    <select name="to" style="padding:12px;border-radius:12px;border:1px solid var(--edge);background:rgba(255,255,255,.75)">{% for t in threads %}<option value="{{ t.id }}">{{ t.name }}</option>{% end %}</select>
+    <textarea name="text" rows="6" placeholder="Say something" style="padding:12px;border-radius:12px;border:1px solid var(--edge);background:rgba(255,255,255,.75)"></textarea>
+    <div><button class="btn" type="submit">Send</button> <a class="muted" href="/" style="margin-left:10px">Cancel</a></div>
+  </form>
+</section>

@@ -1,0 +1,37 @@
+@plume 1
+title = "Author · Refraction"
+
+@data
+[types.Post]
+slug = "str"
+title = "str"
+date = "str"
+author = "str"
+tags = "list[str]"
+excerpt = "str"
+body = "str"
+
+[types.Author]
+name = "str"
+bio = "str"
+
+[author]
+type = "str"
+input = true
+
+[person]
+type = "Author"
+file = "authors.json"
+pick = "author"
+
+[posts]
+type = "list[Post]"
+file = "posts.json"
+
+@layout
+<section class="glass opal" style="padding:28px">
+  <div style="width:64px;height:64px;border-radius:50%;background:var(--opal);margin-bottom:12px"></div>
+  <h1>{{ person.name }}</h1>
+  <p class="muted">{{ person.bio }}</p>
+  {% for p in posts %}{% if p.author == author %}<p><a href="/post/{{ p.slug }}">{{ p.title }}</a> <span class="muted">{{ p.date }}</span></p>{% end %}{% end %}
+</section>

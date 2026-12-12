@@ -1,0 +1,10 @@
+{
+  "lawrence": {
+    "name": "Lawrence Lane",
+    "bio": "Runs lbeezr studio. Likes glass, hates glare."
+  },
+  "frederick": {
+    "name": "Frederick",
+    "bio": "Builds the game loops and breaks the build tools."
+  }
+}

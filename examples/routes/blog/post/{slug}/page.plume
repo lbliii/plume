@@ -1,0 +1,30 @@
+@plume 1
+title = "Post · Refraction"
+
+@data
+[types.Post]
+slug = "str"
+title = "str"
+date = "str"
+author = "str"
+tags = "list[str]"
+excerpt = "str"
+body = "str"
+
+[slug]
+type = "str"
+input = true
+
+[post]
+type = "Post"
+file = "posts.json"
+pick = "slug"
+
+@layout
+<article class="glass opal tilt" style="padding:34px 36px" data-slug="{{ slug }}">
+  <div class="muted" style="font-size:13px">{{ post.date }} · <a href="/author/{{ post.author }}">{{ post.author }}</a></div>
+  <h1>{{ post.title }}</h1>
+  <p style="font-size:18px">{{ post.excerpt }}</p>
+  <p>{{ post.body }}</p>
+  <div style="margin-top:16px">{% for t in post.tags %}<a class="pill" href="/tag/{{ t }}" style="margin-right:6px">{{ t }}</a>{% end %}</div>
+</article>

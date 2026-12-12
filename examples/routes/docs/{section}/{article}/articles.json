@@ -1,0 +1,54 @@
+{
+  "getting-started": {
+    "install": {
+      "title": "Install",
+      "body": "Plume needs Python 3.14 and Kida 0.14. Install it into a virtual environment.",
+      "subs": [
+        {
+          "slug": "macos",
+          "title": "On macOS"
+        },
+        {
+          "slug": "linux",
+          "title": "On Linux"
+        }
+      ]
+    },
+    "first-page": {
+      "title": "Your first page",
+      "body": "A page is one file with a header, data and a layout.",
+      "subs": [
+        {
+          "slug": "data",
+          "title": "Declaring data"
+        }
+      ]
+    }
+  },
+  "routing": {
+    "route-tree": {
+      "title": "The route tree",
+      "body": "Each folder is a URL segment and each page.plume is a route.",
+      "subs": [
+        {
+          "slug": "parameters",
+          "title": "Parameters"
+        },
+        {
+          "slug": "checking",
+          "title": "Checking links"
+        }
+      ]
+    },
+    "layouts": {
+      "title": "Layouts",
+      "body": "A _layout.plume wraps every route below it and keeps its place on screen.",
+      "subs": [
+        {
+          "slug": "nesting",
+          "title": "Nesting"
+        }
+      ]
+    }
+  }
+}

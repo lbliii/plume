@@ -1,0 +1,27 @@
+@plume 1
+title = "Subpage · Plume Docs"
+
+@data
+[types.Sub]
+title = "str"
+body = "str"
+
+[section]
+type = "str"
+input = true
+
+[article]
+type = "str"
+input = true
+
+[sub]
+type = "str"
+input = true
+
+[entry]
+type = "Sub"
+file = "subs.json"
+pick = ["section", "article", "sub"]
+
+@layout
+<div data-sub="{{ section }}/{{ article }}/{{ sub }}" style="padding:18px;border-radius:16px;background:rgba(255,255,255,.6)"><h2>{{ entry.title }}</h2><p>{{ entry.body }}</p><a class="muted" href="/{{ section }}/{{ article }}">Back to the overview</a></div>

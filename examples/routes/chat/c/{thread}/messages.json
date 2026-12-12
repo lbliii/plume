@@ -1,0 +1,40 @@
+{
+  "frederick": [
+    {
+      "me": false,
+      "text": "Pushed the jelly physics fix"
+    },
+    {
+      "me": true,
+      "text": "Nice, does the wobble still clip?"
+    },
+    {
+      "me": false,
+      "text": "Not anymore. Try level 4."
+    }
+  ],
+  "studio": [
+    {
+      "me": false,
+      "text": "Playtest at 3?"
+    },
+    {
+      "me": true,
+      "text": "Works for me"
+    }
+  ],
+  "astra": [
+    {
+      "me": false,
+      "text": "New opal mocks are up"
+    },
+    {
+      "me": true,
+      "text": "The pearl edge is perfect"
+    },
+    {
+      "me": false,
+      "text": "Glad you like it"
+    }
+  ]
+}

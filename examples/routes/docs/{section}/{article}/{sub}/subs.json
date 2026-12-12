@@ -1,0 +1,38 @@
+{
+  "getting-started": {
+    "install": {
+      "macos": {
+        "title": "On macOS",
+        "body": "On macOS for install. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+      },
+      "linux": {
+        "title": "On Linux",
+        "body": "On Linux for install. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+      }
+    },
+    "first-page": {
+      "data": {
+        "title": "Declaring data",
+        "body": "Declaring data for your first page. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+      }
+    }
+  },
+  "routing": {
+    "route-tree": {
+      "parameters": {
+        "title": "Parameters",
+        "body": "Parameters for the route tree. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+      },
+      "checking": {
+        "title": "Checking links",
+        "body": "Checking links for the route tree. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+      }
+    },
+    "layouts": {
+      "nesting": {
+        "title": "Nesting",
+        "body": "Nesting for layouts. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+      }
+    }
+  }
+}

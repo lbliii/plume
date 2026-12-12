@@ -1,0 +1,33 @@
+@plume 1
+title = "Overview · Prism"
+
+@data
+[types.Report]
+title = "str"
+value = "str"
+delta = "str"
+series = "list[int]"
+
+[cards]
+type = "dict[str, Report]"
+file = "reports.json"
+
+[order]
+type = "list[str]"
+value = ["revenue","installs","retention"]
+
+@layout
+<section>
+  <h1>Overview</h1>
+  <p class="muted">Last seven days across both games.</p>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+  {% for k in order %}{% set r = cards[k] %}
+    <a class="glass opal tilt" href="/reports/{{ k }}" style="padding:20px;display:block">
+      <div class="muted">{{ r.title }}</div>
+      <div style="font-size:30px;font-weight:800">{{ r.value }}</div>
+      <span class="pill">{{ r.delta }}</span>
+      <div style="display:flex;gap:8px;align-items:flex-end;height:120px;margin-top:14px">{% for v in r.series %}<div style="flex:1;height:{{ v * 2 }}px;border-radius:8px 8px 3px 3px;background:var(--opal);box-shadow:inset 0 0 0 1px rgba(255,255,255,.8)"></div>{% end %}</div>
+    </a>
+  {% end %}
+  </div>
+</section>

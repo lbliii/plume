@@ -1,0 +1,21 @@
+@plume 1
+title = "Inbox · Ripple"
+
+@data
+[types.Thread]
+id = "str"
+name = "str"
+last = "str"
+time = "str"
+
+[threads]
+type = "list[Thread]"
+file = "threads.json"
+
+@layout
+<section style="margin:auto;text-align:center;max-width:380px">
+  <div class="opal sheen tilt" style="width:120px;height:120px;border-radius:36px;margin:0 auto 18px"></div>
+  <h1>Inbox</h1>
+  <p class="muted">{{ threads | length }} conversations. Pick one on the left, or start a new one.</p>
+  <a class="btn" href="/compose">New message</a>
+</section>

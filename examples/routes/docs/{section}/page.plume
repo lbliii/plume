@@ -1,0 +1,26 @@
+@plume 1
+title = "Section · Plume Docs"
+
+@data
+[types.Section]
+title = "str"
+blurb = "str"
+articles = "list[Link]"
+[types.Link]
+slug = "str"
+title = "str"
+
+[section]
+type = "str"
+input = true
+
+[sec]
+type = "Section"
+file = "sections.json"
+pick = "section"
+
+@layout
+<section class="glass opal" style="padding:28px">
+  <h1>{{ sec.title }}</h1><p class="muted">{{ sec.blurb }}</p>
+  {% for a in sec.articles %}<p><a href="/{{ section }}/{{ a.slug }}">{{ a.title }}</a></p>{% end %}
+</section>

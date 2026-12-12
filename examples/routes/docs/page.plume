@@ -1,0 +1,27 @@
+@plume 1
+title = "Plume Docs"
+
+@data
+[types.Section]
+title = "str"
+blurb = "str"
+articles = "list[Link]"
+[types.Link]
+slug = "str"
+title = "str"
+
+[catalog]
+type = "dict[str, Section]"
+file = "sections.json"
+
+[order]
+type = "list[str]"
+value = ["getting-started", "routing"]
+
+@layout
+<section>
+  <div class="glass opal sheen tilt" style="padding:34px;margin-bottom:20px"><h1>Plume documentation</h1><p class="muted">Single-file pages, now with route trees.</p></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">{% for k in order %}{% set s = catalog[k] %}
+    <a class="glass" href="/{{ k }}" style="padding:22px;display:block"><h2>{{ s.title }}</h2><p class="muted">{{ s.blurb }}</p></a>
+  {% end %}</div>
+</section>

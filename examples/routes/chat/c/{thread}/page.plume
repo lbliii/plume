@@ -1,0 +1,30 @@
+@plume 1
+title = "Conversation · Ripple"
+
+@data
+[types.Msg]
+me = "bool"
+text = "str"
+
+[thread]
+type = "str"
+input = true
+
+[messages]
+type = "list[Msg]"
+file = "messages.json"
+pick = "thread"
+
+@layout
+<section style="display:flex;flex-direction:column;height:100%" data-thread="{{ thread }}">
+  <h2 style="text-transform:capitalize">{{ thread }}</h2>
+  <div style="flex:1;display:flex;flex-direction:column;gap:10px;padding:10px 0">
+  {% for m in messages %}
+    <div style="max-width:70%;padding:10px 14px;border-radius:18px;{{ 'align-self:flex-end;color:#fff;background:linear-gradient(135deg,var(--accent),#8a7bff)' if m.me else 'align-self:flex-start;background:rgba(255,255,255,.8);border:1px solid var(--edge)' }}">{{ m.text }}</div>
+  {% end %}
+  </div>
+  <form method="post" action="/c/{{ thread }}" style="display:flex;gap:10px">
+    <input name="text" placeholder="Message" style="flex:1;padding:12px 14px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.75)">
+    <button class="ico" type="submit" aria-label="Send" title="Send" style="width:44px;height:44px;cursor:pointer"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" stroke="#1c2133" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+  </form>
+</section>

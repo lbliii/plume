@@ -1,0 +1,35 @@
+@plume 1
+title = "Article · Plume Docs"
+
+@data
+[types.Article]
+title = "str"
+body = "str"
+subs = "list[Link]"
+[types.Link]
+slug = "str"
+title = "str"
+
+[section]
+type = "str"
+input = true
+
+[article]
+type = "str"
+input = true
+
+[art]
+type = "Article"
+file = "articles.json"
+pick = ["section", "article"]
+
+@layout
+<article class="glass opal" style="padding:28px 32px">
+  <div class="muted" style="font-size:13px"><a href="/{{ section }}">{{ section }}</a></div>
+  <h1>{{ art.title }}</h1>
+  {% block nav %}<nav class="tabs" style="margin-bottom:16px;flex-wrap:wrap">
+    <a href="/{{ section }}/{{ article }}" class="{{ 'on' if page.path == '/' ~ section ~ '/' ~ article else '' }}">Overview</a>
+    {% for s in art.subs %}<a href="/{{ section }}/{{ article }}/{{ s.slug }}" class="{{ 'on' if page.path.endswith('/' ~ s.slug) else '' }}">{{ s.title }}</a>{% end %}
+  </nav>{% end %}
+  {% block content %}{% end %}
+</article>

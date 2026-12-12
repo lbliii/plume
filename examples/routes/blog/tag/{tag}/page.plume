@@ -1,0 +1,29 @@
+@plume 1
+title = "Tag · Refraction"
+
+@data
+[types.Post]
+slug = "str"
+title = "str"
+date = "str"
+author = "str"
+tags = "list[str]"
+excerpt = "str"
+body = "str"
+
+[tag]
+type = "str"
+input = true
+
+[tagged]
+type = "list[Post]"
+file = "tags.json"
+pick = "tag"
+
+@layout
+<section>
+  <h1 style="text-align:center">Tagged {{ tag }}</h1>
+  <div class="grid">{% for p in tagged %}
+    <a class="glass" href="/post/{{ p.slug }}" style="padding:18px 22px;display:block"><strong>{{ p.title }}</strong><div class="muted">{{ p.excerpt }}</div></a>
+  {% end %}</div>
+</section>

@@ -1,0 +1,30 @@
+{
+  "getting-started": {
+    "title": "Getting started",
+    "blurb": "Install Plume and write a first page.",
+    "articles": [
+      {
+        "slug": "install",
+        "title": "Install"
+      },
+      {
+        "slug": "first-page",
+        "title": "Your first page"
+      }
+    ]
+  },
+  "routing": {
+    "title": "Routing",
+    "blurb": "Folders, layouts and parameters.",
+    "articles": [
+      {
+        "slug": "route-tree",
+        "title": "The route tree"
+      },
+      {
+        "slug": "layouts",
+        "title": "Layouts"
+      }
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+@plume 1
+title = "Section · Plume Docs"
+
+@data
+[types.Section]
+title = "str"
+blurb = "str"
+articles = "list[Link]"
+[types.Link]
+slug = "str"
+title = "str"
+
+[section]
+type = "str"
+input = true
+
+[sec]
+type = "Section"
+file = "sections.json"
+pick = "section"
+
+@layout
+<div style="display:grid;grid-template-columns:220px 1fr;gap:20px">
+  <aside class="glass" style="padding:14px 10px;align-self:start">
+    <a href="/{{ section }}" style="display:block;font-weight:700;padding:6px 14px 10px">{{ sec.title }}</a>
+    {% block nav %}<nav class="side">{% for a in sec.articles %}<a href="/{{ section }}/{{ a.slug }}" class="{{ 'on' if page.path.startswith('/' ~ section ~ '/' ~ a.slug) else '' }}">{{ a.title }}</a>{% end %}</nav>{% end %}
+  </aside>
+  <div>{% block content %}{% end %}</div>
+</div>

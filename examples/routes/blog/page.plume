@@ -1,0 +1,28 @@
+@plume 1
+title = "Refraction"
+
+@data
+[types.Post]
+slug = "str"
+title = "str"
+date = "str"
+author = "str"
+tags = "list[str]"
+excerpt = "str"
+body = "str"
+
+[posts]
+type = "list[Post]"
+file = "posts.json"
+
+@layout
+<section class="grid">
+{% for p in posts %}
+  <article class="glass" style="padding:22px 24px">
+    <div class="muted" style="font-size:13px">{{ p.date }} · <a href="/author/{{ p.author }}">{{ p.author }}</a></div>
+    <h2><a href="/post/{{ p.slug }}">{{ p.title }}</a></h2>
+    <p class="muted">{{ p.excerpt }}</p>
+    {% for t in p.tags %}<a class="pill" href="/tag/{{ t }}" style="margin-right:6px">{{ t }}</a>{% end %}
+  </article>
+{% end %}
+</section>

@@ -1,0 +1,37 @@
+[
+  {
+    "slug": "glass-without-glare",
+    "title": "Glass without glare",
+    "date": "Dec 9",
+    "author": "lawrence",
+    "tags": [
+      "design",
+      "light"
+    ],
+    "excerpt": "Why frosted panels need a little noise and a lot of restraint.",
+    "body": "Glass looks cheap the moment it shouts. We keep blur high, contrast low and let one opal edge do the talking."
+  },
+  {
+    "slug": "routes-are-folders",
+    "title": "Routes are folders",
+    "date": "Dec 11",
+    "author": "frederick",
+    "tags": [
+      "plume",
+      "engineering"
+    ],
+    "excerpt": "A tiny route tree that a checker can read end to end.",
+    "body": "Every folder is a URL segment, every page.plume is a route, and every link is checked before it ships."
+  },
+  {
+    "slug": "small-waves",
+    "title": "Small waves",
+    "date": "Dec 12",
+    "author": "lawrence",
+    "tags": [
+      "studio"
+    ],
+    "excerpt": "Shipping in small waves keeps the studio calm.",
+    "body": "Small changes, reviewed fast, merged often. The waves add up."
+  }
+]

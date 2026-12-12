@@ -1,0 +1,12 @@
+@plume 1
+title = "Settings · Prism"
+
+@layout
+<section class="glass opal" style="padding:24px">
+  <h1>Settings</h1>
+  {% block nav %}<nav class="tabs" style="margin-bottom:18px">
+    <a href="/settings" class="{{ 'on' if page.path == '/settings' else '' }}">General</a>
+    <a href="/settings/team" class="{{ 'on' if page.path == '/settings/team' else '' }}">Team</a>
+  </nav>{% end %}
+  {% block content %}{% end %}
+</section>
