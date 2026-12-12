@@ -8,6 +8,7 @@ from kida import SandboxedEnvironment, Template
 
 from plume import layout as layout_mod
 from plume import validate
+from plume import islands as islands_mod
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
 from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
 from plume.parser import parse
@@ -21,6 +22,7 @@ class Analysis:
     report: Report
     document: PlumeDocument | None
     template: Template | None  # the layout alone, compiled; None if it did not compile
+    islands: dict[str, dict] | None = None  # island name -> config for chirp.ext.alpine_islands
 
 
 def analyze(
@@ -30,6 +32,7 @@ def analyze(
     base_dir: Path | None = None,
     check_files: bool = True,
     env: SandboxedEnvironment | None = None,
+    island_key_by: str = "path",
 ) -> Analysis:
     """Parse and validate without raising. The same checks the Chirp plugin runs."""
     env = env or layout_mod.make_environment()
@@ -45,6 +48,12 @@ def analyze(
     if template is not None and validate.check_tags(doc, scan, report):
         validate.validate_layout(doc, template, scan, env, report)
         validate.validate_interactions(doc, template, report)
+        plan = islands_mod.validate_islands(doc, set(template.list_blocks()), report, key_by=island_key_by)
+        if plan is not None:
+            # compile the rewritten layout: plume-* became Alpine attributes naming generated properties
+            doc = islands_mod.apply_plan(doc, plan)
+            template = layout_mod.compile_source(env, doc.layout.source, name, doc.layout.first_line, report)
+            return Analysis(report, doc, template, plan.configs)
     return Analysis(report, doc, template)
 
 
@@ -64,6 +73,7 @@ class Page:
         self._env = env
         self._base_dir = base_dir
         self._doc_template: Template | None = None
+        self._islands: dict[str, dict] = {}
 
     @classmethod
     def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None) -> "Page":
@@ -76,7 +86,9 @@ class Page:
         result = analyze(text, path, base_dir=base_dir, env=env)
         if not result.report.ok or result.document is None or result.template is None:
             raise PlumeError(result.report, str(path) if path else None)
-        return cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None))
+        page = cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None))
+        page._islands = result.islands or {}
+        return page
 
     # -- facts -----------------------------------------------------------
 
@@ -91,6 +103,11 @@ class Page:
     @property
     def interactions(self):
         return self.document.interactions
+
+    @property
+    def islands(self) -> dict[str, dict]:
+        """Compiled islands: name -> the JSON config chirp.ext.alpine_islands registers."""
+        return dict(self._islands)
 
     # -- data ------------------------------------------------------------
 

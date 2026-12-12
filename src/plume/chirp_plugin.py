@@ -151,6 +151,12 @@ class PlumeRoutes:
         base = prefix.rstrip("/")
         tree = self.tree
         app.register_contract_check(self.check)
+        if tree.islands():
+            try:
+                from chirp.ext.alpine_islands import AlpineIslands, IslandSpec
+            except ImportError as e:
+                raise RuntimeError("this route tree declares @islands, which needs a Chirp with chirp.ext.alpine_islands") from e
+            app.mount(prefix, AlpineIslands(IslandSpec(name, conf, source=rel) for name, conf, rel in tree.islands()))
 
         async def handler(request: Request) -> Any:
             path = request.path[len(base):] or "/"
@@ -199,8 +205,11 @@ def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any
     """
     from chirp import App, AppConfig
 
+    routes = PlumeRoutes(directory)
     settings: dict[str, Any] = {"htmx": True, "view_transitions": "full"}
+    if routes.tree.islands():
+        settings["alpine"] = True  # islands compile to Alpine; Chirp injects it
     settings.update(config)
     app = App(config=AppConfig(**settings))
-    app.mount(prefix, PlumeRoutes(directory))
+    app.mount(prefix, routes)
     return app

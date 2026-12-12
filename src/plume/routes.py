@@ -189,17 +189,43 @@ class RouteTree:
         files = sorted({r.page for r in self.routes} | {l for r in self.routes for l in r.layouts})
         for rel in files:
             path = self.root / rel
-            result = analyze(path.read_text(encoding="utf-8"), path)
+            # a layout island lives for the visit (one key per app); a page island for one URL
+            result = analyze(path.read_text(encoding="utf-8"), path, island_key_by="app" if rel.endswith(LAYOUT_FILE) else "path")
             self._analyses[rel] = result
             for d in result.report.diagnostics:
                 self.issues.append(RouteIssue(d.severity, d.code, rel, d.message, d.hint, d.line))
             if result.report.ok and result.document is not None and result.template is not None:
                 self._pages[rel] = Page(result.document, result.template, result.template.environment, result.report, path.parent)
+                self._pages[rel]._islands = result.islands or {}
+        self._check_islands()
         for rel, page in self._pages.items():
             if rel.endswith(LAYOUT_FILE):
                 self._check_layout(rel, page)
         for route in self.routes:
             self._check_route(route)
+
+    def _check_islands(self) -> None:
+        from plume.islands import LIMITS
+
+        seen: dict[str, str] = {}
+        for rel, page in sorted(self._pages.items()):
+            for isl in page.document.islands:
+                if isl.name in seen:
+                    self._err("BNG-745", rel, f"island {isl.name!r} is also declared in {seen[isl.name]}", "island names are unique across the app, because one registry serves them all", isl.line)
+                seen.setdefault(isl.name, rel)
+        if len(seen) > LIMITS["islands_per_app"]:
+            self._err("BNG-746", "", f"{len(seen)} islands in the app, the limit is {LIMITS['islands_per_app']}")
+
+    def islands(self) -> list[tuple[str, dict, str]]:
+        """Every compiled island: (name, config for chirp.ext.alpine_islands, file)."""
+        out: list[tuple[str, dict, str]] = []
+        names: set[str] = set()
+        for rel, page in sorted(self._pages.items()):
+            for name, conf in page.islands.items():
+                if name not in names:
+                    names.add(name)
+                    out.append((name, conf, rel))
+        return out
 
     def _check_layout(self, rel: str, page: Page) -> None:
         if SLOT not in page.blocks:

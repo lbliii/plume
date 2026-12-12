@@ -28,7 +28,7 @@ from plume.model import (
 )
 from plume.types import TypeSyntaxError, parse_type
 
-SECTION_ORDER = ("plume", "data", "layout", "interactions")
+SECTION_ORDER = ("plume", "data", "layout", "interactions", "islands")
 RESERVED_SECTIONS = ("style", "head")
 # CSS at-rules that may start a line inside @layout (<style> blocks) without being a section.
 CSS_AT_RULES = frozenset(
@@ -89,10 +89,17 @@ def parse(text: str, report: Report, path: Path | None = None) -> PlumeDocument 
         layout = _parse_layout(raw)
     if (raw := by_name.get("interactions")) is not None:
         interactions = _parse_interactions(raw, report)
+    islands: tuple = ()
+    if (raw := by_name.get("islands")) is not None:
+        from plume.islands import parse_islands
+
+        table = _toml(raw, report)
+        if table is not None:
+            islands = parse_islands(table, lambda pattern, raw=raw: _find_line(raw, pattern), report)
 
     if len(report.errors) > start_errors or meta is None or layout is None:
         return None
-    return PlumeDocument(version, meta, types, data, layout, interactions, path)
+    return PlumeDocument(version, meta, types, data, layout, interactions, path, islands)
 
 
 # --- sections -----------------------------------------------------------
@@ -144,7 +151,7 @@ def _check_sections(sections: list[_Raw], report: Report) -> dict[str, _Raw]:
         report.error("BNG-105", "empty file", 1, "a Plume file needs @plume 1 and @layout")
     positions = [SECTION_ORDER.index(s.name) for s in sections]
     if positions != sorted(positions):
-        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions")
+        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions, @islands")
     if "layout" not in by_name:
         report.error("BNG-106", "missing @layout", None, "add an @layout section with the page's Kida markup")
     elif not "".join(by_name["layout"].lines).strip():
