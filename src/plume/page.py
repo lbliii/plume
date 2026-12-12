@@ -6,6 +6,7 @@ from pathlib import Path
 
 from kida import SandboxedEnvironment, Template
 
+from plume import enhance
 from plume import layout as layout_mod
 from plume import validate
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
@@ -64,6 +65,7 @@ class Page:
         self._env = env
         self._base_dir = base_dir
         self._doc_template: Template | None = None
+        self._live: Template | None = None
 
     @classmethod
     def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None) -> "Page":
@@ -143,13 +145,35 @@ class Page:
 
     # -- rendering -------------------------------------------------------
 
-    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
-        return self._template.render(**self.context(inputs, path=path))
+    @property
+    def render_template(self) -> Template:
+        """The template pages render with: the layout with post interactions compiled in."""
+        if self._live is None:
+            src = enhance.enhance_source(self.document)
+            if src == self.document.layout.source:
+                self._live = self._template
+            else:
+                live = layout_mod.compile_source(self._env, src, (self._template.name or "page.html") + ".live", self.document.layout.first_line, None)
+                assert live is not None, "compiled post interactions did not compile"
+                self._live = live
+        return self._live
 
-    def render_block(self, name: str, inputs: dict[str, object] | None = None) -> str:
+    def render_with(self, blocks: dict[str, str], ctx: dict[str, object]) -> str:
+        """Render with pre-rendered blocks; every block a post replaces is wrapped in region markers."""
+        tpl = self.render_template
+        merged = {n: enhance.mark(n, tpl.render_block(n, **ctx)) for n in enhance.targets(self.document) if n not in blocks}
+        merged.update(blocks)
+        return tpl.render_with_blocks(merged, **ctx) if merged else tpl.render(**ctx)
+
+    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str | None = "") -> str:
+        """csrf_field=None keeps the CSRF placeholder for a host that fills it later."""
+        out = self.render_with({}, self.context(inputs, path=path))
+        return out if csrf_field is None else enhance.fill_csrf(out, csrf_field)
+
+    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str = "") -> str:
         if name not in self.blocks:
             raise KeyError(f"no block {name!r}; blocks: {', '.join(self.blocks) or 'none'}")
-        return self._template.render_block(name, **self.context(inputs))
+        return enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path)), csrf_field)
 
     def render_document(self, inputs: dict[str, object] | None = None) -> str:
         return self.document_template().render(**self.context(inputs))

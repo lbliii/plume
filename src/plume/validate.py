@@ -264,10 +264,21 @@ def validate_interactions(doc: PlumeDocument, template: Template, report: Report
                 )
             if eff.swap is not None and eff.swap not in SWAPS:
                 report.error("BNG-416", f"{it.name}: unknown swap {eff.swap!r}", line, "swaps: " + ", ".join(SWAPS))
+            if eff.reset and it.on != "submit":
+                report.error("BNG-423", f"{it.name}: reset only goes with on = \"submit\"", line, "reset clears a form after it sends")
+            if el is not None and it.on == "click" and el[0] != "button":
+                report.warn(
+                    "BNG-424",
+                    f"{it.name}: click post on a <{el[0]}>; use a <button>",
+                    el[2],
+                    "put the button in a plain method=\"post\" form, or give it formaction, so it works with no JavaScript",
+                )
             if el is not None and el[0] == "form":
                 attrs = el[1]
                 has_method = re.search(r"""method\s*=\s*["']post["']""", attrs, re.I)
-                has_action = re.search(rf"""action\s*=\s*["']{re.escape(eff.path)}["']""", attrs)
+                action_m = re.search(r"""action\s*=\s*["']([^"']*)["']""", attrs)
+                written = re.sub(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}", r"{\1}", action_m.group(1)) if action_m else None
+                has_action = written == eff.path
                 if not (has_method and has_action):
                     report.warn(
                         "BNG-421",
