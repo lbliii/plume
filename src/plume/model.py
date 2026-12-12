@@ -48,7 +48,18 @@ class InputSource:
     default: object = None
 
 
-type ValueSource = LiteralSource | FileSource | InputSource
+@dataclass(frozen=True, slots=True)
+class LoaderSource:
+    """The value comes from a Python loader the app registers (plume.loaders), called on every render.
+
+    args names inputs of the same file; their values are passed as keyword arguments.
+    """
+
+    name: str
+    args: tuple[str, ...] = ()
+
+
+type ValueSource = LiteralSource | FileSource | InputSource | LoaderSource
 
 
 @dataclass(frozen=True, slots=True)

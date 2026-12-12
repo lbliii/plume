@@ -13,6 +13,7 @@ from plume.model import (
     FileSource,
     InputSource,
     LiteralSource,
+    LoaderSource,
     PostEffect,
     SetEffect,
     ToggleEffect,
@@ -62,6 +63,11 @@ def validate_data(doc: PlumeDocument, env: SandboxedEnvironment, base_dir: Path 
             if not (isinstance(inner, Scalar) and inner.name != "any"):
                 report.error("BNG-225", f"{d.name}: state must be str, int, float or bool", d.line)
         _check_source(d, records, base_dir, check_files, report)
+        if isinstance(d.source, LoaderSource):
+            for aname in d.source.args:
+                target = doc.data_by_name().get(aname)
+                if target is None or not isinstance(target.source, InputSource):
+                    report.error("BNG-252", f"{d.name}: args names {aname!r}, which must be an input of this file", d.line, f"declare [{aname}] with input = true (a route parameter, a query input or a host value)")
         if isinstance(d.source, FileSource) and d.source.pick is not None:
             for pname in d.source.pick:
                 target = doc.data_by_name().get(pname)
@@ -201,8 +207,9 @@ def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: 
             t = fields[seg]
             walked += f".{seg}"
     referenced_by_interactions = {e.state for i in doc.interactions for e in [i.effect] if isinstance(e, SetEffect | ToggleEffect)}
+    referenced_by_loaders = {a for d in doc.data if isinstance(d.source, LoaderSource) for a in d.source.args}
     for d in doc.data:
-        if d.name not in used_roots and d.name not in referenced_by_interactions:
+        if d.name not in used_roots and d.name not in referenced_by_interactions and d.name not in referenced_by_loaders:
             report.warn("BNG-313", f"{d.name!r} is declared but the layout never reads it", d.line, "remove it, or use it in the layout")
 
 

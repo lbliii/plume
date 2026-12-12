@@ -7,7 +7,8 @@ says how to fix it. Codes:
 * BNG-2xx  the @data block
 * BNG-3xx  the @layout block
 * BNG-4xx  the @interactions block
-* BNG-5xx  route trees (routes.py)
+* BNG-5xx  route trees (routes.py); BNG-570..579 Python loaders (loaders.py)
+* BNG-250..253  load = ... entries in @data
 """
 
 from dataclasses import dataclass, field

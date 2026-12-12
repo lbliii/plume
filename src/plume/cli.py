@@ -6,7 +6,17 @@ from pathlib import Path
 
 from plume.diagnostics import PlumeError, PlumeInputError
 from plume.page import Page, analyze
+from plume.loaders import load_app_module
 from plume.routes import RouteTree
+
+
+def _tree(app: Path) -> RouteTree | None:
+    """Load an app folder with the loaders and services its root loaders.py defines."""
+    mod = load_app_module(app)
+    if mod.error:
+        print(f"{app}/loaders.py: error {mod.error[0]}: {mod.error[1]}", file=sys.stderr)
+        return None
+    return RouteTree.load(app, loaders=mod.loaders, services=mod.services)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -34,7 +44,11 @@ def main(argv: list[str] | None = None) -> int:
         failed = False
         for f in args.files:
             if f.is_dir():
-                issues = RouteTree.load(f).check()
+                t = _tree(f)
+                if t is None:
+                    failed = True
+                    continue
+                issues = t.check()
                 for i in issues:
                     print(f"{f}/{i.format()}")
                 if any(i.severity == "error" for i in issues):
@@ -52,7 +66,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if failed else 0
 
     if args.cmd == "serve":
-        tree = RouteTree.load(args.app)
+        tree = _tree(args.app)
+        if tree is None:
+            return 1
         if not tree.ok:
             for i in tree.issues:
                 print(f"{args.app}/{i.format()}", file=sys.stderr)
@@ -60,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from plume.chirp_plugin import route_app
 
-            app = route_app(args.app)
+            app = route_app(args.app, loaders=tree.loaders, services=tree.services)
         except ImportError as e:
             print(f"plume serve needs Chirp: pip install bengal-chirp ({e})", file=sys.stderr)
             return 1
@@ -68,7 +84,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd in ("routes", "build"):
-        tree = RouteTree.load(args.app)
+        tree = _tree(args.app)
+        if tree is None:
+            return 1
         if not tree.ok:
             for i in tree.issues:
                 print(f"{args.app}/{i.format()}", file=sys.stderr)

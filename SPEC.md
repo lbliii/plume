@@ -325,4 +325,6 @@ Rules:
 9. **One app for web and desktop.** `route_app("store")` returns a Chirp app with the tree mounted at `/`, managed htmx and view transitions on. `plume serve DIR` runs it. The desktop host wraps the same app object behind its one-time launch cookie; nothing about the tree changes. A desktop build should pass `managed_assets="bundle"` so htmx is served by the app, not a CDN.
 10. **Static output.** `plume build DIR OUT` writes every listed URL as `OUT/<url>/index.html`. With no htmx these are plain multi-page links.
 
+Python data (draft, docs/design/python-data-loaders.md): an entry can set load = "name" (with optional args naming inputs of the file) to take its value from a Python loader the app registers; the route tree calls it on every GET render and checks the value against the declared type.
+
 Not decided yet: data shared across folders (file paths cannot leave the page's folder, so the samples copy some JSON), loading and error pages per route, POST routes for forms, and whether this moves onto Chirp's own pages discovery once it accepts `.plume` files.

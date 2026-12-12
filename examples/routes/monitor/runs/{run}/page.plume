@@ -1,0 +1,28 @@
+@plume 1
+title = "Run · Monitor"
+
+@data
+[types.Run]
+id = "str"
+title = "str"
+status = "str"
+steps = "int"
+done = "int"
+
+[run]
+type = "str"
+input = true
+
+[detail]
+type = "Run"
+load = "run"
+args = ["run"]
+
+@layout
+<section class="glass tilt" style="padding:20px">
+  <h1 style="margin:0 0 6px">{{ detail.title }}</h1>
+  <p class="muted">{{ detail.done }} of {{ detail.steps }} steps</p>
+  <div class="bar" style="margin:12px 0"><span style="width:{{ (detail.done * 100) // detail.steps }}%"></span></div>
+  <span class="pill {{ detail.status }}">{{ detail.status }}</span>
+  <p style="margin-top:16px"><a href="/" class="muted">All runs</a></p>
+</section>

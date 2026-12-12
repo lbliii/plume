@@ -1,0 +1,26 @@
+@plume 1
+title = "Runs · Monitor"
+
+@data
+[types.Run]
+id = "str"
+title = "str"
+status = "str"
+steps = "int"
+done = "int"
+
+[runs]
+type = "list[Run]"
+load = "runs"
+
+@layout
+<section class="glass tilt" style="padding:20px">
+  <h1 style="margin:0 0 12px">Runs</h1>
+  {% for r in runs %}
+  <a href="/runs/{{ r.id }}" style="display:grid;grid-template-columns:1fr 120px 90px;gap:14px;align-items:center;padding:10px 4px">
+    <span>{{ r.title }}</span>
+    <span class="bar"><span style="width:{{ (r.done * 100) // r.steps }}%"></span></span>
+    <span class="pill {{ r.status }}">{{ r.status }}</span>
+  </a>
+  {% end %}
+</section>

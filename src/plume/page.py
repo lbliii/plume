@@ -9,7 +9,9 @@ from kida import SandboxedEnvironment, Template
 from plume import layout as layout_mod
 from plume import validate
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
-from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
+from collections.abc import Mapping
+
+from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource, LoaderSource
 from plume.parser import parse
 from plume.types import OptionalOf, check_value, fill_optional, render_type
 
@@ -94,8 +96,29 @@ class Page:
 
     # -- data ------------------------------------------------------------
 
-    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> dict[str, object]:
+    @property
+    def loads(self) -> list[tuple[str, LoaderSource]]:
+        """(data name, source) for every entry that a Python loader fills."""
+        return [(d.name, d.source) for d in self.document.data if isinstance(d.source, LoaderSource)]
+
+    def input_values(self, inputs: dict[str, object] | None = None) -> dict[str, object]:
+        """Every input of this file with its default or None filled in (what loader args read)."""
+        inputs = inputs or {}
+        out: dict[str, object] = {}
+        for d in self.document.data:
+            if isinstance(d.source, InputSource):
+                if d.name in inputs:
+                    out[d.name] = inputs[d.name]
+                elif d.source.has_default:
+                    out[d.name] = copy.deepcopy(d.source.default)
+                else:
+                    out[d.name] = None
+        return out
+
+    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, loaded: Mapping[str, object] | None = None) -> dict[str, object]:
         """The values the layout renders with: every @data entry plus page.
+
+        loaded holds the values of load = ... entries, already called (RouteTree does this).
 
         Pass the same dict to Chirp's Template(...) or Page(...) to render through Chirp.
         """
@@ -123,6 +146,12 @@ class Page:
                     if not isinstance(value, dict) or key not in value:
                         raise PlumeNotFound(f"{src.path} has no entry {key!r} for {d.name}")
                     value = value[key]
+            elif isinstance(src, LoaderSource):
+                if d.name in inputs:
+                    raise PlumeInputError(f"{d.name!r} comes from loader {src.name!r} and cannot be passed in")
+                if loaded is None or d.name not in loaded:
+                    raise PlumeInputError(f"{d.name!r} comes from loader {src.name!r}; render through a route tree with loaders, or pass loaded=")
+                value = loaded[d.name]
             else:
                 assert isinstance(src, InputSource)
                 if d.name in inputs:
@@ -143,13 +172,13 @@ class Page:
 
     # -- rendering -------------------------------------------------------
 
-    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
-        return self._template.render(**self.context(inputs, path=path))
+    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, loaded: Mapping[str, object] | None = None) -> str:
+        return self._template.render(**self.context(inputs, path=path, loaded=loaded))
 
-    def render_block(self, name: str, inputs: dict[str, object] | None = None) -> str:
+    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, loaded: Mapping[str, object] | None = None) -> str:
         if name not in self.blocks:
             raise KeyError(f"no block {name!r}; blocks: {', '.join(self.blocks) or 'none'}")
-        return self._template.render_block(name, **self.context(inputs))
+        return self._template.render_block(name, **self.context(inputs, loaded=loaded))
 
     def render_document(self, inputs: dict[str, object] | None = None) -> str:
         return self.document_template().render(**self.context(inputs))

@@ -19,6 +19,7 @@ from plume.model import (
     InputSource,
     Layout,
     LiteralSource,
+    LoaderSource,
     PageMeta,
     PostEffect,
     RecordType,
@@ -36,9 +37,10 @@ CSS_AT_RULES = frozenset(
 )
 _HEADER = re.compile(r"^@([A-Za-z][A-Za-z0-9_-]*)(?:[ \t]+(\S.*?))?[ \t]*$")
 _TOML_LINE = re.compile(r"\(at line (\d+)")
+_LOADER_NAME = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$")
 
 META_KEYS = ("title", "lang", "description", "route")
-DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick")
+DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick", "load", "args")
 INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "state", "to")
 
 
@@ -257,13 +259,13 @@ def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: R
     except TypeSyntaxError as e:
         report.error("BNG-205", f"{name}: {e}", line)
         return None
-    sources = [k for k in ("value", "file", "input") if k in entry]
+    sources = [k for k in ("value", "file", "input", "load") if k in entry]
     if len(sources) != 1:
         report.error(
             "BNG-208",
-            f"data entry {name!r} needs exactly one of value, file or input" + (f" (found {', '.join(sources)})" if sources else ""),
+            f"data entry {name!r} needs exactly one of value, file, input or load" + (f" (found {', '.join(sources)})" if sources else ""),
             line,
-            'value = ... writes it here; file = "x.json" loads it; input = true lets the host supply it',
+            'value = ... writes it here; file = "x.json" loads it; input = true lets the host supply it; load = "name" calls a Python loader',
         )
         return None
     source: ValueSource
@@ -280,6 +282,18 @@ def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: R
             report.error("BNG-214", f"{name}: pick must name an input, or list inputs for nested objects", line, 'pick = "slug" or pick = ["section", "article"]')
             return None
         source = FileSource(entry["file"], tuple(pick) if pick else None)
+    elif sources[0] == "load":
+        lname = entry["load"]
+        if not isinstance(lname, str) or not _LOADER_NAME.match(lname):
+            report.error("BNG-250", f"{name}: load must name a loader, such as \"runs\" or \"chat.messages\"", line, "lower_snake_case words joined by dots; the app registers it with @loaders.get(...)")
+            return None
+        args = entry.get("args", [])
+        if isinstance(args, str):
+            args = [args]
+        if not isinstance(args, list) or not all(isinstance(a, str) for a in args) or len(set(args)) != len(args):
+            report.error("BNG-251", f"{name}: args must list inputs of this file, each once", line, 'args = ["thread"] or args = ["project", "page_no"]')
+            return None
+        source = LoaderSource(lname, tuple(args))
     else:
         if entry["input"] is not True:
             report.error("BNG-210", f"{name}: input must be true", line, "write input = true, or remove it")
@@ -287,6 +301,8 @@ def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: R
         source = InputSource(has_default="default" in entry, default=entry.get("default"))
     if "pick" in entry and sources[0] != "file":
         report.error("BNG-215", f"{name}: pick only goes with file = ...", line, "pick chooses one entry from a JSON object file")
+    if "args" in entry and sources[0] != "load":
+        report.error("BNG-253", f"{name}: args only goes with load = ...", line, "args passes inputs to a Python loader")
     if "default" in entry and sources[0] != "input":
         report.error("BNG-211", f"{name}: default only goes with input = true", line, "use value = ... for a fixed value")
     state = entry.get("state", False)

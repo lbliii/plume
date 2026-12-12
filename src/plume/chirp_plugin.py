@@ -139,14 +139,19 @@ class PlumeRoutes:
     stays on screen. Otherwise the client is sent to the URL with a full load.
     """
 
-    def __init__(self, directory: str | Path) -> None:
+    def __init__(self, directory: str | Path, *, loaders: Any = None, services: Any = None) -> None:
         from plume.routes import RouteTree
 
-        self.tree = RouteTree.load(directory)
+        self.tree = RouteTree.load(directory, loaders=loaders, services=services)
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
+        import logging
+
+        from plume.loaders import PlumeLoaderError
         from plume.routes import SLOT_PREFIX, RouteNotFound
+
+        log = logging.getLogger("plume.loaders")
 
         base = prefix.rstrip("/")
         tree = self.tree
@@ -161,11 +166,16 @@ class PlumeRoutes:
                     current = request.headers.get("hx-current-url")
                     previous = urlsplit(current).path[len(base):] if current else None
                     if tree.shared_depth(path, depth, previous):
-                        return Response(tree.render(path, from_slot=depth))
+                        part = Response(await tree.arender(path, from_slot=depth, request=request))
+                        return part.with_header("Cache-Control", "no-store") if tree.dynamic(path) else part
                     return Response("").with_header("HX-Redirect", request.path)
-                return Response(tree.render(path))
+                body = await tree.arender(path, request=request)
+                return Response(body).with_header("Cache-Control", "no-store") if tree.dynamic(path) else Response(body)
             except RouteNotFound:
                 return Response("<h1>Not found</h1>", status=404)
+            except PlumeLoaderError as e:
+                log.exception("plume loader failed for %s", path)
+                return Response(f"<h1>Something went wrong</h1><!-- {e.loader} -->", status=500)
 
         for route in tree.routes:
             app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name="plume.route" + route.pattern.replace("/", ".").replace("{", "").replace("}", ""))(handler)
@@ -185,7 +195,7 @@ class PlumeRoutes:
             )
 
 
-def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any:
+def route_app(directory: str | Path, *, prefix: str = "/", loaders: Any = None, services: Any = None, **config: Any) -> Any:
     """One Chirp app serving one route tree, the same for the web and the desktop host.
 
     Turns on what partial swaps need: managed htmx and view transitions (same-document
@@ -195,6 +205,7 @@ def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any
 
         app = route_app("examples/routes/store")
         app.run()                                   # web
+        route_app("myapp", loaders=loaders, services=db)  # pages with load = ... entries
         chirp_desktop.serve_window(app, ...)        # desktop host, unchanged
     """
     from chirp import App, AppConfig
@@ -202,5 +213,5 @@ def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any
     settings: dict[str, Any] = {"htmx": True, "view_transitions": "full"}
     settings.update(config)
     app = App(config=AppConfig(**settings))
-    app.mount(prefix, PlumeRoutes(directory))
+    app.mount(prefix, PlumeRoutes(directory, loaders=loaders, services=services))
     return app
