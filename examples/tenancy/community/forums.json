@@ -1,0 +1,38 @@
+[
+  {
+    "id": "lampwork",
+    "name": "Lampwork Circle",
+    "tagline": "Torches, rods and annealing.",
+    "accent": "#ff9a3c",
+    "visibility": "public",
+    "members": 412,
+    "unread": 3
+  },
+  {
+    "id": "synths",
+    "name": "Patch Bay",
+    "tagline": "Hardware, patches and repair.",
+    "accent": "#2f8cff",
+    "visibility": "public",
+    "members": 980,
+    "unread": 7
+  },
+  {
+    "id": "darkroom",
+    "name": "Darkroom Club",
+    "tagline": "Chemistry, paper and enlargers.",
+    "accent": "#e2557b",
+    "visibility": "members",
+    "members": 133,
+    "unread": 0
+  },
+  {
+    "id": "staff",
+    "name": "Staff Room",
+    "tagline": "Moderators only.",
+    "accent": "#1fb58f",
+    "visibility": "private",
+    "members": 6,
+    "unread": 12
+  }
+]

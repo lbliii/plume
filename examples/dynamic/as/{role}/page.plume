@@ -1,0 +1,41 @@
+@plume 1
+title = "Thread · Vantage"
+
+@data
+[types.Role]
+id = "str"
+signed_in = "bool"
+can_post = "bool"
+can_moderate = "bool"
+name = "str?"
+initials = "str?"
+
+[types.Post]
+id = "str"
+who = "str"
+text = "str"
+reported = "bool"
+
+[types.Thread]
+title = "str"
+posts = "list[Post]"
+
+[role]
+type = "str"
+input = true
+
+[me]
+type = "Role"
+file = "roles.json"
+pick = "role"
+
+[thread]
+type = "Thread"
+file = "thread.json"
+
+@layout
+<section class="stack"><h1>{{ thread.title }}</h1>
+{% for p in (thread.posts if me.signed_in else thread.posts[:1]) %}{% if not p.reported or me.can_moderate %}<article class="glass card" style="{{ 'outline:2px solid #e2557b' if p.reported else '' }}"><div class="row between"><strong>{{ p.who }}</strong>{% if me.can_moderate %}<span class="row"><button class="ico" type="button" aria-label="Hide post" title="Hide post">⊘</button><button class="ico" type="button" aria-label="Ban author" title="Ban author">⛔</button></span>{% end %}</div><p>{{ p.text }}</p></article>{% end %}{% end %}
+{% if not me.signed_in %}<div class="glass opal card"><p class="muted">{{ thread.posts | length - 1 }} more replies for members.</p></div>{% end %}
+{% if me.can_post %}<form class="glass card stack" method="post" action="/as/{{ me.id }}/reply"><textarea class="field" name="body" rows="3" placeholder="Reply"></textarea><div class="row" style="justify-content:flex-end"><button class="ico" type="submit" aria-label="Reply" title="Reply">➤</button></div></form>{% end %}</section>
+<span hidden data-role="{{ role }}"></span>

@@ -1,0 +1,40 @@
+@plume 1
+title = "Forum · Facet"
+
+@data
+[types.Ref]
+id = "str"
+name = "str"
+
+[types.Tenant]
+id = "str"
+name = "str"
+tagline = "str"
+accent = "str"
+visibility = "str"
+members = "int"
+unread = "int"
+others = "list[Ref]"
+cats = "list[Ref]"
+
+[forum]
+type = "str"
+input = true
+
+[tenant]
+type = "Tenant"
+file = "forums.json"
+pick = "forum"
+
+@layout
+<div data-tenant="{{ tenant.id }}" style="--accent:{{ tenant.accent }};display:grid;grid-template-columns:240px 1fr;gap:20px;align-items:start">
+  <aside class="glass opal card stack side" style="position:sticky;top:24px">
+    <div class="row between"><h2 data-tenant-name>{{ tenant.name }}</h2><span x-data="{unread: {{ tenant.unread }} }" class="row"><span class="pill" data-unread x-text="unread">{{ tenant.unread }}</span><button class="ico" type="button" aria-label="Mark all read" title="Mark all read" @click="unread=0">✓</button></span></div>
+    <p class="small muted">{{ tenant.tagline }}</p>
+    {% block nav %}<nav>{% for c in tenant.cats %}<a href="/f/{{ tenant.id }}/c/{{ c.id }}" class="{{ 'on' if ('/c/' ~ c.id) in page.path else '' }}">{{ c.name }}</a>{% end %}</nav>{% end %}
+    <div class="hr"></div><p class="small muted">Sister forums</p>
+    {% for o in tenant.others %}<a href="/f/{{ o.id }}" data-sister>{{ o.name }}</a>{% end %}
+  </aside>
+  <div>{% block content %}{% end %}</div>
+</div>
+<span hidden data-forum="{{ forum }}"></span>

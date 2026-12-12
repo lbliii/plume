@@ -1,0 +1,26 @@
+{
+  "guest": {
+    "id": "guest",
+    "signed_in": false,
+    "can_post": false,
+    "can_moderate": false,
+    "name": null,
+    "initials": null
+  },
+  "member": {
+    "id": "member",
+    "signed_in": true,
+    "can_post": true,
+    "can_moderate": false,
+    "name": "Pearl Wave",
+    "initials": "PW"
+  },
+  "admin": {
+    "id": "admin",
+    "signed_in": true,
+    "can_post": true,
+    "can_moderate": true,
+    "name": "Glass House",
+    "initials": "GH"
+  }
+}

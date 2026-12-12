@@ -1,0 +1,21 @@
+@plume 1
+title = "Queue · Vantage"
+
+@data
+[types.Report]
+post = "str"
+who = "str"
+reason = "str"
+
+[role]
+type = "str"
+input = true
+
+[reports]
+type = "list[Report]"
+file = "reports.json"
+pick = "role"
+
+@layout
+<section class="glass card"><h1>Reports</h1>{% for r in reports %}<div class="row between hr" style="padding:10px 0"><span><strong>{{ r.who }}</strong> · {{ r.reason }}</span><button class="ico" type="button" aria-label="Resolve" title="Resolve">✓</button></div>{% end %}</section>
+<span hidden data-role="{{ role }}"></span>

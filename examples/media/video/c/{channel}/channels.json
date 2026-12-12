@@ -1,0 +1,162 @@
+{
+  "kilnlab": {
+    "id": "kilnlab",
+    "videos": [
+      {
+        "id": "v01",
+        "channel": "kilnlab",
+        "title": "Pulling a glass marble in one take",
+        "views": "12K views",
+        "age": 1,
+        "length": "4:00",
+        "a": "#ff9a3c",
+        "desc": "A short film about pulling a glass marble in one take."
+      },
+      {
+        "id": "v06",
+        "channel": "kilnlab",
+        "title": "Expired film test",
+        "views": "97K views",
+        "age": 6,
+        "length": "9:05",
+        "a": "#ff9a3c",
+        "desc": "A short film about expired film test."
+      },
+      {
+        "id": "v11",
+        "channel": "kilnlab",
+        "title": "Opal macro study",
+        "views": "182K views",
+        "age": 11,
+        "length": "14:10",
+        "a": "#ff9a3c",
+        "desc": "A short film about opal macro study."
+      }
+    ],
+    "name": "Kiln Lab",
+    "hue": "#ff9a3c",
+    "subs": "212K"
+  },
+  "patchnotes": {
+    "id": "patchnotes",
+    "videos": [
+      {
+        "id": "v02",
+        "channel": "patchnotes",
+        "title": "Why borosilicate cracks",
+        "views": "29K views",
+        "age": 2,
+        "length": "5:13",
+        "a": "#2f8cff",
+        "desc": "A short film about why borosilicate cracks."
+      },
+      {
+        "id": "v07",
+        "channel": "patchnotes",
+        "title": "Twelve hours of tide pools",
+        "views": "114K views",
+        "age": 7,
+        "length": "10:18",
+        "a": "#2f8cff",
+        "desc": "A short film about twelve hours of tide pools."
+      },
+      {
+        "id": "v12",
+        "channel": "patchnotes",
+        "title": "Annealing schedules explained",
+        "views": "199K views",
+        "age": 12,
+        "length": "15:23",
+        "a": "#2f8cff",
+        "desc": "A short film about annealing schedules explained."
+      }
+    ],
+    "name": "Patch Notes",
+    "hue": "#2f8cff",
+    "subs": "88K"
+  },
+  "grainhouse": {
+    "id": "grainhouse",
+    "videos": [
+      {
+        "id": "v03",
+        "channel": "grainhouse",
+        "title": "Aurora pad from scratch",
+        "views": "46K views",
+        "age": 3,
+        "length": "6:26",
+        "a": "#e2557b",
+        "desc": "A short film about aurora pad from scratch."
+      },
+      {
+        "id": "v08",
+        "channel": "grainhouse",
+        "title": "Storm surge timelapse",
+        "views": "131K views",
+        "age": 8,
+        "length": "11:31",
+        "a": "#e2557b",
+        "desc": "A short film about storm surge timelapse."
+      }
+    ],
+    "name": "Grain House",
+    "hue": "#e2557b",
+    "subs": "1.2M"
+  },
+  "tidecam": {
+    "id": "tidecam",
+    "videos": [
+      {
+        "id": "v04",
+        "channel": "tidecam",
+        "title": "Fixing a dead poly voice",
+        "views": "63K views",
+        "age": 4,
+        "length": "7:39",
+        "a": "#1fb58f",
+        "desc": "A short film about fixing a dead poly voice."
+      },
+      {
+        "id": "v09",
+        "channel": "tidecam",
+        "title": "City lights after midnight",
+        "views": "148K views",
+        "age": 9,
+        "length": "12:44",
+        "a": "#1fb58f",
+        "desc": "A short film about city lights after midnight."
+      }
+    ],
+    "name": "Tide Cam",
+    "hue": "#1fb58f",
+    "subs": "45K"
+  },
+  "nightshift": {
+    "id": "nightshift",
+    "videos": [
+      {
+        "id": "v05",
+        "channel": "nightshift",
+        "title": "Developing Portra at home",
+        "views": "80K views",
+        "age": 5,
+        "length": "8:52",
+        "a": "#7a6cff",
+        "desc": "A short film about developing portra at home."
+      },
+      {
+        "id": "v10",
+        "channel": "nightshift",
+        "title": "Moths at a porch lamp",
+        "views": "165K views",
+        "age": 10,
+        "length": "13:57",
+        "a": "#7a6cff",
+        "desc": "A short film about moths at a porch lamp."
+      }
+    ],
+    "name": "Night Shift",
+    "hue": "#7a6cff",
+    "subs": "530K"
+  }
+}

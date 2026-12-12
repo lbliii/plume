@@ -1,0 +1,6 @@
+@plume 1
+title = "Pick a view · Vantage"
+
+@layout
+<section class="stack"><div class="glass opal sheen tilt card" style="padding:32px"><h1>The same forum, three ways</h1><p class="muted">Plume has no sign-in, so the role is part of the address. Anyone can type any of these.</p></div>
+<div class="grid" style="grid-template-columns:repeat(3,1fr)"><a class="glass card" href="/as/guest"><h2>Guest</h2></a><a class="glass card" href="/as/member"><h2>Member</h2></a><a class="glass card" href="/as/admin"><h2>Admin</h2></a></div></section>

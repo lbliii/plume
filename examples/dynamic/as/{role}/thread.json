@@ -1,0 +1,23 @@
+{
+  "title": "Show your bench",
+  "posts": [
+    {
+      "id": "p1",
+      "who": "mothlamp",
+      "text": "Here is mine, cleaned for once.",
+      "reported": false
+    },
+    {
+      "id": "p2",
+      "who": "softfocus",
+      "text": "Buy my course, link in bio.",
+      "reported": true
+    },
+    {
+      "id": "p3",
+      "who": "irisstatic",
+      "text": "Love the shelf of rods.",
+      "reported": false
+    }
+  ]
+}
