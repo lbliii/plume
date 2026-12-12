@@ -1,0 +1,371 @@
+"""Turn .bangle text into a BangleDocument.
+
+Parsing checks shape only: sections, TOML syntax, known keys, type syntax.
+Meaning (do the types exist, does the layout read declared names) is checked
+in bangle.validate.
+"""
+
+import re
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from bangle.diagnostics import Report, did_you_mean
+from bangle.model import (
+    BangleDocument,
+    DataDecl,
+    FileSource,
+    Interaction,
+    InputSource,
+    Layout,
+    LiteralSource,
+    PageMeta,
+    PostEffect,
+    RecordType,
+    SetEffect,
+    ToggleEffect,
+    ValueSource,
+)
+from bangle.types import TypeSyntaxError, parse_type
+
+SECTION_ORDER = ("bangle", "data", "layout", "interactions")
+RESERVED_SECTIONS = ("style", "head")
+# CSS at-rules that may start a line inside @layout (<style> blocks) without being a section.
+CSS_AT_RULES = frozenset(
+    "media supports keyframes font-face import layer container property page charset namespace scope starting-style".split()
+)
+_HEADER = re.compile(r"^@([A-Za-z][A-Za-z0-9_-]*)(?:[ \t]+(\S.*?))?[ \t]*$")
+_TOML_LINE = re.compile(r"\(at line (\d+)")
+
+META_KEYS = ("title", "lang", "description", "route")
+DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc")
+INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "state", "to")
+
+
+@dataclass(slots=True)
+class _Raw:
+    name: str
+    arg: str | None
+    header_line: int
+    lines: list[str] = field(default_factory=list)
+
+    @property
+    def first_line(self) -> int:
+        return self.header_line + 1
+
+    @property
+    def body(self) -> str:
+        return "\n".join(self.lines)
+
+
+def parse(text: str, report: Report, path: Path | None = None) -> BangleDocument | None:
+    """Parse text. Problems go into report; returns None if the file cannot be built."""
+    start_errors = len(report.errors)
+    text = text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    sections = _split(text, report)
+    by_name = _check_sections(sections, report)
+    if len(report.errors) > start_errors and "bangle" not in by_name:
+        return None
+
+    version = 1
+    meta: PageMeta | None = None
+    types: tuple[RecordType, ...] = ()
+    data: tuple[DataDecl, ...] = ()
+    interactions: tuple[Interaction, ...] = ()
+    layout: Layout | None = None
+
+    if (head := by_name.get("bangle")) is not None:
+        if head.arg != "1":
+            report.error(
+                "BNG-107",
+                f"unsupported Bangle version {head.arg!r}",
+                head.header_line,
+                "the first line must be exactly: @bangle 1",
+            )
+        meta = _parse_meta(head, report)
+    if (raw := by_name.get("data")) is not None:
+        types, data = _parse_data(raw, report)
+    if (raw := by_name.get("layout")) is not None:
+        layout = _parse_layout(raw)
+    if (raw := by_name.get("interactions")) is not None:
+        interactions = _parse_interactions(raw, report)
+
+    if len(report.errors) > start_errors or meta is None or layout is None:
+        return None
+    return BangleDocument(version, meta, types, data, layout, interactions, path)
+
+
+# --- sections -----------------------------------------------------------
+
+
+def _split(text: str, report: Report) -> list[_Raw]:
+    sections: list[_Raw] = []
+    cur: _Raw | None = None
+    stray_reported = False
+    known = ", ".join(f"@{n}" for n in SECTION_ORDER)
+    for lineno, line in enumerate(text.split("\n"), 1):
+        m = _HEADER.match(line)
+        if m:
+            name = m.group(1)
+            if name in SECTION_ORDER:
+                cur = _Raw(name, m.group(2), lineno)
+                sections.append(cur)
+                continue
+            if cur is not None and cur.name == "layout" and name in CSS_AT_RULES:
+                cur.lines.append(line)
+                continue
+            if name in RESERVED_SECTIONS:
+                report.error("BNG-103", f"@{name} is reserved for a later Bangle version", lineno, "remove it for now; milestone one has no @" + name)
+            else:
+                hint = did_you_mean(name, SECTION_ORDER) or f"sections are {known}"
+                if cur is not None and cur.name == "layout":
+                    hint += "; if this line is literal text in the layout, indent it"
+                report.error("BNG-102", f"unknown section @{name}", lineno, hint)
+            continue
+        if cur is None:
+            if line.strip() and not stray_reported:
+                report.error("BNG-101", "text before the first section", lineno, "a Bangle file starts with the line: @bangle 1")
+                stray_reported = True
+            continue
+        cur.lines.append(line)
+    return sections
+
+
+def _check_sections(sections: list[_Raw], report: Report) -> dict[str, _Raw]:
+    by_name: dict[str, _Raw] = {}
+    for s in sections:
+        if s.name in by_name:
+            report.error("BNG-104", f"@{s.name} appears twice", s.header_line, f"first one is on line {by_name[s.name].header_line}")
+        else:
+            by_name[s.name] = s
+    if sections and sections[0].name != "bangle":
+        report.error("BNG-105", "the file must start with @bangle 1", sections[0].header_line, "put '@bangle 1' and the page title first")
+    if not sections:
+        report.error("BNG-105", "empty file", 1, "a Bangle file needs @bangle 1 and @layout")
+    positions = [SECTION_ORDER.index(s.name) for s in sections]
+    if positions != sorted(positions):
+        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @bangle, @data, @layout, @interactions")
+    if "layout" not in by_name:
+        report.error("BNG-106", "missing @layout", None, "add an @layout section with the page's Kida markup")
+    elif not "".join(by_name["layout"].lines).strip():
+        report.error("BNG-106", "@layout is empty", by_name["layout"].header_line)
+    return by_name
+
+
+def _toml(raw: _Raw, report: Report) -> dict[str, object] | None:
+    try:
+        return tomllib.loads(raw.body)
+    except tomllib.TOMLDecodeError as e:
+        m = _TOML_LINE.search(str(e))
+        line = raw.first_line + int(m.group(1)) - 1 if m else raw.header_line
+        report.error("BNG-110", f"@{raw.name}: {e}", line, f"the @{raw.name} section is TOML; check quotes, brackets and commas")
+        return None
+
+
+def _find_line(raw: _Raw, pattern: str) -> int | None:
+    rx = re.compile(pattern)
+    for i, line in enumerate(raw.lines):
+        if rx.match(line):
+            return raw.first_line + i
+    return None
+
+
+def _unknown_keys(table: dict[str, object], allowed: tuple[str, ...], what: str, line: int | None, report: Report, code: str) -> None:
+    for key in table:
+        if key not in allowed:
+            hint = did_you_mean(key, allowed) or "allowed keys: " + ", ".join(allowed)
+            report.error(code, f"unknown key {key!r} in {what}", line, hint)
+
+
+# --- @bangle ------------------------------------------------------------
+
+
+def _parse_meta(raw: _Raw, report: Report) -> PageMeta | None:
+    table = _toml(raw, report)
+    if table is None:
+        return None
+    _unknown_keys(table, META_KEYS, "@bangle", raw.header_line, report, "BNG-111")
+    title = table.get("title")
+    if not isinstance(title, str) or not title.strip():
+        report.error("BNG-112", "@bangle needs a non-empty title", raw.header_line, 'add: title = "My page"')
+        return None
+    strs: dict[str, str | None] = {}
+    for key in ("lang", "description", "route"):
+        v = table.get(key)
+        if v is not None and not isinstance(v, str):
+            report.error("BNG-113", f"{key} must be a string", raw.header_line)
+            v = None
+        strs[key] = v
+    route = strs["route"]
+    if route is not None and not route.startswith("/"):
+        report.error("BNG-114", "route must start with /", raw.header_line, f'use route = "/{route}"')
+    return PageMeta(title=title, lang=strs["lang"] or "en", description=strs["description"], route=route)
+
+
+# --- @data --------------------------------------------------------------
+
+
+def _parse_data(raw: _Raw, report: Report) -> tuple[tuple[RecordType, ...], tuple[DataDecl, ...]]:
+    table = _toml(raw, report)
+    if table is None:
+        return (), ()
+    records: list[RecordType] = []
+    decls: list[DataDecl] = []
+    for key, entry in table.items():
+        if key == "types":
+            if not isinstance(entry, dict):
+                report.error("BNG-201", "types must be a table of records", _find_line(raw, r"^\s*types\b"), "write [types.Task] then one field per line")
+                continue
+            for rname, fields in entry.items():
+                line = _find_line(raw, rf"^\s*\[\s*types\s*\.\s*{re.escape(rname)}\s*\]")
+                records.append(_parse_record(rname, fields, line, report))
+            continue
+        line = _find_line(raw, rf"^\s*\[\s*{re.escape(key)}\s*\]")
+        if not isinstance(entry, dict):
+            report.error("BNG-202", f"{key!r} must be a table", _find_line(raw, rf"^\s*{re.escape(key)}\s*="), f'write [{key}] and then type = "..." and a value, file or input')
+            continue
+        decl = _parse_decl(key, entry, line, report)
+        if decl is not None:
+            decls.append(decl)
+    return tuple(records), tuple(decls)
+
+
+def _parse_record(name: str, fields: object, line: int | None, report: Report) -> RecordType:
+    out: list[tuple[str, object]] = []
+    if not isinstance(fields, dict):
+        report.error("BNG-203", f"record {name} must be a table of field = \"type\" lines", line)
+        return RecordType(name, (), line)
+    for fname, ftext in fields.items():
+        if not isinstance(ftext, str):
+            report.error("BNG-204", f"field {name}.{fname} must be a type written as a string", line, f'write {fname} = "str"')
+            continue
+        try:
+            out.append((fname, parse_type(ftext)))
+        except TypeSyntaxError as e:
+            report.error("BNG-205", f"{name}.{fname}: {e}", line)
+    return RecordType(name, tuple(out), line)  # type: ignore[arg-type]
+
+
+def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: Report) -> DataDecl | None:
+    _unknown_keys(entry, DATA_KEYS, f"data entry {name!r}", line, report, "BNG-206")
+    ttext = entry.get("type")
+    if not isinstance(ttext, str):
+        report.error("BNG-207", f"data entry {name!r} needs type = \"...\"", line, 'for example: type = "list[Task]"')
+        return None
+    try:
+        t = parse_type(ttext)
+    except TypeSyntaxError as e:
+        report.error("BNG-205", f"{name}: {e}", line)
+        return None
+    sources = [k for k in ("value", "file", "input") if k in entry]
+    if len(sources) != 1:
+        report.error(
+            "BNG-208",
+            f"data entry {name!r} needs exactly one of value, file or input" + (f" (found {', '.join(sources)})" if sources else ""),
+            line,
+            'value = ... writes it here; file = "x.json" loads it; input = true lets the host supply it',
+        )
+        return None
+    source: ValueSource
+    if sources[0] == "value":
+        source = LiteralSource(entry["value"])
+    elif sources[0] == "file":
+        if not isinstance(entry["file"], str):
+            report.error("BNG-209", f"{name}: file must be a string path", line)
+            return None
+        source = FileSource(entry["file"])
+    else:
+        if entry["input"] is not True:
+            report.error("BNG-210", f"{name}: input must be true", line, "write input = true, or remove it")
+            return None
+        source = InputSource(has_default="default" in entry, default=entry.get("default"))
+    if "default" in entry and sources[0] != "input":
+        report.error("BNG-211", f"{name}: default only goes with input = true", line, "use value = ... for a fixed value")
+    state = entry.get("state", False)
+    if not isinstance(state, bool):
+        report.error("BNG-212", f"{name}: state must be true or false", line)
+        state = False
+    doc = entry.get("doc")
+    if doc is not None and not isinstance(doc, str):
+        report.error("BNG-213", f"{name}: doc must be a string", line)
+        doc = None
+    return DataDecl(name, t, source, state, doc, line)
+
+
+# --- @layout ------------------------------------------------------------
+
+
+def _parse_layout(raw: _Raw) -> Layout:
+    lines = list(raw.lines)
+    first = raw.first_line
+    while lines and not lines[0].strip():
+        lines.pop(0)
+        first += 1
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return Layout("\n".join(lines) + "\n", first)
+
+
+# --- @interactions ------------------------------------------------------
+
+
+def _parse_interactions(raw: _Raw, report: Report) -> tuple[Interaction, ...]:
+    table = _toml(raw, report)
+    if table is None:
+        return ()
+    out: list[Interaction] = []
+    for name, entry in table.items():
+        line = _find_line(raw, rf"^\s*\[\s*{re.escape(name)}\s*\]")
+        if not isinstance(entry, dict):
+            report.error("BNG-401", f"interaction {name!r} must be a table", line, f"write [{name}] and then on, element and do")
+            continue
+        _unknown_keys(entry, INTERACTION_KEYS, f"interaction {name!r}", line, report, "BNG-402")
+        missing = [k for k in ("on", "element", "do") if not isinstance(entry.get(k), str)]
+        if missing:
+            report.error("BNG-403", f"interaction {name!r} is missing {', '.join(missing)}", line, 'for example: on = "submit", element = "signup-form", do = "post"')
+            continue
+        effect = _parse_effect(name, entry, line, report)
+        if effect is not None:
+            out.append(Interaction(name, entry["on"], entry["element"], effect, line))  # type: ignore[arg-type]
+    return tuple(out)
+
+
+def _parse_effect(name: str, entry: dict[str, object], line: int | None, report: Report):
+    do = entry["do"]
+    spec = {
+        "post": (("path", "replace"), ("swap",)),
+        "set": (("state", "to"), ()),
+        "toggle": (("state",), ()),
+    }
+    if do not in spec:
+        report.error("BNG-404", f"interaction {name!r}: unknown action {do!r}", line, did_you_mean(str(do), tuple(spec)) or "actions are post, set, toggle")
+        return None
+    required, optional = spec[do]  # type: ignore[index]
+    ok = True
+    for key in required:
+        if key not in entry:
+            report.error("BNG-405", f"interaction {name!r}: do = {do!r} needs {key}", line)
+            ok = False
+    allowed = {"on", "element", "do", *required, *optional}
+    for key in entry:
+        if key not in allowed and key in INTERACTION_KEYS:
+            report.error("BNG-406", f"interaction {name!r}: {key} does not go with do = {do!r}", line)
+            ok = False
+    if not ok:
+        return None
+    if do == "post":
+        for key in ("path", "replace"):
+            if not isinstance(entry[key], str):
+                report.error("BNG-407", f"interaction {name!r}: {key} must be a string", line)
+                return None
+        swap = entry.get("swap")
+        if swap is not None and not isinstance(swap, str):
+            report.error("BNG-407", f"interaction {name!r}: swap must be a string", line)
+            return None
+        return PostEffect(entry["path"], entry["replace"], swap)  # type: ignore[arg-type]
+    if not isinstance(entry["state"], str):
+        report.error("BNG-407", f"interaction {name!r}: state must be a string", line)
+        return None
+    if do == "set":
+        return SetEffect(entry["state"], entry["to"])
+    return ToggleEffect(entry["state"])

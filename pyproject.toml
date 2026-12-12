@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bangle"
+version = "0.0.1"
+description = "Single-file pages: data, layout and interactions in one .bangle file, rendered by Kida"
+readme = "README.md"
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = ["kida-templates>=0.14.0,<0.15"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+bangle = "bangle.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bangle = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

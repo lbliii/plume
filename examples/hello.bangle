@@ -1,0 +1,32 @@
+@bangle 1
+title = "Studio notes"
+description = "A static page: no data and no interactions."
+route = "/"
+
+@layout
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+@media (prefers-color-scheme: dark) {
+  body { background: #111; color: #eee; }
+}
+</style>
+
+{% def note(heading: str) %}
+<section>
+  <h2>{{ heading }}</h2>
+  {% slot %}
+</section>
+{% end %}
+
+<main>
+<h1>{{ page.title }}</h1>
+<p>Everything on this page lives in one file.</p>
+
+{% call note("Why one file?") %}
+  <p>An agent can write the whole page in one go, and a person can read it top to bottom.</p>
+{% end %}
+
+{% call note("What is missing?") %}
+  <p>Nothing. There is no data and nothing to click, so this page needs only @bangle and @layout.</p>
+{% end %}
+</main>

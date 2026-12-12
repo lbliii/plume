@@ -1,0 +1,37 @@
+@bangle 1
+title = "Tasks"
+description = "A data-driven list: records, a JSON file and a named block."
+route = "/tasks"
+
+@data
+[types.Task]
+title = "str"
+done = "bool"
+due = "str?"
+
+[heading]
+type = "str"
+value = "Today"
+
+[tasks]
+type = "list[Task]"
+file = "tasks.json"
+doc = "The to-do list. Read from tasks.json next to this file."
+
+@layout
+{% def row(task: Task) %}
+<li class="{{ 'done' if task.done else 'open' }}">
+  {{ task.title }}{% if task.due %} <small>due {{ task.due }}</small>{% end %}
+</li>
+{% end %}
+
+<main>
+<h1>{{ heading }}</h1>
+<p>{{ tasks | map(attribute="done") | select("false") | list | length }} open of {{ tasks | length }}</p>
+
+{% block task_list %}
+<ul id="tasks">
+  {% for t in tasks %}{{ row(t) }}{% else %}<li>Nothing to do.</li>{% end %}
+</ul>
+{% end %}
+</main>

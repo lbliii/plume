@@ -1,0 +1,298 @@
+# Bangle format, version 1 (milestone one)
+
+Status: draft for Lawrence's review. Written against kida-templates 0.14.0 and
+bengal-chirp 0.13.0. Everything here is implemented by the reader in this folder
+and checked by its tests.
+
+## 1. What Bangle is
+
+A Bangle page is one file, ending in `.bangle`, that holds three things:
+
+* the data the page shows,
+* the layout (ordinary Kida markup),
+* the interactions (what happens when someone clicks or submits).
+
+The point is that an AI can write that one file and get a working page, and
+that a checker can tell it exactly what is wrong in the same file.
+
+The plan has three milestones. This spec fully defines the first and only leaves
+hooks for the other two.
+
+| Milestone | What a Bangle file becomes | Status here |
+|---|---|---|
+| 1 | A server-rendered page. Kida renders the layout, Chirp serves it. Interactions are checked but do not change the output. | Specified and implemented |
+| 2 | Interactions compile to htmx and Alpine attributes. | Hooks only (section 7) |
+| 3 | Kida compiles the whole file to one self-contained page with no runtime. | Hooks only (section 12) |
+
+### What milestone one decides
+
+1. **One file, four sections, fixed order:** `@bangle`, `@data`, `@layout`, `@interactions`.
+2. **The layout is plain Kida.** Bangle adds no template syntax. It only adds limits, so a page stays in one file and an AI cannot reach for files that do not exist.
+3. **Data and interactions are TOML.** Parsing is free, errors point at a line, and every model knows TOML.
+4. **Types are small and checked.** `str int float bool any`, `list[T]`, `dict[str, T]`, `T?`, and named records.
+5. **Everything the layout reads must be declared.** An undeclared name or a misspelled record field is an error with a line number and a "did you mean".
+6. **Interactions are declared next to the layout, not inside it.** Milestone one validates them. It does not run them.
+7. **A form must work with no JavaScript.** Interactions only upgrade it.
+8. **A Bangle route is an ordinary Chirp route.** It returns Chirp's normal `Template` or `Page`. No new return type is needed (section 10).
+9. **Bangle's checks run inside `chirp check` through Chirp's existing check hook.**
+
+## 2. File structure
+
+A file is a list of sections. A section starts with a line that begins, in the
+first column, with `@` and a name. The sections must appear in this order and
+each at most once:
+
+```
+@bangle 1        required, first line, the number is the format version
+@data            optional
+@layout          required
+@interactions    optional
+```
+
+Rules:
+
+* Nothing but blank lines may come before `@bangle 1`.
+* The file is UTF-8. Windows line endings and a leading byte-order mark are accepted.
+* An unknown `@name` is an error and suggests the closest known name.
+* `@style` and `@head` are reserved for later and are errors now.
+* Inside `@layout`, a line that starts with a CSS at-rule (`@media`, `@supports`, `@keyframes`, `@font-face`, `@import`, `@layer`, `@container`, `@property`, `@page`, `@charset`, `@namespace`, `@scope`, `@starting-style`) is layout text, not a section. Any other `@word` at the start of a layout line is an error, so a typo such as `@interaction` is never silently swallowed. Indent the line if you really mean it as text.
+
+## 3. The @bangle header
+
+TOML after `@bangle 1`:
+
+| Key | Required | Meaning |
+|---|---|---|
+| `title` | yes | Page title. Available in the layout as `page.title`. |
+| `lang` | no | Default `en`. `page.lang`. |
+| `description` | no | `page.description`. |
+| `route` | no | A path starting with `/`. A hint to hosts: the Chirp plugin serves the page there. |
+
+Unknown keys are errors.
+
+## 4. The @data block
+
+TOML. It declares the type and the source of every name the layout can read.
+
+```
+@data
+[types.Task]          # a record: fixed named fields
+title = "str"
+done  = "bool"
+due   = "str?"        # ? means the field may be null or absent
+
+[heading]             # one table per data name
+type  = "str"
+value = "Today"
+
+[tasks]
+type = "list[Task]"
+file = "tasks.json"
+```
+
+### Types
+
+| Type | Meaning |
+|---|---|
+| `str`, `int`, `float`, `bool` | Scalars. A bool is never accepted as an int. An int is accepted as a float. |
+| `any` | Anything JSON-like. Checked for nothing. Use sparingly. |
+| `list[T]` | A list of T. |
+| `dict[str, T]` | An object with string keys. |
+| `Name` | A record declared under `[types.Name]`. Names start with a capital letter. |
+| `T?` | T or null. For a record field it may also be absent. |
+
+Records are strict: a value with a missing required field or an extra field is
+an error. When the layout runs, every optional record field is present (null if
+absent), because Chirp's Kida environment raises on a missing key.
+
+### Where a value comes from
+
+Each entry has exactly one source:
+
+| Key | Meaning |
+|---|---|
+| `value = ...` | Written in the file, as a TOML value. |
+| `file = "x.json"` | Read from a JSON file in the page's folder. Read at every render, so edits show up. Must be a relative `.json` path with no `..`. |
+| `input = true` | The host supplies it when it renders. An optional `default` is used when it does not. A required input (no default, type not ending in `?`) must be passed. |
+
+Other keys: `state = true` marks page state (section 7); `doc = "..."` is a note for people and agents.
+
+Data names are lower_snake_case. `page`, `types`, `loop`, `caller`, `self`, `true`, `false`, `none` and every Kida global (such as `range`) are reserved.
+
+Milestone one has no database or API sources. See open decision 5.
+
+## 5. The @layout block
+
+Everything after `@layout` up to the next section is Kida source, unchanged.
+Kida's own rules apply: `{% end %}` closes any block, `{% def %}` with typed
+parameters and `{% slot %}` make components, `{% block name %}` marks a named region.
+
+Bangle adds these rules:
+
+1. **Self-contained.** `{% extends %}`, `{% include %}`, `{% import %}`, `{% from ... import %}`, `{% embed %}` are errors. Reuse inside the file with `{% def %}`. (How hosted pages share a component catalog is open decision 4.)
+2. **Sandboxed compile.** The reader uses Kida's sandboxed environment, with autoescaping on and call validation on. Data is escaped by default.
+3. **Declared names only.** Every top-level name the layout reads must be one of: a data entry, `page`, a name the layout defines itself (`def`, `let`, `set`, `export`, `capture`, block names), a loop variable, or a Kida global. Anything else is an error. Dotted reads on declared data are checked against record fields (`user.nmae` fails), through optional records too.
+4. **Block names** are lower_snake_case and unique. Blocks are how a page is split into fragments, and they are the targets interactions swap.
+5. **Unused data** is a warning.
+6. **Page body, not a document.** The layout is the body of the page. `render()` returns exactly that; `render_document()` wraps it in a minimal HTML document (doctype, `lang`, charset, viewport, title, description). A layout may contain `<style>` and `<main>`; Chirp's accessibility check wants a `<main>` landmark and the samples include one.
+
+Line numbers in every message are lines of the .bangle file, not of the layout.
+
+## 6. Components
+
+Milestone one components are local `{% def %}` calls with typed parameters; Kida warns about wrong or missing arguments and Bangle shows that warning at the right file line. There is no shared catalog yet. Roadmap step 2 (a closed component vocabulary for agents) is where that arrives.
+
+## 7. The @interactions block
+
+TOML. One table per interaction. Each says: when `on` happens to `element`, `do` this.
+
+```
+@interactions
+[subscribe]
+on      = "submit"          # submit | click | change | input
+element = "signup-form"     # an id written out in the layout
+do      = "post"            # post | set | toggle
+path    = "/subscribe"      # post: where to send it
+replace = "status"          # post: the layout block the reply replaces
+swap    = "outerHTML"       # post, optional
+```
+
+| `do` | Needs | Meaning | Compiled to (milestone two) |
+|---|---|---|---|
+| `post` | `path`, `replace`, optional `swap` | Send the form or click to the server; swap one named block with the reply. | `hx-post`, `hx-target`, `hx-swap` on the element, with the target pointing at the block's root element |
+| `set` | `state`, `to` | Set a page-state value in the browser, no network. | Alpine state and an event handler |
+| `toggle` | `state` | Flip a page-state bool. | Alpine state and an event handler |
+
+Rules:
+
+* The element must have an id written out in the layout (not computed in `{{ }}`). `submit` needs a `<form>`; `change`/`input` need an input, select, textarea or form.
+* One interaction per element and event.
+* `path` is a site path starting with one `/`. `replace` must be a block the layout defines. `swap` is one of htmx's swap names.
+* `state` must name a data entry marked `state = true`, which must be a scalar with a written-out `value`. `toggle` needs a bool; `to` must fit the state's type.
+* A `post` form should still say `method="post" action="<path>"` itself, so it works with no JavaScript. Missing, that is a warning.
+* `set` and `toggle` are accepted and checked but do nothing until milestone two. Each produces a warning saying so.
+
+**In milestone one, interactions change nothing about the output.** The reader
+parses them, checks them, and exposes them as typed objects (`page.interactions`).
+The posted-to route is ordinary server code that you write in Chirp. The Chirp
+check warns if no POST route exists at `path`.
+
+Forward compatibility: milestone two adds more events, more actions and optional
+keys, never changes the meaning of these, and makes unknown keys a clear error
+in older readers because they are errors today.
+
+## 8. Validation rules
+
+The reader reports every problem it can find in one pass. Each has a code, a
+file line, a message and a hint. Errors stop a page from loading; warnings do not.
+
+| Codes | Area |
+|---|---|
+| BNG-101 to 114 | File structure and the @bangle header: text before the first section, unknown or reserved section, duplicate, wrong order, missing @layout, unsupported version, bad TOML, unknown or missing header keys, bad route |
+| BNG-201 to 231 | @data: bad entry shape (unknown key, missing type, not exactly one source, `default` without `input`), bad type text, unknown record, value does not fit its type, reserved or badly cased names, state rules, file path rules, missing or unreadable file |
+| BNG-301 to 314 | @layout: Kida syntax error, Kida warnings (BNG-302), banned tag, bad or duplicate block name, undeclared name, unknown record field, unused data (warning), unknown `page` field |
+| BNG-401 to 422 | @interactions: shape, unknown event or action, missing id, event does not fit the element, bad path, unknown block, bad swap, state problems, duplicate element and event, missing no-JavaScript fallback (warning), set/toggle not compiled yet (warning) |
+
+The tests in `tests/test_diagnostics.py` have one case per rule.
+
+## 9. The reader
+
+```python
+from bangle import Page, analyze
+
+result = analyze(text, path)        # never raises: result.report, result.document
+page = Page.load("tasks.bangle")    # raises BangleError carrying the whole report
+page.render()                       # the layout
+page.render_document()              # wrapped in a minimal HTML document
+page.render_block("task_list")      # one named block, for fragments
+page.context(inputs)                # the values the layout renders with
+page.document                       # typed: meta, types, data, layout, interactions
+```
+
+Command line: `bangle check FILE...` and `bangle render FILE [--block NAME] [--document] [--input NAME=VALUE]`.
+
+The hand-off to Kida is small: the reader compiles the layout string with a
+sandboxed Kida environment, reads Kida's own warnings and dependency list, and
+renders with the data as the context. It uses only released, public Kida calls
+(`from_string`, `render`, `render_block`, `depends_on`, `list_defs`, `list_blocks`, `warnings`, and the lexer to find tags).
+
+## 10. Hosting in Chirp
+
+**Decision: a Bangle route is an ordinary Chirp route returning an ordinary Kida page. Milestone one needs no new Chirp return type.**
+
+How it works, all through hooks Chirp already has:
+
+* `BanglePlugin(folder)` follows Chirp's plugin protocol: `app.mount("/", BanglePlugin("pages"))`.
+* It calls `app.add_loader` with a Kida loader that serves each page's layout, wrapped in a minimal HTML document, as the template `tasks.bangle.html` (the file's path plus `.html`, so Chirp autoescapes it).
+* For each page with a `route`, it registers a GET handler that returns `Template("tasks.bangle.html", **page.context())`.
+* For anything custom (inputs from the request, fragments), write your own route and return `Template(...)` or `Page("tasks.bangle.html", "task_list", **page.context())`. Chirp's fragment negotiation, boosted navigation and block checks then work as they do for any template.
+* It calls `app.register_contract_check`, so `chirp check` reports every Bangle diagnostic (errors as errors, warnings as warnings, category `bangle`) and warns when a `post` interaction has no POST route.
+* Pages with errors are left out of the loader, not raised at start-up, so one bad file does not stop an app; the check reports them.
+
+Checked against bengal-chirp 0.13.0 with a real test client (the test in `tests/test_chirp_integration.py` runs when Chirp is installed).
+
+Limits to know:
+
+* Chirp compiles hosted layouts in its own Kida environment, which is not sandboxed. Treat `.bangle` files as trusted code until Kida can sandbox one template in a shared environment (open decision 6).
+* A hosted page is a full document today. Putting it inside a Chirp app shell (the mounted-page `page_root` convention) is open decision 7.
+* Chirp 0.13.0 pulls Kida 0.13.1 through milo-cli's version cap. Bangle needs Kida 0.14.0 (Kida 0.13.1 gets `selectattr` and `rejectattr` wrong on dictionaries). The samples avoid those filters, so they render the same on both, but real pages will want 0.14. This is the cap the other workstream is lifting.
+
+## 11. Forward-compatible hooks
+
+* **Version number.** `@bangle 1` is checked. A later format is `@bangle 2`.
+* **Reserved sections.** `@style` (milestone three, scoped CSS) and `@head`.
+* **Closed interaction vocabulary.** Events and actions are small closed lists, so adding one is a new rule and a new compile rule, never a reinterpretation.
+* **State.** `state = true` already marks which values may change in the browser, which is exactly what Alpine state and, later, a compiled script need.
+* **Typed records.** The data types are the contract. Later they can feed Kida's type checks (loop variables), generate the form fields, or validate the posted body.
+* **Named blocks.** Every swap target is a block name, the unit Chirp already checks.
+
+## 12. What changes in milestones two and three
+
+Milestone two (compile interactions): a compile step reads `page.interactions` and adds attributes to the matching element ids, as in the table in section 7. It needs Chirp's bundled htmx and Alpine, and the Alpine ordering fix. The no-JavaScript fallback means a compile bug degrades to a normal form post.
+
+Milestone three (no runtime): Kida compiles the layout ahead of time and emits one HTML file with inline CSS and a few generated lines for `post`. `@style` becomes meaningful. Nothing in sections 2 to 7 has to change for this.
+
+## 13. Features needed from other workstreams
+
+From **Kida** (not edited here):
+
+1. **Bug, 0.14.0:** `render_block` fails with `NameError: name '_ls' is not defined` when the template has a top-level `{% let n = xs | length %}` and you render any block. It breaks Chirp's `Page(name, block)` for those pages. The test `test_render_block_with_a_top_level_let` is marked expected-fail and will tell you when it is fixed. The tasks sample avoids `let` because of this.
+2. `depends_on()` and `required_context()` list names the template assigns itself with `let`/`set`. Bangle finds those with the lexer. A public way to ask for "free names only" would replace that.
+3. `{% extends %}` makes `template_metadata()` try to load the parent, so Bangle must check for banned tags before asking anything else. A pure-analysis mode that never loads templates would help.
+4. Types for loop variables (the template type-system work). Today `{% for t in tasks %}{{ t.titel }}` is not caught; Bangle's record types are ready to feed it.
+5. Duplicate `{% block %}` names are not rejected; Bangle rejects them itself.
+6. A per-template sandbox option for an environment shared with Chirp.
+7. Compile without going through Python's `warnings` module; Bangle reads `template.warnings` and suppresses the rest.
+8. For milestone three: the self-contained output target and the precompiled cache.
+
+From **Chirp** (not edited here):
+
+1. The cap lift, so Chirp can sit on Kida 0.14.
+2. Nothing new for milestone one. The plugin, loader, `route(template=...)` and contract-check hooks are enough.
+3. For milestone two: the Alpine ordering fix, and a documented way for generated attributes to carry a CSP nonce.
+4. Optional: a documented way to put a loader-served page inside an app shell (open decision 7).
+
+## 14. Open decisions for Lawrence
+
+1. **Where should Bangle live?** Own repository, inside Kida, or inside Chirp.
+   * Own repo (recommended for now): the reader needs only Kida; the Chirp plugin imports Chirp lazily. It moves fast without waiting on Kida or Chirp releases, and Kida keeps its rule of never knowing about a web framework. The name "bangle" looked unclaimed on PyPI when checked; other stack packages use a prefix, such as bengal-chirp or kida-templates.
+   * Inside Kida: closest to the compiler for milestone three, but it makes Kida own a page format and a Chirp plugin.
+   * Inside Chirp: easiest hosting, but it ties the format to one framework and to Chirp's slower release train.
+   * A sensible split later: format, reader and checker stay in Bangle; the milestone-three compile target moves to Kida behind a small public API; the Chirp plugin moves to Chirp's `ext` folder once stable.
+2. **TOML or a custom compact syntax** for @data and @interactions. TOML is built in, strictly parsed and well known to models, but wordier than the roadmap's one-line sketch. A custom syntax reads shorter but needs its own parser, error messages and editor support.
+3. **Interactions in their own block, or inline on elements** (for example an attribute on the form). A separate block is easier to validate and to compile and keeps the layout plain Kida; inline is closer to the element it affects.
+4. **Components.** Keep files fully self-contained, or allow imports from a fixed, closed catalog (the chirp-ui set) so agents pick from known names. This is roadmap step 2.
+5. **Data sources beyond file and input.** Chirp's database layer or an API call. This decides how much logic leaks into the file and who runs it.
+6. **Trust.** Are Bangle files trusted like code, or can they come from users? If untrusted, hosting needs a sandboxed environment per template.
+7. **The app shell.** Should a hosted page render as a whole document, or inside Chirp's shared layout so navigation and chrome stay consistent?
+8. **Strictness.** The reader errors on unknown keys and unknown at-names. That helps an agent fix its own output but will break older files when keys are added. Keep, or relax at version bumps only?
+9. **Version floor.** Python 3.14 (as Kida) and Kida 0.14. Fine to require?
+10. **Name and extension.** `.bangle` and the package name `bangle`.
+
+## 15. Known limits of milestone one
+
+* Interactions do not run. `set` and `toggle` are checked and warn that they are not compiled.
+* The element check is textual. It finds ids written as plain `id="..."` in the layout and cannot see ids computed in `{{ }}`.
+* Names assigned by tags are found with Kida's lexer, which does not skip `{% raw %}` blocks.
+* Field typos are checked on declared data, not on loop variables (Kida request 4).
+* Unused-data and name checks cannot see through `{% include %}`, because includes are banned.
