@@ -189,8 +189,7 @@ def test_each_route_registers_one_handler_with_its_own_path_and_name(make_tree, 
 
     pages, layouts = tree_spec
     tree = make_tree(pages, layouts)
-    plugin = PlumeRoutes.__new__(PlumeRoutes)
-    plugin.tree = tree
+    plugin = PlumeRoutes(tree.root)
     app = _RecordingApp()
     plugin.register(app, "/")
     paths = [p for p, _ in app.registered]
