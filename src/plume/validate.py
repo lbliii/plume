@@ -30,7 +30,7 @@ _SNAKE = re.compile(r"^[a-z][a-z0-9_]*$")
 _RECORD = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 EVENTS = ("submit", "click", "change", "input")
 SWAPS = ("innerHTML", "outerHTML", "textContent", "beforebegin", "afterbegin", "beforeend", "afterend", "delete", "none")
-PAGE_FIELDS = ("title", "lang", "description", "route")
+PAGE_FIELDS = ("title", "lang", "description", "route", "path")
 _START_TAG = re.compile(r"<([A-Za-z][\w-]*)\b([^<>]*?)>", re.S)
 _ID_ATTR = re.compile(r"""\bid\s*=\s*["']([^"'{}]+)["']""")
 
@@ -62,6 +62,11 @@ def validate_data(doc: PlumeDocument, env: SandboxedEnvironment, base_dir: Path 
             if not (isinstance(inner, Scalar) and inner.name != "any"):
                 report.error("BNG-225", f"{d.name}: state must be str, int, float or bool", d.line)
         _check_source(d, records, base_dir, check_files, report)
+        if isinstance(d.source, FileSource) and d.source.pick is not None:
+            for pname in d.source.pick:
+                target = doc.data_by_name().get(pname)
+                if target is None or not isinstance(target.source, InputSource) or render_type(target.type) not in ("str", "str?"):
+                    report.error("BNG-232", f"{d.name}: pick names {pname!r}, which must be a str input of this file", d.line, f'declare [{pname}] with type = "str" and input = true')
 
 
 def _check_refs(t, records, where, line, report) -> None:
@@ -97,7 +102,15 @@ def _check_source(d, records, base_dir: Path | None, check_files: bool, report: 
         except (ValueError, OSError) as e:
             report.error("BNG-231", f"{d.name}: cannot read {src.path!r}: {e}", d.line)
             return
-        for p in check_value(value, d.type, records, d.name)[:5]:
+        if src.pick is not None:
+            leaves = [(".".join(path), v) for path, v in _leaves(value, len(src.pick))]
+            if not isinstance(value, dict):
+                report.error("BNG-233", f"{d.name}: pick needs {src.path} to hold a JSON object keyed by {', '.join(src.pick)}", d.line)
+                return
+            problems = [p for k, v in leaves for p in check_value(v, d.type, records, f"{d.name}[{k}]")]
+        else:
+            problems = check_value(value, d.type, records, d.name)
+        for p in problems[:5]:
             report.error("BNG-227", p, d.line, f"the file {src.path} does not match type {render_type(d.type)}")
 
 
@@ -162,7 +175,7 @@ def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: 
         used_roots.add(root)
         if root == "page":
             if rest and rest[0] not in PAGE_FIELDS:
-                report.error("BNG-314", f"page.{rest[0]} does not exist", line_of("page"), did_you_mean(rest[0], PAGE_FIELDS) or "page has title, lang, description, route")
+                report.error("BNG-314", f"page.{rest[0]} does not exist", line_of("page"), did_you_mean(rest[0], PAGE_FIELDS) or "page has title, lang, description, route, path")
             continue
         decl = data.get(root)
         if decl is None:
@@ -275,3 +288,10 @@ def validate_interactions(doc: PlumeDocument, template: Template, report: Report
                 if inner != Scalar("bool"):
                     report.error("BNG-419", f"{it.name}: toggle needs a bool state, but {decl.name} is {render_type(decl.type)}", line)
             report.warn("BNG-422", f"{it.name}: do = {eff.__class__.__name__.removesuffix('Effect').lower()!r} is accepted but not compiled until milestone two", line)
+
+
+def _leaves(value: object, depth: int) -> list[tuple[list[str], object]]:
+    """Entries depth levels down a nested JSON object. Non-objects on the way are skipped by the caller's type check."""
+    if depth == 0 or not isinstance(value, dict):
+        return [([], value)]
+    return [([str(k), *rest], leaf) for k, v in value.items() for rest, leaf in _leaves(v, depth - 1)]

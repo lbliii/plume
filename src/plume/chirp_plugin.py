@@ -19,6 +19,7 @@ Nothing here imports chirp at module load, so the package works without it.
 
 from collections.abc import Mapping
 from pathlib import Path
+from urllib.parse import urlsplit
 from typing import Any
 
 from kida.exceptions import TemplateNotFoundError
@@ -127,3 +128,58 @@ def _handler(template_cls: Any, template_name: str, page: Page):
         return template_cls(template_name, **page.context())
 
     return handler
+
+
+class PlumeRoutes:
+    """Mount a route tree (draft): app.mount("/", PlumeRoutes("store")) with AppConfig(htmx=True).
+
+    A full load gets the whole document. A boosted click inside a layout arrives with
+    HX-Target set to that layout's slot; when the new URL sits under the same layout,
+    only the slot's content is sent back (plus out-of-band nav blocks), so the layout
+    stays on screen. Otherwise the client is sent to the URL with a full load.
+    """
+
+    def __init__(self, directory: str | Path) -> None:
+        from plume.routes import RouteTree
+
+        self.tree = RouteTree.load(directory)
+
+    def register(self, app: Any, prefix: str) -> None:
+        from chirp import Request, Response
+        from plume.routes import SLOT_PREFIX, RouteNotFound
+
+        base = prefix.rstrip("/")
+        tree = self.tree
+        app.register_contract_check(self.check)
+
+        async def handler(request: Request) -> Any:
+            path = request.path[len(base):] or "/"
+            try:
+                target = request.htmx_target_id if request.is_htmx else None
+                if target and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
+                    depth = int(target[len(SLOT_PREFIX):])
+                    current = request.headers.get("hx-current-url")
+                    previous = urlsplit(current).path[len(base):] if current else None
+                    if tree.shared_depth(path, depth, previous):
+                        return Response(tree.render(path, from_slot=depth))
+                    return Response("").with_header("HX-Redirect", request.path)
+                return Response(tree.render(path))
+            except RouteNotFound:
+                return Response("<h1>Not found</h1>", status=404)
+
+        for route in tree.routes:
+            app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name="plume.route" + route.pattern.replace("/", ".").replace("{", "").replace("}", ""))(handler)
+
+    def check(self, snapshot: Any, result: Any) -> None:
+        from chirp.contracts.types import ContractIssue, Severity
+
+        for i in self.tree.check():
+            result.issues.append(
+                ContractIssue(
+                    severity=Severity.ERROR if i.severity == "error" else Severity.WARNING,
+                    category="plume",
+                    message=f"{i.code}: {i.file}: {i.message}",
+                    template=i.file,
+                    details=i.hint,
+                )
+            )

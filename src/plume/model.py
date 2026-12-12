@@ -30,9 +30,14 @@ class LiteralSource:
 
 @dataclass(frozen=True, slots=True)
 class FileSource:
-    """The value is read from a JSON file next to the .plume file."""
+    """The value is read from a JSON file next to the .plume file.
+
+    With pick, the file holds a JSON object and the value is the entry whose key is
+    the value of the input named by pick (a route parameter).
+    """
 
     path: str
+    pick: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -8,7 +8,7 @@ from kida import SandboxedEnvironment, Template
 
 from plume import layout as layout_mod
 from plume import validate
-from plume.diagnostics import PlumeError, PlumeInputError, Report
+from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
 from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
 from plume.parser import parse
 from plume.types import OptionalOf, check_value, fill_optional, render_type
@@ -94,7 +94,7 @@ class Page:
 
     # -- data ------------------------------------------------------------
 
-    def context(self, inputs: dict[str, object] | None = None) -> dict[str, object]:
+    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> dict[str, object]:
         """The values the layout renders with: every @data entry plus page.
 
         Pass the same dict to Chirp's Template(...) or Page(...) to render through Chirp.
@@ -105,6 +105,7 @@ class Page:
         for extra in sorted(set(inputs) - declared):
             raise PlumeInputError(f"unknown input {extra!r}; declared data: {', '.join(sorted(declared)) or 'none'}")
         ctx: dict[str, object] = {}
+        given = {d.name: inputs.get(d.name, getattr(d.source, 'default', None)) for d in self.document.data if isinstance(d.source, InputSource)}
         for d in self.document.data:
             src = d.source
             if isinstance(src, LiteralSource):
@@ -117,6 +118,11 @@ class Page:
                 if self._base_dir is None:
                     raise PlumeInputError(f"{d.name!r} reads {src.path}, but this page has no folder")
                 value = validate.read_json(self._base_dir, src.path)
+                for pname in src.pick or ():
+                    key = given.get(pname)
+                    if not isinstance(value, dict) or key not in value:
+                        raise PlumeNotFound(f"{src.path} has no entry {key!r} for {d.name}")
+                    value = value[key]
             else:
                 assert isinstance(src, InputSource)
                 if d.name in inputs:
@@ -132,13 +138,13 @@ class Page:
                 raise PlumeInputError("; ".join(problems[:3]))
             ctx[d.name] = fill_optional(value, d.type, records)
         meta = self.document.meta
-        ctx["page"] = {"title": meta.title, "lang": meta.lang, "description": meta.description, "route": meta.route}
+        ctx["page"] = {"title": meta.title, "lang": meta.lang, "description": meta.description, "route": meta.route, "path": path}
         return ctx
 
     # -- rendering -------------------------------------------------------
 
-    def render(self, inputs: dict[str, object] | None = None) -> str:
-        return self._template.render(**self.context(inputs))
+    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
+        return self._template.render(**self.context(inputs, path=path))
 
     def render_block(self, name: str, inputs: dict[str, object] | None = None) -> str:
         if name not in self.blocks:

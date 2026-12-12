@@ -38,7 +38,7 @@ _HEADER = re.compile(r"^@([A-Za-z][A-Za-z0-9_-]*)(?:[ \t]+(\S.*?))?[ \t]*$")
 _TOML_LINE = re.compile(r"\(at line (\d+)")
 
 META_KEYS = ("title", "lang", "description", "route")
-DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc")
+DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick")
 INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "state", "to")
 
 
@@ -273,12 +273,20 @@ def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: R
         if not isinstance(entry["file"], str):
             report.error("BNG-209", f"{name}: file must be a string path", line)
             return None
-        source = FileSource(entry["file"])
+        pick = entry.get("pick")
+        if isinstance(pick, str):
+            pick = [pick]
+        if pick is not None and (not isinstance(pick, list) or not pick or not all(isinstance(p, str) for p in pick)):
+            report.error("BNG-214", f"{name}: pick must name an input, or list inputs for nested objects", line, 'pick = "slug" or pick = ["section", "article"]')
+            return None
+        source = FileSource(entry["file"], tuple(pick) if pick else None)
     else:
         if entry["input"] is not True:
             report.error("BNG-210", f"{name}: input must be true", line, "write input = true, or remove it")
             return None
         source = InputSource(has_default="default" in entry, default=entry.get("default"))
+    if "pick" in entry and sources[0] != "file":
+        report.error("BNG-215", f"{name}: pick only goes with file = ...", line, "pick chooses one entry from a JSON object file")
     if "default" in entry and sources[0] != "input":
         report.error("BNG-211", f"{name}: default only goes with input = true", line, "use value = ... for a fixed value")
     state = entry.get("state", False)

@@ -296,3 +296,32 @@ From **Chirp** (not edited here):
 * Names assigned by tags are found with Kida's lexer, which does not skip `{% raw %}` blocks.
 * Field typos are checked on declared data, not on loop variables (Kida request 4).
 * Unused-data and name checks cannot see through `{% include %}`, because includes are banned.
+
+
+## 16. Route trees (DRAFT, not part of milestone one)
+
+Status: draft for Lawrence's review, implemented in `plume/routes.py` and the Chirp plugin's `PlumeRoutes`. Samples: `examples/routes/`.
+
+A folder of .plume files can be an app. The folder tree is the route tree.
+
+```
+store/
+  _layout.plume              wraps every route below this folder
+  page.plume                 /
+  cart/page.plume            /cart
+  products/{id}/page.plume   /products/{id}
+```
+
+Rules:
+
+1. **Routes.** `page.plume` in a folder is the route for that folder. Any other `.plume` file name is an error (BNG-506). Static folder names are lowercase letters, digits and hyphens (BNG-504). Folders starting with `.` and `__pycache__` are skipped. Symlinked folders are not followed (BNG-502 warning).
+2. **Parameters.** A `{name}` folder is a parameter, with a lower_snake_case name (BNG-503). One parameter folder per level (BNG-505). A static folder wins over a parameter at the same level. The page declares each parameter as a `str` input (BNG-514, BNG-515). The `route` header line becomes optional and is an error if it disagrees with the folder (BNG-513).
+3. **Layouts.** `_layout.plume` is an ordinary Plume file whose layout has exactly one slot, a block named `content` (BNG-519). It wraps every route at or below its folder, outermost first. It cannot set `route` (BNG-511). Layout files stay self-contained: composition happens in the host, never with extends.
+4. **Live nav.** A layout may also have a block named `nav`. On a partial swap the host re-renders it out of band, so the active item follows the route while the rest of the layout stays on screen.
+5. **Per-route data.** Every file declares its own data. Route parameters fill inputs of the same name in every file of the chain. `page.path` is the URL being rendered. A layout input that no parameter above it fills needs a default or an optional type (BNG-512). A page input with no parameter needs the same (BNG-516).
+6. **Picking.** `file = "x.json"` with `pick = "slug"` reads a JSON object and takes the entry keyed by the parameter. `pick = ["section", "article"]` walks nested objects. A missing entry means the route does not exist, and hosts answer 404. Picked keys also list the concrete URLs of a parameter route.
+7. **Checking.** `plume check DIR` checks the tree and every file, renders every URL it can list, and fails on an internal link that matches no route, matches a parameter route with no data entry, or is relative (BNG-523). A parameter route with no picked data cannot be listed and gets a warning (BNG-520).
+8. **Hosting.** `app.mount("/", PlumeRoutes("store"))` with `AppConfig(htmx=True)` registers one Chirp route per pattern. A full load gets the whole document. Each layout's output is boosted with its slot as the target; a boosted click under the same layout gets only the slot's content plus the out-of-band nav blocks. A click that leaves the layout gets `HX-Redirect` and a full load. Swaps use view transitions, and full loads use cross-document view transitions.
+9. **Static output.** `plume build DIR OUT` writes every listed URL as `OUT/<url>/index.html`. With no htmx these are plain multi-page links.
+
+Not decided yet: data shared across folders (file paths cannot leave the page's folder, so the samples copy some JSON), loading and error pages per route, POST routes for forms, and whether this moves onto Chirp's own pages discovery once it accepts `.plume` files.

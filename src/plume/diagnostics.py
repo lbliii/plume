@@ -7,6 +7,7 @@ says how to fix it. Codes:
 * BNG-2xx  the @data block
 * BNG-3xx  the @layout block
 * BNG-4xx  the @interactions block
+* BNG-5xx  route trees (routes.py)
 """
 
 from dataclasses import dataclass, field
@@ -74,6 +75,10 @@ class PlumeError(Exception):
 
 class PlumeInputError(ValueError):
     """Raised when values passed to render() do not match the @data declarations."""
+
+
+class PlumeNotFound(LookupError):
+    """Raised when a route or a picked data entry does not exist. Hosts answer 404."""
 
 
 def did_you_mean(word: str, options: list[str] | set[str] | tuple[str, ...]) -> str | None:
