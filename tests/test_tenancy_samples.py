@@ -77,7 +77,6 @@ def test_three_trees_in_one_chirp_app_never_mix():
     assert result.get("mismatch_count") == 0, result
 
 
-@pytest.mark.xfail(strict=True, reason="known: a swap between tenants under the same layout file keeps the previous tenant's layout on screen (routes.py shared_depth compares layout files, not parameters)")
 def test_swap_between_tenants_resends_the_tenant_layout():
     pytest.importorskip("chirp")
     pytest.importorskip("itsdangerous")

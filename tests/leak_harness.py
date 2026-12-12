@@ -143,6 +143,12 @@ def cross_swaps():
                 return full, swap
 
         full, swap = asyncio.run(go())
+        if app_name == "community":
+            heading = r"<h2 data-tenant-name>([^<]+)</h2>"
+            expected = re.findall(heading, full.text)
+            assert full.status == swap.status == 200
+            assert len(expected) == 1
+            assert re.findall(heading, swap.text) == expected, (src, dst)
         chrome_markers = ["data-tenant-name", "data-unread", "data-sister", "data-role="]
         resent = [m for m in chrome_markers if m in full.text and m in swap.text]
         missing = [m for m in chrome_markers if m in full.text and m not in swap.text]
