@@ -6,6 +6,8 @@ from pathlib import Path
 
 from kida import SandboxedEnvironment, Template
 
+from plume import enhance
+from plume import components as components_mod
 from plume import layout as layout_mod
 from plume import regions as regions_mod
 from plume import validate
@@ -22,6 +24,7 @@ class Analysis:
     report: Report
     document: PlumeDocument | None
     template: Template | None  # the layout alone, compiled; None if it did not compile
+    layout_source: str | None = None  # what Kida compiled: the layout, with component imports in front
 
 
 def analyze(
@@ -31,8 +34,16 @@ def analyze(
     base_dir: Path | None = None,
     check_files: bool = True,
     env: SandboxedEnvironment | None = None,
+    components: "components_mod.ComponentCatalog | None" = None,
+    component_types: "components_mod.TypeMode" = "error",
 ) -> Analysis:
-    """Parse and validate without raising. The same checks the Chirp plugin runs."""
+    """Parse and validate without raising. The same checks the Chirp plugin runs.
+
+    components is the shared catalog of a route tree; its components can be called with no import.
+    component_types is how hard to check the values passed to them: "error", "warn" or "off".
+    """
+    if components is not None and components.components and env is None:
+        env = components.new_environment()
     env = env or layout_mod.make_environment()
     report = Report()
     doc = parse(text, report, path)
@@ -42,13 +53,32 @@ def analyze(
     validate.validate_data(doc, env, base, check_files, report)
     name = (path.name if path else "page") + ".html"
     scan = layout_mod.scan_tags(doc.layout.source)
-    template = layout_mod.compile_source(env, doc.layout.source, name, doc.layout.first_line, report)
+    source = doc.layout.source
+    names: frozenset[str] = frozenset()
+    if components is not None and components.components:
+        names = components.names
+        clash = names & ({n for n, _ in scan.defs} | scan.assigned | {d.name for d in doc.data})
+        for n in sorted(clash):
+            report.error(
+                "BNG-535",
+                f"{n!r} is also a shared component ({components.components[n].file}), so this file cannot define it",
+                doc.layout.first_line,
+                "rename it here, or delete the shared one; components and page names share one namespace",
+            )
+        used = components.referenced(source) - clash
+        source = components.prefix_for(used) + source
+    template = layout_mod.compile_source(env, source, name, doc.layout.first_line, report, names)
     if template is not None and validate.check_tags(doc, scan, report):
-        validate.validate_layout(doc, template, scan, env, report)
+        called = frozenset(components_mod.called_names(template))
+        validate.validate_layout(doc, template, scan, env, report, names, called)
         validate.validate_interactions(doc, template, report)
         first = doc.layout.first_line - 1
         regions_mod.check_regions(doc, template, report, {n: ln + first for n, ln in scan.blocks})
-    return Analysis(report, doc, template)
+        validate.validate_keeps(doc, report)
+        validate.validate_live(doc, template, report)
+        if components is not None and names:
+            components_mod.check_calls(template, components, doc.data_by_name(), report, doc.layout.first_line, component_types, exclude=set())
+    return Analysis(report, doc, template, source)
 
 
 class Page:
@@ -60,13 +90,23 @@ class Page:
     >>> html = page.render_block("task_list")  # one named block, for fragments
     """
 
-    def __init__(self, document: PlumeDocument, template: Template, env: SandboxedEnvironment, report: Report, base_dir: Path | None) -> None:
+    def __init__(
+        self,
+        document: PlumeDocument,
+        template: Template,
+        env: SandboxedEnvironment,
+        report: Report,
+        base_dir: Path | None,
+        layout_source: str | None = None,
+    ) -> None:
         self.document = document
+        self._layout_source = layout_source if layout_source is not None else document.layout.source
         self.report = report
         self._template = template
         self._env = env
         self._base_dir = base_dir
         self._doc_template: Template | None = None
+        self._live: Template | None = None
 
     @classmethod
     def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None) -> "Page":
@@ -97,7 +137,7 @@ class Page:
 
     # -- data ------------------------------------------------------------
 
-    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> dict[str, object]:
+    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, overrides: dict[str, object] | None = None) -> dict[str, object]:
         """The values the layout renders with: every @data entry plus page.
 
         Pass the same dict to Chirp's Template(...) or Page(...) to render through Chirp.
@@ -109,9 +149,12 @@ class Page:
             raise PlumeInputError(f"unknown input {extra!r}; declared data: {', '.join(sorted(declared)) or 'none'}")
         ctx: dict[str, object] = {}
         given = {d.name: inputs.get(d.name, getattr(d.source, 'default', None)) for d in self.document.data if isinstance(d.source, InputSource)}
+        overrides = overrides or {}
         for d in self.document.data:
             src = d.source
-            if isinstance(src, LiteralSource):
+            if d.name in overrides:
+                value = overrides[d.name]
+            elif isinstance(src, LiteralSource):
                 if d.name in inputs:
                     raise PlumeInputError(f"{d.name!r} is written in the file and cannot be passed in")
                 value = copy.deepcopy(src.value)
@@ -144,22 +187,80 @@ class Page:
         ctx["page"] = {"title": meta.title, "lang": meta.lang, "description": meta.description, "route": meta.route, "path": path}
         return ctx
 
+    # -- live data -------------------------------------------------------
+
+    @property
+    def live(self):
+        return self.document.live
+
+    def live_sub(self, name: str):
+        for sub in self.document.live:
+            if sub.name == name:
+                return sub
+        raise KeyError(f"no live entry {name!r}; live entries: {', '.join(s.name for s in self.document.live) or 'none'}")
+
+    def live_topics(self, inputs: dict[str, object] | None = None) -> dict[str, str]:
+        """Live entry name -> concrete topic, with placeholders filled from inputs."""
+        from plume.live import resolve_topic
+
+        values = {k: v for k, v in self.context(inputs).items() if k != "page"}
+        return {sub.name: resolve_topic(sub.topic, values) for sub in self.document.live}
+
+    def live_check(self, name: str):
+        """A payload check for one live entry: returns a list of problems, empty when the payload fits."""
+        sub = self.live_sub(name)
+        decl = self.document.data_by_name()[sub.data]
+        records = self.document.record_map()
+        return lambda payload: check_value(payload, decl.type, records, f"{sub.name} payload")
+
+    def render_live(self, name: str, payload: object, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
+        """Render the block of one live entry with payload as its data entry."""
+        sub = self.live_sub(name)
+        ctx = self.context(inputs, path=path, overrides={sub.data: payload})
+        return self._template.render_block(sub.block, **ctx)
+
     # -- rendering -------------------------------------------------------
 
-    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
-        return self._template.render(**self.context(inputs, path=path))
+    @property
+    def render_template(self) -> Template:
+        """The template pages render with: the layout with post interactions compiled in."""
+        if self._live is None:
+            src = enhance.enhance_source(self.document)
+            if src == self.document.layout.source:
+                self._live = self._template
+            else:
+                # keep the shared-component imports that analyze() put in front of the layout
+                own = self.document.layout.source
+                full = self._layout_source
+                prefix = full[: len(full) - len(own)] if full.endswith(own) else ""
+                live = layout_mod.compile_source(self._env, prefix + src, (self._template.name or "page.html") + ".live", self.document.layout.first_line, None)
+                assert live is not None, "compiled post interactions did not compile"
+                self._live = live
+        return self._live
 
-    def render_block(self, name: str, inputs: dict[str, object] | None = None) -> str:
+    def render_with(self, blocks: dict[str, str], ctx: dict[str, object]) -> str:
+        """Render with pre-rendered blocks; every block a post replaces is wrapped in region markers."""
+        tpl = self.render_template
+        merged = {n: enhance.mark(n, tpl.render_block(n, **ctx)) for n in enhance.targets(self.document) if n not in blocks}
+        merged.update(blocks)
+        return tpl.render_with_blocks(merged, **ctx) if merged else tpl.render(**ctx)
+
+    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str | None = "") -> str:
+        """csrf_field=None keeps the CSRF placeholder for a host that fills it later."""
+        out = self.render_with({}, self.context(inputs, path=path))
+        return out if csrf_field is None else enhance.fill_csrf(out, csrf_field)
+
+    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str = "") -> str:
         if name not in self.blocks:
             raise KeyError(f"no block {name!r}; blocks: {', '.join(self.blocks) or 'none'}")
-        return self._template.render_block(name, **self.context(inputs))
+        return enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path)), csrf_field)
 
     def render_document(self, inputs: dict[str, object] | None = None) -> str:
         return self.document_template().render(**self.context(inputs))
 
     def template_source(self) -> str:
         """The standalone page as plain Kida source, for hosts that own a Kida environment."""
-        return layout_mod.wrap_document(self.document.layout.source)
+        return layout_mod.wrap_document(self._layout_source)
 
     def document_template(self) -> Template:
         if self._doc_template is None:

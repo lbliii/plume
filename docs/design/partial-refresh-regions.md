@@ -103,7 +103,7 @@ No new routes. The existing route-tree handler branches on the htmx target:
 The region renders with the context of the file that declares it (route parameters fill its
 inputs, `page.path` is the URL), the same way nav blocks do.
 
-Python API on `RouteTree`: `render_region(path, name)`, `render_regions(path, names)` (out of
+Python API on `RouteTree`: `render_region_at(path, name)`, `render_regions(path, names)` (out of
 band), `region_owner(route, name)`. Helpers in `plume.regions`: `refresh_trigger`, `wrap`.
 
 ## Caching and Vary

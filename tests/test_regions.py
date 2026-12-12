@@ -115,15 +115,15 @@ def test_slot_swap_without_layout_regions_sends_no_extra_oob(tmp_path):
 
 
 def test_render_region_returns_only_the_inside(tree):
-    assert tree.render_region("/chats/b", "chat_status") == '<p class="pill">b running</p>'
-    assert tree.render_region("/about", "header_status") == '<span class="status">at /about</span>'
+    assert tree.render_region_at("/chats/b", "chat_status") == '<p class="pill">b running</p>'
+    assert tree.render_region_at("/about", "header_status") == '<span class="status">at /about</span>'
 
 
 def test_unknown_region_and_region_missing_from_route(tree):
     with pytest.raises(UnknownRegion):
-        tree.render_region("/about", "nope")
+        tree.render_region_at("/about", "nope")
     with pytest.raises(RegionNotOnRoute):
-        tree.render_region("/about", "chat_status")
+        tree.render_region_at("/about", "chat_status")
 
 
 def test_render_regions_is_out_of_band_markup_for_handlers(tree):
