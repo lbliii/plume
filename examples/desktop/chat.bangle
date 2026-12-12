@@ -1,0 +1,150 @@
+@bangle 1
+title = "Messages"
+description = "Desktop-style chat: translucent conversation list, message thread, composer."
+lang = "en"
+route = "/desktop/chat"
+
+@data
+[types.Msg]
+me = "bool"
+who = "str"
+kind = "str"
+text = "str"
+time = "str"
+react = "bool"
+day = "str"
+hue = "int"
+
+[types.Conv]
+id = "str"
+name = "str"
+hue = "int"
+time = "str"
+snippet = "str"
+unread = "int"
+typing = "bool"
+status = "str"
+group = "bool"
+messages = "list[Msg]"
+
+[assets]
+type = "dict[str, dict[str, str]]"
+file = "desktop-assets.json"
+
+[convs]
+type = "list[Conv]"
+file = "chats.json"
+
+[echo]
+type = "str"
+input = true
+default = ""
+doc = "Text the host just accepted from the composer. Shown as one more outgoing bubble in conversation 1."
+
+@layout
+<style>
+@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --ink: #1b2036; --dim: #7b84a3; --line: rgba(120,130,180,.22); --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { font: 400 13px/1.4 var(--sans); color: var(--ink); background: #e9e7f6; -webkit-font-smoothing: antialiased; }
+.app { position: fixed; inset: 0; display: flex; background: radial-gradient(900px 600px at 0% 0%, #ffd2ec, transparent 60%), radial-gradient(800px 600px at 10% 100%, #bfe8ff, transparent 60%), radial-gradient(700px 500px at 40% 50%, #d9ccff, transparent 70%), #f2effa; }
+.st { position: absolute; opacity: 0; pointer-events: none; }
+@keyframes hop { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+@keyframes sheen { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
+.side { flex: none; width: 320px; min-width: 240px; max-width: 460px; resize: horizontal; overflow: auto; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(255,255,255,.62), rgba(255,255,255,.4)); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8); border-right: 1px solid rgba(255,255,255,.8); box-shadow: inset -1px 0 0 rgba(120,130,180,.15); }
+.top { flex: none; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+.lights { display: flex; gap: 8px; margin-right: auto; } .lights i { width: 12px; height: 12px; border-radius: 50%; } .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.ib { display: inline-grid; place-items: center; width: 30px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #56608a; padding: 0; cursor: pointer; } .ib:hover { background: rgba(255,255,255,.7); } .ib:focus-visible { outline: 2px solid #7a6cff; } .ib svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.find { margin: 0 12px 8px; } .find input { width: 100%; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: rgba(255,255,255,.7); box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), 0 1px 2px rgba(80,80,160,.1); font: inherit; color: var(--ink); } .find input::placeholder { color: #8c94b3; } .find input:focus { outline: 2px solid #7a6cff; }
+.list { flex: 1; overflow: auto; padding: 4px 8px 10px; }
+.cv { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 10px; border-radius: 12px; cursor: default; position: relative; }
+.cv:hover { background: rgba(255,255,255,.5); }
+.av { grid-row: span 2; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 650; font-size: 15px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55), 0 2px 6px rgba(60,60,140,.25); }
+.cv b { font-weight: 620; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cv time { color: var(--dim); font-size: 11.5px; }
+.cv p { grid-column: 2 / 4; margin: 0; color: #5d6687; font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.cv .dot { position: absolute; right: 12px; top: 33px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: linear-gradient(135deg, #5b8cff, #a46bff); color: #fff; font-size: 11px; font-weight: 650; display: grid; place-items: center; }
+.cv:has(.dot) p { padding-right: 26px; }
+{% for c in convs %}.app:has(#c-{{ c.id }}:checked) label[for="c-{{ c.id }}"] { background: linear-gradient(120deg, rgba(255,255,255,.95), rgba(255,255,255,.7)), conic-gradient(from 200deg, #ffc8ea, #c9d8ff, #bff5e6, #ffe9b0, #ffc8ea); box-shadow: 0 2px 10px rgba(110,100,200,.22), inset 0 0 0 1px #fff; }
+.app:has(#c-{{ c.id }}:focus-visible) label[for="c-{{ c.id }}"] { outline: 2px solid #7a6cff; }
+.app:has(#c-{{ c.id }}:checked) #th-{{ c.id }} { display: flex; }
+{% end %}
+.main { flex: 1; min-width: 0; position: relative; background: rgba(250,249,255,.7); }
+.th { display: none; flex-direction: column; position: absolute; inset: 0; }
+.hd { flex: none; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: rgba(255,255,255,.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid var(--line); }
+.hd .av { width: 32px; height: 32px; font-size: 12px; } .hd .nm { line-height: 1.15; flex: 1; } .hd .nm b { font-weight: 640; font-size: 14px; display: block; } .hd .nm small { color: var(--dim); font-size: 11.5px; }
+.msgs { flex: 1; overflow: auto; padding: 14px 22px 74px; display: flex; flex-direction: column; gap: 3px; }
+.day { align-self: center; margin: 10px 0 6px; padding: 2px 12px; border-radius: 99px; background: rgba(120,130,180,.14); color: #6c7596; font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+.who { margin: 6px 0 0 10px; color: var(--dim); font-size: 11px; font-weight: 600; }
+.bub { position: relative; max-width: 62%; padding: 7px 13px; border-radius: 18px; word-wrap: break-word; }
+.bub.them { align-self: flex-start; background: #fff; box-shadow: 0 1px 2px rgba(60,60,120,.12), inset 0 0 0 1px rgba(150,160,210,.28); border-bottom-left-radius: 6px; }
+.bub.me { align-self: flex-end; color: #fff; background: linear-gradient(135deg, #5b8cff, #9a6bff 58%, #d56bd8); box-shadow: 0 3px 10px rgba(120,90,230,.35), inset 0 1px 0 rgba(255,255,255,.4); border-bottom-right-radius: 6px; }
+.bub.img { padding: 4px; } .bub.img svg { display: block; width: 260px; height: 170px; border-radius: 14px; }
+.bub .rx { position: absolute; bottom: -9px; right: 8px; width: 24px; height: 20px; border-radius: 10px; background: #fff; box-shadow: 0 1px 4px rgba(60,60,120,.3); display: grid; place-items: center; color: #ef5a9a; } .bub.me .rx { right: auto; left: 8px; } .rx svg { width: 12px; height: 12px; fill: currentColor; stroke: none; }
+.bub.voice { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 8px; min-width: 210px; } .bub.voice .pl { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #5b8cff, #a46bff); color: #fff; } .pl svg { width: 12px; height: 12px; fill: currentColor; stroke: none; } .wave { display: flex; align-items: center; gap: 2px; height: 24px; } .wave i { width: 3px; border-radius: 2px; background: #9a8cf0; }
+.ts { align-self: flex-end; margin: 2px 6px 6px; color: var(--dim); font-size: 10.5px; }
+.typing { align-self: flex-start; display: flex; gap: 4px; padding: 11px 14px; border-radius: 18px; border-bottom-left-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px rgba(150,160,210,.28); margin-top: 6px; } .typing i { width: 7px; height: 7px; border-radius: 50%; background: #8c86e8; animation: hop 1.2s infinite; } .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+.msgs .gap { margin-top: 8px; }
+.comp { flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 14px 14px; }
+.comp .field { flex: 1; display: flex; align-items: center; gap: 4px; height: 36px; padding: 0 6px 0 16px; border-radius: 18px; background: rgba(255,255,255,.9); box-shadow: inset 0 0 0 1px rgba(150,160,210,.4), 0 2px 8px rgba(80,80,160,.1); }
+.comp .field:focus-within { box-shadow: inset 0 0 0 2px #8a78ff, 0 2px 12px rgba(120,100,240,.25); }
+.comp input[type=text] { flex: 1; border: 0; outline: none; background: transparent; font: inherit; font-size: 13.5px; color: var(--ink); height: 100%; }
+.send { width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; cursor: pointer; background: linear-gradient(135deg, #5b8cff, #a46bff 60%, #d56bd8); background-size: 200% 200%; box-shadow: 0 2px 8px rgba(120,90,230,.45); } .send:hover { animation: sheen 2s linear infinite; } .send:focus-visible { outline: 2px solid #7a6cff; outline-offset: 2px; } .send svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.attach { position: relative; overflow: hidden; } .attach input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+</style>
+
+{% def glyph(name: str) %}<svg viewBox="0 0 24 24" aria-hidden="true">{{ assets.icons[name] | safe }}</svg>{% end %}
+{% def avatar(name: str, hue: int) %}<span class="av" style="background: linear-gradient(135deg, hsl({{ hue }} 85% 72%), hsl({{ (hue + 45) % 360 }} 75% 55%))">{{ name.split(' ')[0][0] }}</span>{% end %}
+{% def pic(hue: int) %}<svg viewBox="0 0 260 170" aria-hidden="true"><defs><linearGradient id="p{{ hue }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl({{ hue }} 85% 80%)"/><stop offset="1" stop-color="hsl({{ (hue + 60) % 360 }} 75% 58%)"/></linearGradient></defs><rect width="260" height="170" fill="url(#p{{ hue }})"/><circle cx="196" cy="48" r="20" fill="#fff" opacity=".85"/><path d="M0 120 Q60 70 120 110 T260 96 V170 H0z" fill="hsl({{ (hue + 25) % 360 }} 45% 38%)" opacity=".85"/><path d="M0 146 Q70 108 150 142 T260 130 V170 H0z" fill="hsl({{ (hue + 45) % 360 }} 50% 26%)"/></svg>{% end %}
+
+<main class="app">
+  {% for c in convs %}<input class="st" type="radio" name="conv" id="c-{{ c.id }}" value="{{ c.id }}" form="composer" aria-label="{{ c.name }}" {{ 'checked' if loop.first else '' }}>{% end %}
+
+  <aside class="side" aria-label="Conversations">
+    <div class="top"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><button class="ib" type="button" aria-label="New message">{{ glyph('plus') }}</button></div>
+    <div class="find"><input id="find" type="search" placeholder="Search" aria-label="Search conversations"></div>
+    <div class="list" role="radiogroup" aria-label="Conversations">
+      {% for c in convs %}
+      <label class="cv" for="c-{{ c.id }}">{{ avatar(c.name, c.hue) }}<b>{{ c.name }}</b><time>{{ c.time }}</time><p>{{ c.snippet }}</p>{% if c.unread %}<span class="dot">{{ c.unread }}</span>{% end %}</label>
+      {% end %}
+    </div>
+  </aside>
+
+  <section class="main">
+    {% block thread %}
+    {% for c in convs %}
+    <div class="th" id="th-{{ c.id }}">
+      <header class="hd">{{ avatar(c.name, c.hue) }}<div class="nm"><b>{{ c.name }}</b><small>{{ c.status }}</small></div><button class="ib" type="button" aria-label="Search in conversation">{{ glyph('search') }}</button><button class="ib" type="button" aria-label="Details">{{ glyph('info') }}</button></header>
+      <div class="msgs">
+        {% for g in c.messages %}
+          {% if g.day %}<div class="day">{{ g.day }}</div>{% end %}
+          {% if g.who %}<div class="who">{{ g.who }}</div>{% end %}
+          {% if g.kind == 'image' %}<div class="bub img {{ 'me' if g.me else 'them' }}">{{ pic(g.hue) }}{% if g.react %}<span class="rx">{{ glyph('heart') }}</span>{% end %}</div>
+          {% elif g.kind == 'voice' %}<div class="bub voice {{ 'me' if g.me else 'them' }}"><span class="pl">{{ glyph('play') }}</span><span class="wave" aria-hidden="true">{% for i in range(26) %}<i style="height: {{ 5 + (i * 41 % 17) }}px"></i>{% end %}</span></div>
+          {% else %}<div class="bub {{ 'me' if g.me else 'them' }}">{{ g.text }}{% if g.react %}<span class="rx">{{ glyph('heart') }}</span>{% end %}</div>{% end %}
+        {% end %}
+        {% if c.id == '1' and echo %}<div class="bub me">{{ echo }}</div><div class="ts">Delivered</div>{% end %}
+        {% if c.typing %}<div class="typing" aria-label="Typing"><i></i><i></i><i></i></div>{% end %}
+      </div>
+    </div>
+    {% end %}
+    {% end %}
+    <div style="position:absolute; left:0; right:0; bottom:0; z-index:2; background: linear-gradient(0deg, rgba(250,249,255,.96) 60%, transparent)">
+      <form id="composer" class="comp" method="post" action="/chat/send">
+        <span class="ib attach" title="Attach">{{ glyph('paperclip') }}<input type="file" name="file" aria-label="Attach a file"></span>
+        <div class="field"><input id="message" type="text" name="body" placeholder="Message" autocomplete="off" aria-label="Message" accesskey="m"><button class="ib" type="button" aria-label="Emoji">{{ glyph('smile') }}</button></div>
+        <button class="send" type="submit" aria-label="Send">{{ glyph('send') }}</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+@interactions
+[send_message]
+on = "submit"
+element = "composer"
+do = "post"
+path = "/chat/send"
+replace = "thread"
+swap = "innerHTML"
+

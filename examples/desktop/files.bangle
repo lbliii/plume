@@ -1,0 +1,237 @@
+@bangle 1
+title = "Files | Studio"
+description = "Desktop-style file manager: sidebar, list and icon views, preview pane, drop zone. Glass, perspective and keyframes."
+lang = "en"
+route = "/desktop/files"
+
+@data
+[types.File]
+id = "str"
+name = "str"
+kind = "str"
+art = "str"
+hue = "int"
+size = "str"
+mod = "str"
+dims = "str"
+tags = "list[str]"
+
+[types.Section]
+title = "str"
+items = "list[str]"
+
+[assets]
+type = "dict[str, dict[str, str]]"
+file = "desktop-assets.json"
+
+[files]
+type = "list[File]"
+file = "files.json"
+
+[current]
+type = "str"
+input = true
+default = "Studio"
+doc = "The folder the host says is open. Supplied per request; also drives the sidebar highlight."
+
+[sidebar]
+type = "list[Section]"
+value = [
+  {title = "Favorites", items = ["Recents", "Applications", "Desktop", "Documents", "Downloads", "Studio"]},
+  {title = "Locations", items = ["Mac mini", "iCloud Drive", "Network"]},
+  {title = "Tags", items = ["Brand", "Games", "Press", "Planning"]},
+]
+
+@layout
+<style>
+@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mono Bangle"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
+:root { --ink: #16203a; --muted: #5d6a88; --glass: rgba(255,255,255,.34); --glass-hi: rgba(255,255,255,.62); --edge: rgba(255,255,255,.7); --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Bangle", ui-monospace, monospace;
+  --iri: conic-gradient(from 200deg, #ffc8ea, #c9d8ff, #bff5e6, #fff0b8, #ffc8ea); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { font: 400 13px/1.35 var(--sans); color: var(--ink); background: #cfd3ee; -webkit-font-smoothing: antialiased; }
+.wall { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(135deg, #e9d3ff, #c8e6ff 45%, #d4ffe9); }
+.wall i { position: absolute; width: 46vw; height: 46vw; border-radius: 50%; filter: blur(70px); opacity: .75; animation: drift 28s ease-in-out infinite alternate; }
+.wall i:nth-child(1) { left: -10vw; top: -14vw; background: #ff9fd6; }
+.wall i:nth-child(2) { right: -12vw; top: 6vw; background: #7cc4ff; animation-duration: 36s; animation-delay: -9s; }
+.wall i:nth-child(3) { left: 24vw; bottom: -22vw; background: #8bf0c8; animation-duration: 32s; animation-delay: -4s; }
+.wall i:nth-child(4) { right: 20vw; bottom: -10vw; width: 26vw; height: 26vw; background: #ffe08a; animation-duration: 24s; }
+@keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(6vw, 4vw) scale(1.18); } }
+@keyframes sheen { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
+.window { position: fixed; inset: 14px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: linear-gradient(145deg, rgba(255,255,255,.5), rgba(255,255,255,.18)); backdrop-filter: blur(36px) saturate(1.7); -webkit-backdrop-filter: blur(36px) saturate(1.7); border: 1px solid var(--edge); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 40px 90px -20px rgba(40,40,110,.45), 0 8px 24px rgba(40,40,110,.18); }
+.vstate { position: absolute; opacity: 0; pointer-events: none; }
+.titlebar { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 14px; flex: none; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.2)); border-bottom: 1px solid rgba(255,255,255,.65); }
+.lights { display: flex; gap: 8px; } .lights i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.2), inset 0 1px 1px rgba(255,255,255,.5); } .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.ib { display: inline-grid; place-items: center; width: 30px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: #3a4668; cursor: pointer; padding: 0; }
+.ib:hover { background: rgba(255,255,255,.55); } .ib:focus-visible { outline: 2px solid #6a7cff; outline-offset: 1px; } .ib svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ttl { display: flex; flex-direction: column; line-height: 1.15; } .ttl b { font-size: 14px; font-weight: 650; } .ttl small { color: var(--muted); font-size: 11px; }
+.grow { flex: 1; }
+.seg { display: inline-flex; padding: 2px; border-radius: 9px; background: rgba(255,255,255,.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); } .seg label { display: inline-grid; place-items: center; width: 30px; height: 24px; border-radius: 7px; color: #3a4668; cursor: pointer; } .seg label svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.app:has(#v-list:checked) label[for="v-list"], .app:has(#v-grid:checked) label[for="v-grid"] { background: #fff; box-shadow: 0 1px 3px rgba(40,40,110,.25); }
+.app:has(#v-list:focus-visible) label[for="v-list"], .app:has(#v-grid:focus-visible) label[for="v-grid"] { outline: 2px solid #6a7cff; }
+.search { width: 190px; height: 28px; padding: 0 11px; border: 0; border-radius: 8px; background: rgba(255,255,255,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.8); font: inherit; color: var(--ink); } .search::placeholder { color: #6d7a99; } .search:focus { outline: 2px solid #6a7cff; background: #fff; }
+.body { flex: 1; min-height: 0; display: flex; }
+.side { width: 210px; min-width: 150px; max-width: 340px; resize: horizontal; overflow: auto; flex: none; padding: 10px 8px; background: rgba(255,255,255,.2); border-right: 1px solid rgba(255,255,255,.6); }
+.side details { margin-bottom: 8px; } .side summary { cursor: pointer; list-style: none; padding: 4px 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6d7a99; } .side summary::-webkit-details-marker { display: none; }
+.side a { display: block; padding: 5px 10px; margin: 1px 0; border-radius: 7px; color: var(--ink); text-decoration: none; } .side a:hover { background: rgba(255,255,255,.45); } .side a:focus-visible { outline: 2px solid #6a7cff; }
+.side a.on { background: var(--iri); background-size: 220% 220%; animation: sheen 9s linear infinite; box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), 0 2px 8px rgba(110,110,200,.3); font-weight: 600; }
+.mk { margin: 8px 4px 0; } .mk input { width: 100%; height: 26px; padding: 0 9px; border: 1px dashed rgba(60,70,120,.35); border-radius: 7px; background: transparent; font: inherit; color: var(--ink); } .mk input:focus { outline: 2px solid #6a7cff; background: rgba(255,255,255,.7); border-style: solid; }
+.browser { flex: 1; min-width: 0; display: flex; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.head, .row { display: grid; grid-template-columns: minmax(0, 1fr) 140px 84px 150px; gap: 10px; padding: 0 14px; align-items: center; }
+.head { height: 28px; flex: none; font-size: 11px; font-weight: 600; color: #6d7a99; border-bottom: 1px solid rgba(255,255,255,.7); } .head a { color: inherit; text-decoration: none; } .head a:hover { color: var(--ink); }
+.rows { flex: 1; overflow: auto; padding: 4px 6px; }
+.row { position: relative; height: 30px; border-radius: 8px; cursor: default; }
+.row input { position: absolute; opacity: 0; width: 0; height: 0; }
+.row:nth-child(even) { background: rgba(255,255,255,.14); } .row:hover { background: rgba(255,255,255,.4); }
+.row:has(input:checked) { background: var(--iri); background-size: 220% 220%; animation: sheen 9s linear infinite; box-shadow: inset 0 0 0 1px rgba(255,255,255,.95), 0 2px 10px rgba(110,110,200,.28); }
+.row:has(input:focus-visible) { outline: 2px solid #6a7cff; outline-offset: -2px; }
+.row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 520; } .row .c { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .row .c.r { font-family: var(--mono); font-size: 11px; }
+.thumb { display: none; }
+.app:has(#v-grid:checked) .head { display: none; }
+.app:has(#v-grid:checked) .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); grid-auto-rows: 138px; gap: 8px; align-content: start; padding: 12px; }
+.app:has(#v-grid:checked) .row { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: auto; padding: 8px 6px; gap: 6px; background: none; border-radius: 10px; }
+.app:has(#v-grid:checked) .row:hover { background: rgba(255,255,255,.35); } .app:has(#v-grid:checked) .row:has(input:checked) { background: var(--iri); background-size: 220% 220%; }
+.app:has(#v-grid:checked) .thumb { display: block; width: 100%; height: 84px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 12px rgba(40,40,110,.2); } .thumb svg { display: block; width: 100%; height: 100%; }
+.app:has(#v-grid:checked) .row .nm { max-width: 100%; text-align: center; font-size: 12px; } .app:has(#v-grid:checked) .row .c { display: none; }
+.drop { position: relative; flex: none; margin: 0 12px 10px; height: 46px; border-radius: 12px; border: 1.5px dashed rgba(70,80,140,.45); background: rgba(255,255,255,.25); display: grid; place-items: center; color: #5d6a88; font-size: 12px; }
+.drop:hover, .drop:has(input:focus-visible) { border-color: #6a7cff; background: rgba(255,255,255,.55); }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.path { flex: none; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 14px; border-top: 1px solid rgba(255,255,255,.7); color: var(--muted); font-size: 11.5px; } .path svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2; } .path .sp { margin-left: auto; }
+.preview { width: 330px; flex: none; position: relative; border-left: 1px solid rgba(255,255,255,.6); background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.12)); padding: 20px 20px 14px; overflow: auto; }
+.pv { display: none; flex-direction: column; gap: 14px; }
+{% for f in files %}.app:has(#f-{{ f.id }}:checked) #pv-{{ f.id }} { display: flex; }
+{% end %}
+.stage { perspective: 900px; padding: 8px 6px 14px; }
+.tilt { position: relative; aspect-ratio: 16 / 11; border-radius: 14px; overflow: hidden; transform: rotateY(-14deg) rotateX(5deg); transform-origin: 70% 50%; transition: transform .6s cubic-bezier(.2,.8,.2,1); box-shadow: -18px 24px 40px -10px rgba(40,40,110,.45), inset 0 0 0 1px rgba(255,255,255,.8); }
+.stage:hover .tilt { transform: rotateY(0) rotateX(0); }
+.tilt svg { display: block; width: 100%; height: 100%; }
+.tilt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,.55) 38%, rgba(190,210,255,.35) 46%, rgba(255,200,240,.35) 54%, transparent 70%); background-size: 260% 100%; mix-blend-mode: soft-light; animation: sheen 6s linear infinite; pointer-events: none; }
+.pv h2 { margin: 0; font-size: 17px; font-weight: 680; letter-spacing: -.01em; word-break: break-word; } .pv .k { color: var(--muted); margin-top: -8px; }
+.pv dl { margin: 0; display: grid; grid-template-columns: 84px 1fr; row-gap: 7px; font-size: 12px; } .pv dt { color: #6d7a99; } .pv dd { margin: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; } .tags span { padding: 2px 9px; border-radius: 99px; background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.9); font-size: 11px; }
+.acts { display: flex; gap: 4px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.7); }
+</style>
+
+{% def art(kind: str, hue: int) %}
+<svg viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="g{{ kind }}{{ hue }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl({{ hue }} 85% 82%)"/><stop offset="1" stop-color="hsl({{ (hue + 50) % 360 }} 80% 62%)"/></linearGradient>
+  </defs>
+  <rect width="320" height="220" fill="url(#g{{ kind }}{{ hue }})"/>
+  {% if kind == 'photo' %}
+    <circle cx="238" cy="62" r="26" fill="#fff" opacity=".85"/>
+    <path d="M0 160 Q70 90 140 150 T320 130 V220 H0z" fill="hsl({{ (hue + 20) % 360 }} 45% 40%)" opacity=".85"/>
+    <path d="M0 190 Q90 140 180 185 T320 170 V220 H0z" fill="hsl({{ (hue + 40) % 360 }} 50% 28%)" opacity=".9"/>
+  {% elif kind == 'video' %}
+    <rect width="320" height="220" fill="hsl({{ hue }} 40% 16%)" opacity=".55"/>
+    <circle cx="160" cy="110" r="38" fill="#fff" opacity=".92"/><path d="M148 90 L184 110 L148 130z" fill="hsl({{ hue }} 70% 40%)"/>
+    <rect x="16" y="196" width="288" height="5" rx="2.500" fill="#fff" opacity=".4"/><rect x="16" y="196" width="120" height="5" rx="2.500" fill="#fff"/>
+  {% elif kind == 'doc' %}
+    <rect x="86" y="18" width="148" height="190" rx="8" fill="#fff"/>
+    <rect x="102" y="36" width="84" height="12" rx="3" fill="hsl({{ hue }} 70% 55%)"/>
+    {% for i in range(8) %}<rect x="102" y="{{ 62 + i * 16 }}" width="{{ 116 if i % 3 != 2 else 78 }}" height="6" rx="3" fill="#cdd5ea"/>{% end %}
+  {% elif kind == 'audio' %}
+    <rect width="320" height="220" fill="hsl({{ hue }} 45% 18%)" opacity=".5"/>
+    {% for i in range(36) %}<rect x="{{ 18 + i * 8 }}" y="{{ 110 - (6 + (i * 37 % 29) * 2.600) }}" width="4.500" height="{{ 12 + (i * 37 % 29) * 5.200 }}" rx="2.200" fill="#fff" opacity="{{ 0.95 if i < 22 else 0.45 }}"/>{% end %}
+  {% elif kind == 'archive' %}
+    <rect x="80" y="40" width="160" height="150" rx="12" fill="#fff" opacity=".92"/>
+    {% for i in range(7) %}<rect x="150" y="{{ 40 + i * 14 }}" width="20" height="8" fill="hsl({{ hue }} 60% {{ 50 if i % 2 == 0 else 85 }}%)"/>{% end %}
+    <rect x="144" y="132" width="32" height="38" rx="6" fill="hsl({{ hue }} 60% 45%)"/>
+  {% elif kind == 'code' %}
+    <rect x="30" y="26" width="260" height="168" rx="10" fill="#14182b"/>
+    {% for i in range(9) %}<rect x="{{ 48 + (i % 3) * 18 }}" y="{{ 44 + i * 16 }}" width="{{ 40 + (i * 53 % 90) }}" height="7" rx="3.500" fill="hsl({{ (hue + i * 40) % 360 }} 80% 70%)"/><rect x="{{ 100 + (i % 3) * 18 + (i * 53 % 90) }}" y="{{ 44 + i * 16 }}" width="{{ 30 + (i * 29 % 60) }}" height="7" rx="3.500" fill="#4b5578"/>{% end %}
+  {% else %}
+    <path d="M48 70 h72 l16 18 h136 a10 10 0 0 1 10 10 v82 a10 10 0 0 1-10 10 H58 a10 10 0 0 1-10-10z" fill="#fff" opacity=".92"/>
+    <path d="M48 98 H304 v70 a10 10 0 0 1-10 10 H58 a10 10 0 0 1-10-10z" fill="hsl({{ hue }} 65% 55%)" opacity=".85"/>
+  {% end %}
+</svg>
+{% end %}
+
+{% def glyph(name: str) %}<svg viewBox="0 0 24 24" aria-hidden="true">{{ assets.icons[name] | safe }}</svg>{% end %}
+
+<main class="app">
+  <div class="wall" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <input class="vstate" type="radio" name="view" id="v-list" checked aria-label="List view">
+  <input class="vstate" type="radio" name="view" id="v-grid" aria-label="Icon view">
+
+  <div class="window">
+    <header class="titlebar">
+      <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+      <button class="ib" type="button" aria-label="Back">{{ glyph('chev-l') }}</button>
+      <button class="ib" type="button" aria-label="Forward">{{ glyph('chev-r') }}</button>
+      <div class="ttl"><b>{{ current }}</b><small>{{ files | length }} items</small></div>
+      <div class="grow"></div>
+      <div class="seg" role="radiogroup" aria-label="View"><label for="v-list" title="List">{{ glyph('list') }}</label><label for="v-grid" title="Icons">{{ glyph('grid') }}</label></div>
+      <button class="ib" type="button" aria-label="Share">{{ glyph('share') }}</button>
+      <button class="ib" type="button" aria-label="Tags">{{ glyph('tag') }}</button>
+      <form id="search-form" method="post" action="/files/search"><input id="search" class="search" type="search" name="q" placeholder="Search" aria-label="Search"></form>
+    </header>
+
+    <div class="body">
+      <nav class="side" aria-label="Sidebar">
+        {% for s in sidebar %}
+        <details open><summary>{{ s.title }}</summary>
+          {% for it in s.items %}<a href="/files/{{ it | lower }}" class="{{ 'on' if it == current else '' }}">{{ it }}</a>{% end %}
+        </details>
+        {% end %}
+        <form id="folder-form" class="mk" method="post" action="/files/folder"><input name="name" placeholder="New folder" aria-label="New folder name"></form>
+      </nav>
+
+      {% block browser %}
+      <section class="browser">
+        <div class="main">
+          <div class="head"><a href="?sort=name">Name</a><a href="?sort=kind">Kind</a><a href="?sort=size">Size</a><a href="?sort=modified">Modified</a></div>
+          <div class="rows" role="radiogroup" aria-label="Files">
+            {% for f in files %}
+            <label class="row" draggable="true">
+              <input type="radio" name="sel" id="f-{{ f.id }}" value="{{ f.id }}" {{ 'checked' if loop.first else '' }}>
+              <span class="thumb">{{ art(f.art, f.hue) }}</span>
+              <span class="nm">{{ f.name }}</span><span class="c">{{ f.kind }}</span><span class="c r">{{ f.size }}</span><span class="c">{{ f.mod }}</span>
+            </label>
+            {% end %}
+          </div>
+          <form id="upload-form" method="post" action="/files/upload" enctype="multipart/form-data">
+            <div class="drop"><span>Drop files here</span><input id="upload" type="file" name="files" multiple aria-label="Upload files"></div>
+          </form>
+          <div class="path"><span>Mac mini</span>{{ glyph('chev-r') }}<span>Documents</span>{{ glyph('chev-r') }}<b>{{ current }}</b><span class="sp">{{ files | length }} items, 238 GB available</span></div>
+        </div>
+        <aside class="preview" aria-label="Preview">
+          {% for f in files %}
+          <div class="pv" id="pv-{{ f.id }}">
+            <div class="stage"><div class="tilt">{{ art(f.art, f.hue) }}</div></div>
+            <h2>{{ f.name }}</h2><div class="k">{{ f.kind }} &middot; {{ f.size }}</div>
+            <dl><dt>Modified</dt><dd>{{ f.mod }}</dd><dt>Details</dt><dd>{{ f.dims }}</dd><dt>Where</dt><dd>Documents / {{ current }}</dd></dl>
+            {% if f.tags %}<div class="tags">{% for t in f.tags %}<span>{{ t }}</span>{% end %}</div>{% end %}
+            <div class="acts"><button class="ib" type="button" aria-label="Share">{{ glyph('share') }}</button><button class="ib" type="button" aria-label="Download">{{ glyph('download') }}</button><button class="ib" type="button" aria-label="Favorite">{{ glyph('star') }}</button><button class="ib" type="button" aria-label="Trash">{{ glyph('trash') }}</button></div>
+          </div>
+          {% end %}
+        </aside>
+      </section>
+      {% end %}
+    </div>
+  </div>
+</main>
+
+@interactions
+[search]
+on = "input"
+element = "search"
+do = "post"
+path = "/files/search"
+replace = "browser"
+
+[upload]
+on = "change"
+element = "upload"
+do = "post"
+path = "/files/upload"
+replace = "browser"
+
+[new_folder]
+on = "submit"
+element = "folder-form"
+do = "post"
+path = "/files/folder"
+replace = "browser"

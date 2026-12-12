@@ -1,0 +1,241 @@
+@bangle 1
+title = "level_editor.py | tumble-trek"
+description = "Desktop-style code editor: activity bar, file tree, tabs, syntax-highlighted editing, minimap, resizable terminal."
+lang = "en"
+route = "/desktop/editor"
+
+@data
+[types.CodeFile]
+id = "str"
+name = "str"
+lang = "str"
+lines = "list[list[list[str]]]"
+diag_line = "int"
+diag_text = "str"
+cursor = "str"
+
+[types.Leaf]
+name = "str"
+tab = "str"
+
+[types.Dir]
+name = "str"
+open = "bool"
+files = "list[Leaf]"
+
+[types.Out]
+cls = "str"
+text = "str"
+
+[types.Hit]
+file = "str"
+line = "int"
+text = "str"
+
+[types.Change]
+path = "str"
+status = "str"
+
+[assets]
+type = "dict[str, dict[str, str]]"
+file = "desktop-assets.json"
+
+[code]
+type = "list[CodeFile]"
+file = "editor-code.json"
+doc = "Tokens are produced outside Bangle (Pygments) and arrive as data: [class, text] pairs per line."
+
+[tree]
+type = "list[Dir]"
+value = [
+  {name = "src", open = true, files = [{name = "level_editor.py", tab = "1"}, {name = "sprites.ts", tab = "3"}, {name = "audio.py", tab = ""}]},
+  {name = "assets", open = true, files = [{name = "theme.css", tab = "2"}, {name = "tiles.png", tab = ""}, {name = "logo.svg", tab = ""}]},
+  {name = "levels", open = false, files = [{name = "01-meadow.json", tab = ""}, {name = "02-caves.json", tab = ""}]},
+  {name = "tests", open = false, files = [{name = "test_levels.py", tab = ""}]},
+]
+
+[root_files]
+type = "list[str]"
+value = ["README.md", "pyproject.toml", ".gitignore"]
+
+[hits]
+type = "list[Hit]"
+value = [
+  {file = "level_editor.py", line = 19, text = "def at(self, x: int, y: int) -> int:"},
+  {file = "level_editor.py", line = 32, text = "return problems  # TODO: check spawn points"},
+  {file = "theme.css", line = 11, text = ".tile:hover { transform: scale(1.08); }"},
+]
+
+[changes]
+type = "list[Change]"
+value = [
+  {path = "src/level_editor.py", status = "M"},
+  {path = "assets/theme.css", status = "M"},
+  {path = "levels/02-caves.json", status = "A"},
+  {path = "notes.txt", status = "U"},
+]
+
+[term]
+type = "list[Out]"
+value = [
+  {cls = "d", text = "Last login: Sat Dec 12 09:58:11 on ttys002"},
+  {cls = "c", text = "python src/level_editor.py"},
+  {cls = "o", text = "01-meadow ok"},
+  {cls = "w", text = "02-caves ['02-caves: tile count does not match size']"},
+  {cls = "o", text = "03-sky ok"},
+  {cls = "c", text = "git status --short"},
+  {cls = "o", text = " M src/level_editor.py"},
+  {cls = "o", text = " M assets/theme.css"},
+  {cls = "g", text = "A  levels/02-caves.json"},
+  {cls = "c", text = "pytest -q tests/test_levels.py"},
+  {cls = "g", text = "..                                                       [100%]"},
+  {cls = "g", text = "2 passed in 0.04s"},
+]
+
+@layout
+<style>
+@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mono Bangle"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
+:root { --bg: #11131d; --bg2: #161927; --bg3: #0d0f18; --line: #232840; --ink: #d7dcf2; --dim: #7a84ab; --acc: #7c5cff; --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Bangle", ui-monospace, monospace; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg3); color: var(--ink); font: 400 12.5px/1.4 var(--sans); }
+.ide { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.st { position: absolute; opacity: 0; pointer-events: none; }
+.titlebar { flex: none; height: 38px; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: linear-gradient(180deg, #1c2033, #151828); border-bottom: 1px solid var(--line); }
+.lights { display: flex; gap: 8px; } .lights i { width: 12px; height: 12px; border-radius: 50%; } .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.titlebar .t { flex: 1; text-align: center; color: var(--dim); font-size: 12px; } .titlebar .t b { color: var(--ink); font-weight: 560; }
+.ib { display: inline-grid; place-items: center; width: 28px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: #8d97bf; padding: 0; cursor: pointer; } .ib:hover { background: #262b44; color: #fff; } .ib:focus-visible { outline: 2px solid var(--acc); }
+.ib svg, .act label svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.work { flex: 1; min-height: 0; display: flex; }
+.act { flex: none; width: 46px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; background: var(--bg3); border-right: 1px solid var(--line); }
+.act label { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: #6c769f; cursor: pointer; position: relative; } .act label:hover { color: #fff; }
+.act .sp { flex: 1; }
+{% for n in ['1', '2', '3'] %}.ide:has(#act-{{ n }}:checked) label[for="act-{{ n }}"] { color: #fff; background: #20253b; } .ide:has(#act-{{ n }}:checked) label[for="act-{{ n }}"]::before { content: ""; position: absolute; left: -5px; top: 8px; bottom: 8px; width: 2px; background: linear-gradient(180deg, #ff9ad5, #7c5cff, #3ee0b0); border-radius: 2px; } .ide:has(#act-{{ n }}:focus-visible) label[for="act-{{ n }}"] { outline: 2px solid var(--acc); } .ide:has(#act-{{ n }}:checked) #sb-{{ n }} { display: block; }
+{% end %}
+.side { flex: none; width: 250px; min-width: 170px; max-width: 420px; resize: horizontal; overflow: auto; background: var(--bg2); border-right: 1px solid var(--line); }
+.sb { display: none; padding: 8px 0; } .sb h4 { margin: 4px 14px 8px; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); font-weight: 650; }
+.sb details > summary { cursor: pointer; padding: 3px 14px; list-style: none; font-weight: 560; color: #b9c1e6; } .sb details > summary::before { content: "\25B8"; display: inline-block; width: 14px; color: var(--dim); } .sb details[open] > summary::before { content: "\25BE"; } .sb details > summary:hover { background: #1e2338; } .sb summary:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
+.sb .f, .sb .root { display: block; padding: 3px 14px 3px 34px; color: #aab3d9; cursor: default; } .sb .root { padding-left: 28px; } .sb label.f { cursor: pointer; color: var(--ink); } .sb .f:hover, .sb .root:hover { background: #1e2338; }
+{% for f in code %}.ide:has(#tab-{{ f.id }}:checked) label.f[for="tab-{{ f.id }}"] { background: #262c48; color: #fff; }
+{% end %}
+.sb input[type=search] { display: block; width: calc(100% - 24px); margin: 0 12px 10px; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg3); color: var(--ink); font: inherit; } .sb input:focus { outline: 2px solid var(--acc); border-color: transparent; }
+.hit { padding: 4px 14px; border-top: 1px solid #1d2136; } .hit b { display: block; font-weight: 560; color: #b9c1e6; } .hit span { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.chg { display: flex; justify-content: space-between; padding: 3px 14px; font-family: var(--mono); font-size: 11.5px; } .chg b { font-weight: 700; } .chg .M { color: #ffd479; } .chg .A { color: #7fe3a5; } .chg .U { color: #8ee8ff; }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.edwrap { flex: none; height: 540px; min-height: 160px; max-height: calc(100% - 120px); resize: vertical; overflow: hidden; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.tabs { flex: none; display: flex; background: var(--bg2); height: 34px; border-bottom: 1px solid var(--line); overflow: hidden; }
+.tab { display: flex; align-items: center; gap: 8px; padding: 0 16px; color: var(--dim); border-right: 1px solid var(--line); cursor: pointer; font-size: 12.5px; position: relative; } .tab:hover { color: var(--ink); } .tab.mod::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #c9b8ff; }
+{% for f in code %}.ide:has(#tab-{{ f.id }}:checked) label.tab[for="tab-{{ f.id }}"] { background: var(--bg); color: #fff; box-shadow: inset 0 2px 0 var(--acc); } .ide:has(#tab-{{ f.id }}:focus-visible) label.tab[for="tab-{{ f.id }}"] { outline: 2px solid var(--acc); outline-offset: -2px; } .ide:has(#tab-{{ f.id }}:checked) #ed-{{ f.id }} { display: grid; }
+{% end %}
+.crumbs { grid-column: 1 / -1; padding: 5px 16px; background: var(--bg); color: var(--dim); font-size: 11.5px; border-bottom: 1px solid #1a1e32; }
+.ed { display: none; flex: 1; min-height: 0; background: var(--bg); grid-template-columns: minmax(0, 1fr) 74px; grid-template-rows: auto minmax(0, 1fr); }
+.scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px 0; }
+.code { margin: 0; min-width: max-content; font: 400 13px/1.62 var(--mono); counter-reset: ln; outline: none; caret-color: #fff; tab-size: 4; }
+.ln { position: relative; padding: 0 24px 0 62px; min-height: 1.62em; white-space: pre; counter-increment: ln; }
+.ln::before { content: counter(ln); position: absolute; left: 0; width: 42px; text-align: right; color: #4b5478; user-select: none; }
+.ln.cur { background: rgba(124,92,255,.12); box-shadow: inset 2px 0 0 var(--acc); } .ln.cur::before { color: #c9b8ff; }
+.ghost { margin-left: 18px; color: #e5b567; font-style: italic; opacity: .85; user-select: none; }
+.k { color: #c4a7ff; } .f { } .code .f { color: #8ee8ff; } .t { color: #ffd479; } .d { color: #ffb86c; } .b { color: #7fe3c1; } .s { color: #a8f0a0; } .n { color: #ffb86c; } .c { color: #66709a; font-style: italic; } .o { color: #8fa0d6; } .p { color: #8d98c0; } .v { color: #e8ecff; }
+.mini { flex: none; width: 74px; padding: 10px 8px; background: #0f111b; border-left: 1px solid #1a1e32; overflow: hidden; } .mini i { display: block; height: 3px; margin: 0 0 1px; border-radius: 1px; background: #3d466c; opacity: .8; }
+.panel { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg2); }
+.ptabs { flex: none; display: flex; gap: 2px; height: 30px; align-items: flex-end; padding: 0 12px; border-bottom: 1px solid var(--line); } .ptabs label { padding: 5px 12px; color: var(--dim); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; border-bottom: 2px solid transparent; } .ptabs label:hover { color: var(--ink); }
+{% for n in ['1', '2', '3'] %}.ide:has(#pt-{{ n }}:checked) label[for="pt-{{ n }}"] { color: #fff; border-bottom-color: var(--acc); } .ide:has(#pt-{{ n }}:focus-visible) label[for="pt-{{ n }}"] { outline: 2px solid var(--acc); } .ide:has(#pt-{{ n }}:checked) #pp-{{ n }} { display: block; }
+{% end %}
+.pp { display: none; flex: 1; min-height: 0; overflow: auto; padding: 8px 14px; font: 400 12.5px/1.55 var(--mono); }
+.pp .c::before { content: "$ "; color: #7fe3a5; } .pp .c { color: #fff; } .pp .o { color: #b7c0e6; font-style: normal; } .pp .d { color: #66709a; } .pp .w { color: #ffd479; } .pp .g { color: #7fe3a5; } .pp .e { color: #ff8da1; }
+.tform { display: flex; align-items: center; gap: 8px; margin-top: 2px; } .tform span { color: #7fe3a5; } .tform input { flex: 1; border: 0; background: transparent; color: #fff; font: inherit; outline: none; caret-color: #fff; } .tform:focus-within { background: rgba(124,92,255,.1); }
+.status { flex: none; height: 24px; display: flex; align-items: center; gap: 16px; padding: 0 12px; font-size: 11.5px; color: #fff; background: linear-gradient(90deg, #5b3fd8, #7c5cff 40%, #2fb99a); } .status .sp { flex: 1; } .status .ib { width: 22px; height: 20px; color: #fff; } .status .ib svg { width: 14px; height: 14px; }
+</style>
+
+{% def glyph(name: str) %}<svg viewBox="0 0 24 24" aria-hidden="true">{{ assets.icons[name] | safe }}</svg>{% end %}
+
+<main class="ide">
+  {% for n in ['1', '2', '3'] %}<input class="st" type="radio" name="act" id="act-{{ n }}" aria-label="Sidebar view {{ n }}" {{ 'checked' if n == '1' else '' }}>{% end %}
+  {% for f in code %}<input class="st" type="radio" name="tab" id="tab-{{ f.id }}" aria-label="{{ f.name }}" {{ 'checked' if loop.first else '' }}>{% end %}
+  {% for n in ['1', '2', '3'] %}<input class="st" type="radio" name="pt" id="pt-{{ n }}" aria-label="Panel {{ n }}" {{ 'checked' if n == '1' else '' }}>{% end %}
+
+  <header class="titlebar">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="t"><b>level_editor.py</b> &mdash; tumble-trek</div>
+    <button class="ib" type="button" aria-label="Toggle sidebar">{{ glyph('sidebar') }}</button>
+    <button class="ib" type="button" aria-label="Layout">{{ glyph('layers') }}</button>
+  </header>
+
+  <div class="work">
+    <nav class="act" aria-label="Activity bar">
+      <label for="act-1" title="Explorer">{{ glyph('file') }}</label>
+      <label for="act-2" title="Search">{{ glyph('search') }}</label>
+      <label for="act-3" title="Source control">{{ glyph('branch') }}</label>
+      <label class="sp"></label>
+      <label title="Settings">{{ glyph('gear') }}</label>
+    </nav>
+
+    <aside class="side" aria-label="Sidebar">
+      <section class="sb" id="sb-1"><h4>Explorer</h4>
+        <details open><summary>tumble-trek</summary>
+          {% for d in tree %}
+          <details {{ 'open' if d.open else '' }}><summary style="padding-left: 28px">{{ d.name }}</summary>
+            {% for lf in d.files %}{% if lf.tab %}<label class="f" for="tab-{{ lf.tab }}" style="padding-left: 46px">{{ lf.name }}</label>{% else %}<span class="f" style="padding-left: 46px">{{ lf.name }}</span>{% end %}{% end %}
+          </details>
+          {% end %}
+          {% for r in root_files %}<span class="root">{{ r }}</span>{% end %}
+        </details>
+      </section>
+      <section class="sb" id="sb-2"><h4>Search</h4>
+        <form id="search-form" method="post" action="/editor/search"><input id="search" type="search" name="q" placeholder="Search in files" aria-label="Search in files" accesskey="s"></form>
+        {% block search_results %}<div>{% for h in hits %}<div class="hit"><b>{{ h.file }}</b><span>{{ h.line }}: {{ h.text }}</span></div>{% end %}</div>{% end %}
+      </section>
+      <section class="sb" id="sb-3"><h4>Changes</h4>
+        {% for c in changes %}<div class="chg"><span>{{ c.path }}</span><b class="{{ c.status }}">{{ c.status }}</b></div>{% end %}
+      </section>
+    </aside>
+
+    <div class="col">
+      <div class="edwrap">
+        <div class="tabs" role="tablist">{% for f in code %}<label class="tab{{ ' mod' if f.id != '3' else '' }}" for="tab-{{ f.id }}">{{ f.name }}</label>{% end %}</div>
+        {% for f in code %}
+        <section class="ed" id="ed-{{ f.id }}">
+          <div class="crumbs">tumble-trek &rsaquo; {{ 'assets' if f.lang == 'css' else 'src' }} &rsaquo; {{ f.name }}</div>
+          <div class="scroll"><pre class="code" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="{{ f.name }}">{% for l in f.lines %}<div class="ln{{ ' cur' if loop.index == f.diag_line else '' }}">{% for t in l %}<span class="{{ t[0] }}">{{ t[1] }}</span>{% end %}{% if loop.index == f.diag_line and f.diag_text %}<span class="ghost" contenteditable="false">{{ f.diag_text }}</span>{% end %}</div>{% end %}</pre></div>
+          <div class="mini" aria-hidden="true">{% for l in f.lines %}{% let n = 0 %}{% for t in l %}{% let n = n + (t[1] | length) %}{% end %}<i style="width: {{ [n * 1.4, 54] | min }}px"></i>{% end %}</div>
+        </section>
+        {% end %}
+      </div>
+
+      <section class="panel" aria-label="Panel">
+        <div class="ptabs"><label for="pt-1">Terminal</label><label for="pt-2">Problems</label><label for="pt-3">Output</label></div>
+        {% block terminal %}
+        <div class="pp" id="pp-1">
+          {% for o in term %}<div class="{{ o.cls }}">{{ o.text }}</div>{% end %}
+          <form id="term-form" class="tform" method="post" action="/editor/run"><span>$</span><input id="term-input" name="cmd" autocomplete="off" spellcheck="false" aria-label="Terminal input" accesskey="t"></form>
+        </div>
+        <div class="pp" id="pp-2"><div class="w">level_editor.py:32  TODO: check spawn points</div></div>
+        <div class="pp" id="pp-3"><div class="d">[tests] collected 2 items</div><div class="g">[tests] 2 passed</div></div>
+        {% end %}
+      </section>
+    </div>
+    <div style="display:none"></div>
+  </div>
+
+  <footer class="status">
+    <button class="ib" type="button" aria-label="Branch">{{ glyph('branch') }}</button><span>main</span><span>1 problem</span>
+    <span class="sp"></span><span>{{ code[0].cursor }}</span><span>Spaces: 4</span><span>UTF-8</span><span>Python</span>
+  </footer>
+</main>
+
+@interactions
+[run_command]
+on = "submit"
+element = "term-form"
+do = "post"
+path = "/editor/run"
+replace = "terminal"
+
+[search_files]
+on = "input"
+element = "search"
+do = "post"
+path = "/editor/search"
+replace = "search_results"
+

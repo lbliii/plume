@@ -1,0 +1,147 @@
+@bangle 1
+title = "System Settings"
+description = "Desktop-style settings: category sidebar, grouped panels, toggles, sliders, pickers. State comes from the host."
+lang = "en"
+route = "/desktop/settings"
+
+@data
+[types.Row]
+key = "str"
+label = "str"
+desc = "str"
+kind = "str"
+on = "bool"
+value = "str"
+options = "list[str]"
+num = "int"
+
+[types.Group]
+title = "str"
+rows = "list[Row]"
+
+[types.Panel]
+id = "str"
+title = "str"
+groups = "list[Group]"
+
+[types.Cat]
+id = "str"
+name = "str"
+
+[assets]
+type = "dict[str, dict[str, str]]"
+file = "desktop-assets.json"
+
+[panels]
+type = "list[Panel]"
+file = "settings-panels.json"
+
+[overrides]
+type = "dict[str, bool]"
+input = true
+default = {}
+doc = "Toggle values the host has saved. A toggle uses its saved value when present, otherwise the page default."
+
+[cats]
+type = "list[list[Cat]]"
+value = [
+  [{id = "network", name = "Network"}, {id = "notifications", name = "Notifications"}, {id = "sound", name = "Sound"}],
+  [{id = "appearance", name = "Appearance"}, {id = "display", name = "Displays"}, {id = "battery", name = "Battery"}],
+  [{id = "privacy", name = "Privacy & Security"}],
+]
+
+@layout
+<style>
+@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --ink: #1d1d27; --dim: #7d7d8e; --acc: #7c5cff; --sep: rgba(60,60,90,.12); --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { font: 400 13px/1.4 var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; background: #ecebf3; }
+.win { position: fixed; inset: 0; display: flex; background: radial-gradient(700px 500px at 0% 0%, #ffe0f3, transparent 65%), radial-gradient(600px 500px at 0% 100%, #cfeaff, transparent 65%), #efeef6; }
+.st { position: absolute; opacity: 0; pointer-events: none; }
+.side { flex: none; width: 250px; min-width: 200px; max-width: 360px; resize: horizontal; overflow: auto; padding: 0 12px 14px; background: rgba(255,255,255,.5); backdrop-filter: blur(28px) saturate(1.7); -webkit-backdrop-filter: blur(28px) saturate(1.7); border-right: 1px solid rgba(120,120,160,.2); }
+.lights { display: flex; gap: 8px; height: 52px; align-items: center; padding-left: 6px; } .lights i { width: 12px; height: 12px; border-radius: 50%; } .lights i:nth-child(1) { background: #ff5f57; } .lights i:nth-child(2) { background: #febc2e; } .lights i:nth-child(3) { background: #28c840; }
+.find input { width: 100%; height: 28px; padding: 0 11px; border: 0; border-radius: 8px; background: rgba(255,255,255,.75); box-shadow: inset 0 0 0 1px rgba(120,120,160,.25); font: inherit; color: var(--ink); } .find input::placeholder { color: #9a9ab0; } .find input:focus { outline: 2px solid var(--acc); }
+.me { display: flex; align-items: center; gap: 10px; margin: 14px 4px 10px; } .me .av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 650; font-size: 17px; background: conic-gradient(from 160deg, #ff9ad5, #7c5cff, #3ee0b0, #ffd86b, #ff9ad5); box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); } .me b { display: block; font-weight: 620; } .me small { color: var(--dim); }
+.grp { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--sep); } .grp:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+.cat { display: block; padding: 6px 12px; margin: 1px 0; border-radius: 7px; cursor: default; font-size: 13.5px; } .cat:hover { background: rgba(255,255,255,.55); }
+{% for p in panels %}.win:has(#cat-{{ p.id }}:checked) label[for="cat-{{ p.id }}"] { background: linear-gradient(135deg, #8a6bff, #6d7dff 60%, #4fb6ff); color: #fff; font-weight: 580; box-shadow: 0 2px 8px rgba(110,100,240,.4); }
+.win:has(#cat-{{ p.id }}:focus-visible) label[for="cat-{{ p.id }}"] { outline: 2px solid #4a3bd0; outline-offset: 1px; }
+.win:has(#cat-{{ p.id }}:checked) #pn-{{ p.id }} { display: block; }
+.win:has(#cat-{{ p.id }}:checked) .ttl::after { content: "{{ p.title }}"; }
+{% end %}
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: rgba(247,247,251,.78); }
+.bar { flex: none; height: 52px; display: flex; align-items: center; gap: 4px; padding: 0 16px; } .ib { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 7px; background: transparent; color: #7d7d96; padding: 0; } .ib svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ttl { margin-left: 8px; font-size: 15px; font-weight: 650; }
+.scroll { flex: 1; overflow: auto; padding: 4px 0 40px; scrollbar-width: thin; }
+.pn { display: none; max-width: 760px; margin: 0 auto; padding: 0 24px; }
+.pn h2 { margin: 6px 0 14px; font-size: 22px; letter-spacing: -.01em; font-weight: 700; }
+.gt { margin: 18px 6px 6px; color: var(--dim); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.box { background: rgba(255,255,255,.88); border-radius: 12px; box-shadow: 0 0 0 1px rgba(100,100,140,.14), 0 1px 3px rgba(60,60,110,.06); }
+.r { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 44px; padding: 8px 14px; border-top: 1px solid var(--sep); } .r:first-child { border-top: 0; }
+.r .tx b { display: block; font-weight: 500; } .r .tx small { color: var(--dim); font-size: 11.5px; }
+.sw { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 38px; height: 22px; margin: 0; border-radius: 11px; background: #d2d2de; cursor: pointer; transition: background .2s; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); } .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.sw:checked { background: linear-gradient(135deg, #8a6bff, #4fb6ff); } .sw:checked::after { transform: translateX(16px); } .sw:focus-visible { outline: 2px solid #4a3bd0; outline-offset: 2px; }
+.rg { appearance: none; -webkit-appearance: none; width: 190px; height: 18px; margin: 0; background: transparent; overflow: hidden; border-radius: 9px; cursor: pointer; }
+.rg::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #d2d2de; }
+.rg::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35), -400px 0 0 396px #7c5cff; }
+.rg:focus-visible { outline: 2px solid #4a3bd0; outline-offset: 2px; }
+.pop { height: 26px; min-width: 150px; padding: 0 10px; border: 0; border-radius: 7px; font: inherit; color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px rgba(100,100,140,.25), 0 1px 2px rgba(60,60,110,.08); } .pop:focus-visible { outline: 2px solid #4a3bd0; }
+.val { color: var(--dim); font-variant-numeric: tabular-nums; }
+.segi, .sws { display: inline-flex; gap: 6px; } .segi label { display: grid; place-items: center; width: 52px; height: 32px; border-radius: 8px; cursor: pointer; color: #5c5c78; background: #fff; box-shadow: inset 0 0 0 1px rgba(100,100,140,.25); } .segi svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .segi input { position: absolute; opacity: 0; } .segi label:has(input:checked) { background: linear-gradient(135deg, #8a6bff, #4fb6ff); color: #fff; box-shadow: 0 2px 8px rgba(110,100,240,.4); } .segi label:has(input:focus-visible) { outline: 2px solid #4a3bd0; outline-offset: 2px; }
+.sws label { position: relative; width: 22px; height: 22px; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15), inset 0 -3px 5px rgba(0,0,0,.15), inset 0 3px 5px rgba(255,255,255,.35); } .sws input { position: absolute; opacity: 0; } .sws label:has(input:checked) { outline: 2px solid #fff; box-shadow: 0 0 0 4px rgba(120,100,230,.55); } .sws label:has(input:focus-visible) { outline: 2px solid #4a3bd0; outline-offset: 3px; }
+.saved { position: fixed; right: 22px; bottom: 18px; padding: 7px 14px; border-radius: 99px; background: rgba(30,30,50,.85); color: #fff; font-size: 12px; opacity: 0; transition: opacity .2s; }
+.saved:not(:empty) { opacity: 1; }
+</style>
+
+{% def glyph(name: str) %}<svg viewBox="0 0 24 24" aria-hidden="true">{{ assets.icons[name] | safe }}</svg>{% end %}
+
+<main class="win">
+  {% for p in panels %}<input class="st" type="radio" name="cat" id="cat-{{ p.id }}" aria-label="{{ p.title }}" {{ 'checked' if p.id == 'sound' else '' }}>{% end %}
+
+  <aside class="side" aria-label="Categories">
+    <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="find"><input id="find" type="search" placeholder="Search" aria-label="Search settings"></div>
+    <div class="me"><span class="av">L</span><div><b>Lawrence Lane</b><small>Apple Account</small></div></div>
+    <div class="grp"></div>
+    {% for g in cats %}<div class="grp">{% for c in g %}<label class="cat" for="cat-{{ c.id }}">{{ c.name }}</label>{% end %}</div>{% end %}
+  </aside>
+
+  <section class="main">
+    <div class="bar"><button class="ib" type="button" aria-label="Back">{{ glyph('chev-l') }}</button><button class="ib" type="button" aria-label="Forward">{{ glyph('chev-r') }}</button><span class="ttl"></span></div>
+    <form id="prefs" class="scroll" method="post" action="/settings/save">
+      {% for p in panels %}
+      <div class="pn" id="pn-{{ p.id }}">
+        <h2>{{ p.title }}</h2>
+        {% for g in p.groups %}
+        <div class="gt">{{ g.title }}</div>
+        <div class="box">
+          {% for r in g.rows %}
+          {% let k = p.id ~ '.' ~ r.key %}
+          <div class="r">
+            <div class="tx"><b>{{ r.label }}</b>{% if r.desc %}<small>{{ r.desc }}</small>{% end %}</div>
+            {% if r.kind == 'toggle' %}<input class="sw" type="checkbox" name="{{ k }}" {{ 'checked' if (overrides[k] if k in overrides else r.on) else '' }} aria-label="{{ r.label }}">
+            {% elif r.kind == 'slider' %}<input class="rg" type="range" min="0" max="100" name="{{ k }}" value="{{ r.num }}" aria-label="{{ r.label }}">
+            {% elif r.kind == 'select' %}<select class="pop" name="{{ k }}" aria-label="{{ r.label }}">{% for o in r.options %}<option {{ 'selected' if o == r.value else '' }}>{{ o }}</option>{% end %}</select>
+            {% elif r.kind == 'icons' %}<div class="segi" role="radiogroup" aria-label="{{ r.label }}">{% for o in r.options %}<label title="{{ o }}"><input type="radio" name="{{ k }}" value="{{ o }}" {{ 'checked' if o == r.value else '' }} aria-label="{{ o }}">{{ glyph(o) }}</label>{% end %}</div>
+            {% elif r.kind == 'swatches' %}<div class="sws" role="radiogroup" aria-label="{{ r.label }}">{% for o in r.options %}<label style="background: {{ o }}"><input type="radio" name="{{ k }}" value="{{ o }}" {{ 'checked' if o == r.value else '' }} aria-label="{{ o }}"></label>{% end %}</div>
+            {% else %}<span class="val">{{ r.value }}</span>{% end %}
+          </div>
+          {% end %}
+        </div>
+        {% end %}
+      </div>
+      {% end %}
+    </form>
+  </section>
+  {% block saved_note %}<div class="saved" role="status"></div>{% end %}
+</main>
+
+@interactions
+[save_prefs]
+on = "change"
+element = "prefs"
+do = "post"
+path = "/settings/save"
+replace = "saved_note"
+
