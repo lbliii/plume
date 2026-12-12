@@ -125,6 +125,20 @@
       if (slot) slot.textContent = "";
     }
 
+    /* HX-Trigger on a reply: "name", "a,b" or {"name": detail}. The events fire on the body, so a hidden
+       htmx refresher with hx-trigger="name from:body" (partial-refresh regions) runs. */
+    function fireTriggers(raw, el) {
+      let events = {};
+      try {
+        const v = JSON.parse(raw);
+        events = v && typeof v === "object" ? v : { [String(v)]: null };
+      } catch {
+        for (const n of raw.split(",")) if (n.trim()) events[n.trim()] = null;
+      }
+      const at = el && el.isConnected ? el : d.body;
+      for (const [name, detail] of Object.entries(events)) at.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+    }
+
     async function send(el, form, submitter) {
       if (el.hasAttribute("data-plume-busy")) return; // double submit: ignore while in flight
       const url = el.getAttribute("data-plume-path");
@@ -154,6 +168,8 @@
           const html = await res.text();
           clearReport(el);
           P.swap(res.headers.get("X-Plume-Region") || target, html, mode);
+          const trigger = res.headers.get("HX-Trigger");
+          if (trigger) fireTriggers(trigger, el);
           el.setAttribute("data-plume-state", res.ok ? "ok" : "invalid");
           if (res.ok && form && el === form && el.hasAttribute("data-plume-reset")) form.reset();
         } else {

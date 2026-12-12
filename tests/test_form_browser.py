@@ -132,3 +132,20 @@ def test_without_javascript_the_form_posts_the_whole_page(browser, base):
     pg.wait_for_selector("#messages li:text('no-js-post')")
     assert pg.url.rstrip("/").endswith("/send")
     ctx.close()
+
+
+def test_a_reply_header_hx_trigger_fires_events_on_the_body(page):
+    page.evaluate("window.__fired = []; document.body.addEventListener('plume:refresh:feed', e => window.__fired.push(e.detail))")
+    page.route("**/send", lambda r: r.fulfill(status=200, headers={"HX-Trigger": '{"plume:refresh:feed": {"n": 1}}', "X-Plume-Region": "messages"}, body='<ul id="messages"></ul>'))
+    page.fill("textarea[name=text]", "refresh please")
+    page.click("#send-form button")
+    page.wait_for_function("window.__fired.length === 1")
+    assert page.evaluate("window.__fired[0].n") == 1
+
+
+def test_a_plain_name_list_in_hx_trigger_also_fires(page):
+    page.evaluate("window.__n = 0; for (const n of ['a:x', 'b:y']) document.body.addEventListener(n, () => window.__n++)")
+    page.route("**/send", lambda r: r.fulfill(status=200, headers={"HX-Trigger": "a:x, b:y", "X-Plume-Region": "messages"}, body='<ul id="messages"></ul>'))
+    page.fill("textarea[name=text]", "two events")
+    page.click("#send-form button")
+    page.wait_for_function("window.__n === 2")
