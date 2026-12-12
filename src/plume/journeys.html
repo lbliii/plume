@@ -58,7 +58,7 @@ footer{margin-top:20px;color:var(--mute);font-size:13px}
 <main>
 <header><div class="brand"><svg width="27" height="27" viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M4 26L22 8M10 20C6 7 18 2 28 2C28 12 23 24 10 20Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Plume</div><small>Rendered navigation</small></header>
 <h1>Journey map</h1>
-<p>Choose an entry and a destination to find the shortest path through page links.</p>
+<p id="intro">Choose an entry and a destination to find the shortest path through page links.</p>
 <div class="paths"><label>Entry page<select id="start"></select></label><button id="swap" aria-label="Reverse the path">⇄</button><label>Destination<select id="end"></select></label></div>
 <div id="path" aria-live="polite"><span id="count"></span><div id="steps"></div></div>
 <div id="notes"></div><div class="stats" id="stats"></div>
@@ -74,6 +74,7 @@ footer{margin-top:20px;color:var(--mute);font-size:13px}
 const el=id=>document.getElementById(id);
 const report=JSON.parse(el("data").textContent), pages=report.pages, acts=report.actions;
 const paths=Object.keys(pages).sort(), start=el("start"), end=el("end");
+const single=paths.length===1 && !report.to && !report.omitted && pages[report.from];
 function add(parent,tag,text,cls){
   const n=document.createElement(tag);
   if(text!=null)n.textContent=text;
@@ -117,6 +118,7 @@ function inspect(p){
   const groups=el("actions");
   groups.replaceChildren();
   for(const [label, ids, incoming] of [["Actions and exits",info.out,false],["Incoming links",info.in,true]]){
+    if(single && incoming)continue;
     const group=add(groups,"div",null,"group");
     add(group,"div",label+" · "+ids.length,"tag");
     if(!ids.length)add(group,"p",incoming?"No other mapped page links here.":"No visible controls found in this snapshot.");
@@ -134,7 +136,7 @@ function inspect(p){
       }
     }
   }
-  list();
+  if(!single)list();
 }
 function list(){
   el("stats").replaceChildren();
@@ -171,7 +173,30 @@ function draw(){
   inspect(t);
 }
 for(const p of paths)for(const sel of [start,end])sel.add(new Option(p,p));
-if(paths.length){
+if(single){
+  el("intro").textContent="One rendered page. Search by control label or target. Runtime outcomes need a browser.";
+  document.querySelector(".paths").remove();
+  el("stats").remove();
+  el("count").textContent=acts.length+(acts.length===1?" action":" actions");
+  add(el("steps"),"small",unresolved.size+" unresolved · "+report.external_exits.length+" external");
+  document.querySelector(".grid").style.marginTop="20px";
+  document.querySelector("aside h2").textContent="Find actions";
+  const search=el("search");
+  search.placeholder="Label or target";
+  search.setAttribute("aria-label","Find an action");
+  inspect(paths[0]);
+  search.oninput=()=>{
+    const needle=search.value.toLowerCase();
+    let found=0;
+    for(const row of document.querySelectorAll(".action")){
+      const show=row.textContent.toLowerCase().includes(needle);
+      row.style.display=show?"":"none";
+      if(show)found++;
+    }
+    el("pages").textContent=found+" of "+acts.length+" matching";
+  };
+  search.oninput();
+}else if(paths.length){
   start.value=pages[report.from]?report.from:paths[0];
   end.value=pages[report.to]?report.to:paths.reduce((best,p)=>(pages[p].distance??-1)>(pages[best].distance??-1)?p:best,paths[0]);
   el("swap").onclick=()=>{[start.value,end.value]=[end.value,start.value];draw()};
