@@ -139,10 +139,12 @@ class PlumeRoutes:
     stays on screen. Otherwise the client is sent to the URL with a full load.
     """
 
-    def __init__(self, directory: str | Path) -> None:
+    def __init__(self, directory: str | Path, *, state_namespace: Any = None) -> None:
+        """state_namespace(request) -> str splits kept state (@keep) by tenant or user."""
         from plume.routes import RouteTree
 
         self.tree = RouteTree.load(directory)
+        self.state_namespace = state_namespace
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
@@ -154,6 +156,7 @@ class PlumeRoutes:
 
         async def handler(request: Request) -> Any:
             path = request.path[len(base):] or "/"
+            ns = str(self.state_namespace(request)) if self.state_namespace is not None else ""
             try:
                 target = request.htmx_target_id if request.is_htmx else None
                 if target and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
@@ -161,9 +164,9 @@ class PlumeRoutes:
                     current = request.headers.get("hx-current-url")
                     previous = urlsplit(current).path[len(base):] if current else None
                     if tree.shared_depth(path, depth, previous):
-                        return Response(tree.render(path, from_slot=depth))
+                        return Response(tree.render(path, from_slot=depth, namespace=ns))
                     return Response("").with_header("HX-Redirect", request.path)
-                return Response(tree.render(path))
+                return Response(tree.render(path, namespace=ns))
             except RouteNotFound:
                 return Response("<h1>Not found</h1>", status=404)
 
@@ -185,7 +188,7 @@ class PlumeRoutes:
             )
 
 
-def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any:
+def route_app(directory: str | Path, *, prefix: str = "/", state_namespace: Any = None, **config: Any) -> Any:
     """One Chirp app serving one route tree, the same for the web and the desktop host.
 
     Turns on what partial swaps need: managed htmx and view transitions (same-document
@@ -202,5 +205,5 @@ def route_app(directory: str | Path, *, prefix: str = "/", **config: Any) -> Any
     settings: dict[str, Any] = {"htmx": True, "view_transitions": "full"}
     settings.update(config)
     app = App(config=AppConfig(**settings))
-    app.mount(prefix, PlumeRoutes(directory))
+    app.mount(prefix, PlumeRoutes(directory, state_namespace=state_namespace))
     return app

@@ -17,6 +17,7 @@ from plume.model import (
     FileSource,
     Interaction,
     InputSource,
+    Keep,
     Layout,
     LiteralSource,
     PageMeta,
@@ -28,7 +29,7 @@ from plume.model import (
 )
 from plume.types import TypeSyntaxError, parse_type
 
-SECTION_ORDER = ("plume", "data", "layout", "interactions")
+SECTION_ORDER = ("plume", "data", "layout", "interactions", "keep")
 RESERVED_SECTIONS = ("style", "head")
 # CSS at-rules that may start a line inside @layout (<style> blocks) without being a section.
 CSS_AT_RULES = frozenset(
@@ -40,6 +41,9 @@ _TOML_LINE = re.compile(r"\(at line (\d+)")
 META_KEYS = ("title", "lang", "description", "route")
 DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick")
 INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "state", "to")
+KEEP_KEYS = ("field", "element", "by", "clear", "version", "max_age")
+_AGE = re.compile(r"^([1-9][0-9]*)([smhd])$")
+_AGE_UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
 
 
 @dataclass(slots=True)
@@ -72,6 +76,7 @@ def parse(text: str, report: Report, path: Path | None = None) -> PlumeDocument 
     types: tuple[RecordType, ...] = ()
     data: tuple[DataDecl, ...] = ()
     interactions: tuple[Interaction, ...] = ()
+    keeps: tuple[Keep, ...] = ()
     layout: Layout | None = None
 
     if (head := by_name.get("plume")) is not None:
@@ -89,10 +94,12 @@ def parse(text: str, report: Report, path: Path | None = None) -> PlumeDocument 
         layout = _parse_layout(raw)
     if (raw := by_name.get("interactions")) is not None:
         interactions = _parse_interactions(raw, report)
+    if (raw := by_name.get("keep")) is not None:
+        keeps = _parse_keep(raw, report)
 
     if len(report.errors) > start_errors or meta is None or layout is None:
         return None
-    return PlumeDocument(version, meta, types, data, layout, interactions, path)
+    return PlumeDocument(version, meta, types, data, layout, interactions, path, keeps)
 
 
 # --- sections -----------------------------------------------------------
@@ -144,7 +151,7 @@ def _check_sections(sections: list[_Raw], report: Report) -> dict[str, _Raw]:
         report.error("BNG-105", "empty file", 1, "a Plume file needs @plume 1 and @layout")
     positions = [SECTION_ORDER.index(s.name) for s in sections]
     if positions != sorted(positions):
-        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions")
+        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions, @keep")
     if "layout" not in by_name:
         report.error("BNG-106", "missing @layout", None, "add an @layout section with the page's Kida markup")
     elif not "".join(by_name["layout"].lines).strip():
@@ -377,3 +384,56 @@ def _parse_effect(name: str, entry: dict[str, object], line: int | None, report:
     if do == "set":
         return SetEffect(entry["state"], entry["to"])
     return ToggleEffect(entry["state"])
+
+
+# --- @keep --------------------------------------------------------------
+
+
+def _parse_keep(raw: _Raw, report: Report) -> tuple[Keep, ...]:
+    table = _toml(raw, report)
+    if table is None:
+        return ()
+    out: list[Keep] = []
+    for name, entry in table.items():
+        line = _find_line(raw, rf"^\s*\[\s*{re.escape(name)}\s*\]")
+        if not isinstance(entry, dict):
+            report.error("BNG-601", f"keep {name!r} must be a table", line, f'write [{name}] and then field = "id" or element = "id"')
+            continue
+        _unknown_keys(entry, KEEP_KEYS, f"keep {name!r}", line, report, "BNG-602")
+        kinds = [k for k in ("field", "element") if k in entry]
+        if len(kinds) != 1:
+            report.error("BNG-603", f"keep {name!r} needs exactly one of field or element" + (" (found both)" if len(kinds) == 2 else ""), line,
+                         'field = "id" saves what the user typed; element = "id" carries the live element across swaps')
+            continue
+        kind = kinds[0]
+        target = entry[kind]
+        if not isinstance(target, str) or not target:
+            report.error("BNG-604", f"keep {name!r}: {kind} must be an element id", line)
+            continue
+        by = entry.get("by")
+        if isinstance(by, str):
+            by = [by]
+        if by is not None and (not isinstance(by, list) or not all(isinstance(b, str) for b in by)):
+            report.error("BNG-605", f"keep {name!r}: by must list route parameters", line, 'by = ["thread"], or by = [] to share one value')
+            continue
+        clear = entry.get("clear", "submit")
+        if clear not in ("submit", "never"):
+            report.error("BNG-606", f"keep {name!r}: clear must be \"submit\" or \"never\"", line)
+            continue
+        if kind == "element" and ("clear" in entry or "max_age" in entry or "by" in entry or "version" in entry):
+            report.error("BNG-607", f"keep {name!r}: by, clear, version and max_age only go with field", line, "an element is carried live; nothing is saved")
+            continue
+        version = entry.get("version", 1)
+        if isinstance(version, bool) or not isinstance(version, int) or version < 1:
+            report.error("BNG-608", f"keep {name!r}: version must be a whole number from 1", line, "bump it when the field's shape changes, so old saved values are dropped")
+            continue
+        age = entry.get("max_age")
+        max_age: int | None = None
+        if age is not None:
+            mm = _AGE.match(age) if isinstance(age, str) else None
+            if mm is None:
+                report.error("BNG-609", f"keep {name!r}: max_age must look like \"30m\", \"12h\" or \"7d\"", line)
+                continue
+            max_age = int(mm.group(1)) * _AGE_UNITS[mm.group(2)]
+        out.append(Keep(name, kind, target, tuple(by) if by is not None else None, clear, version, max_age, line))
+    return tuple(out)

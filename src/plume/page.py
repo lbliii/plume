@@ -45,6 +45,7 @@ def analyze(
     if template is not None and validate.check_tags(doc, scan, report):
         validate.validate_layout(doc, template, scan, env, report)
         validate.validate_interactions(doc, template, report)
+        validate.validate_keeps(doc, report)
     return Analysis(report, doc, template)
 
 
