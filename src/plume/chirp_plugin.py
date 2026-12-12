@@ -1,18 +1,18 @@
-"""Host Bangle pages in a Chirp app without any new Chirp return type.
+"""Host Plume pages in a Chirp app without any new Chirp return type.
 
-A hosted Bangle page is an ordinary Kida template. The plugin:
+A hosted Plume page is an ordinary Kida template. The plugin:
 
 * adds a Kida loader (App.add_loader) that serves each page's layout, wrapped in a
   minimal HTML document, under the template name "<relative path>.html"
-  (tasks.bangle becomes "tasks.bangle.html");
-* registers a GET route for every page that sets route in its @bangle header;
+  (tasks.plume becomes "tasks.plume.html");
+* registers a GET route for every page that sets route in its @plume header;
   the handler returns an ordinary chirp Template(name, **page.context());
 * registers a contract check (App.register_contract_check) so "chirp check" runs
-  the same rules as "bangle check" and also confirms that every post interaction
+  the same rules as "plume check" and also confirms that every post interaction
   has a matching POST route.
 
 Pages you want to wire up yourself (inputs, Page(...) fragments) skip route:
-use plugin.page("tasks.bangle") to get the Page and return Template or Page as usual.
+use plugin.page("tasks.plume") to get the Page and return Template or Page as usual.
 
 Nothing here imports chirp at module load, so the package works without it.
 """
@@ -23,11 +23,11 @@ from typing import Any
 
 from kida.exceptions import TemplateNotFoundError
 
-from bangle.model import PostEffect
-from bangle.page import Analysis, Page, analyze
+from plume.model import PostEffect
+from plume.page import Analysis, Page, analyze
 
 
-class BangleLoader:
+class PlumeLoader:
     """A Kida loader over loaded pages."""
 
     def __init__(self, sources: Mapping[str, str]) -> None:
@@ -35,22 +35,22 @@ class BangleLoader:
 
     def get_source(self, name: str) -> tuple[str, str]:
         try:
-            return self._sources[name], f"bangle://{name}"
+            return self._sources[name], f"plume://{name}"
         except KeyError:
-            raise TemplateNotFoundError(f"Template '{name}' not found in Bangle pages") from None
+            raise TemplateNotFoundError(f"Template '{name}' not found in Plume pages") from None
 
     def list_templates(self) -> list[str]:
         return sorted(self._sources)
 
 
-class BanglePlugin:
-    """Mount a folder of .bangle files: app.mount("/", BanglePlugin("pages"))."""
+class PlumePlugin:
+    """Mount a folder of .plume files: app.mount("/", PlumePlugin("pages"))."""
 
     def __init__(self, directory: str | Path) -> None:
         self.directory = Path(directory)
         self._analyses: dict[str, Analysis] = {}
         self._pages: dict[str, Page] = {}
-        for path in sorted(self.directory.rglob("*.bangle")):
+        for path in sorted(self.directory.rglob("*.plume")):
             rel = path.relative_to(self.directory).as_posix()
             result = analyze(path.read_text(encoding="utf-8"), path)
             self._analyses[rel] = result
@@ -64,13 +64,13 @@ class BanglePlugin:
     def page(self, relative_path: str) -> Page:
         return self._pages[relative_path]
 
-    def loader(self) -> BangleLoader:
-        return BangleLoader({self.template_name(rel): page.template_source() for rel, page in self._pages.items()})
+    def loader(self) -> PlumeLoader:
+        return PlumeLoader({self.template_name(rel): page.template_source() for rel, page in self._pages.items()})
 
     # -- Chirp plugin protocol -------------------------------------------
 
     def register(self, app: Any, prefix: str) -> None:
-        from chirp import Template  # imported here so bangle works without chirp installed
+        from chirp import Template  # imported here so plume works without chirp installed
 
         app.add_loader(self.loader())
         app.register_contract_check(self.check)
@@ -79,7 +79,7 @@ class BanglePlugin:
             if route is None:
                 continue
             tname = self.template_name(rel)
-            app.route(prefix.rstrip("/") + route, name="bangle." + rel.removesuffix(".bangle").replace("/", "."), template=tname)(
+            app.route(prefix.rstrip("/") + route, name="plume." + rel.removesuffix(".plume").replace("/", "."), template=tname)(
                 _handler(Template, tname, page)
             )
 
@@ -96,7 +96,7 @@ class BanglePlugin:
                 result.issues.append(
                     ContractIssue(
                         severity=Severity.ERROR if d.severity == "error" else Severity.WARNING,
-                        category="bangle",
+                        category="plume",
                         message=f"{d.code}: {where}{d.message}",
                         template=name,
                         details=d.hint,
@@ -109,7 +109,7 @@ class BanglePlugin:
                     result.issues.append(
                         ContractIssue(
                             severity=Severity.WARNING,
-                            category="bangle",
+                            category="plume",
                             message=f"{it.name}: no POST route at {it.effect.path}",
                             template=name,
                             details="register the handler the interaction posts to",

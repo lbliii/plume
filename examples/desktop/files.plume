@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "Files | Studio"
 description = "Desktop-style file manager: sidebar, list and icon views, preview pane, drop zone. Glass, perspective and keyframes."
 lang = "en"
@@ -44,9 +44,9 @@ value = [
 
 @layout
 <style>
-@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Mono Bangle"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
-:root { --ink: #16203a; --muted: #5d6a88; --glass: rgba(255,255,255,.34); --glass-hi: rgba(255,255,255,.62); --edge: rgba(255,255,255,.7); --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Bangle", ui-monospace, monospace;
+@font-face { font-family: "Inter Plume"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mono Plume"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
+:root { --ink: #16203a; --muted: #5d6a88; --glass: rgba(255,255,255,.34); --glass-hi: rgba(255,255,255,.62); --edge: rgba(255,255,255,.7); --sans: "Inter Plume", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Plume", ui-monospace, monospace;
   --iri: conic-gradient(from 200deg, #ffc8ea, #c9d8ff, #bff5e6, #fff0b8, #ffc8ea); }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }

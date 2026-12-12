@@ -1,8 +1,8 @@
-"""Turn .bangle text into a BangleDocument.
+"""Turn .plume text into a PlumeDocument.
 
 Parsing checks shape only: sections, TOML syntax, known keys, type syntax.
 Meaning (do the types exist, does the layout read declared names) is checked
-in bangle.validate.
+in plume.validate.
 """
 
 import re
@@ -10,9 +10,9 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from bangle.diagnostics import Report, did_you_mean
-from bangle.model import (
-    BangleDocument,
+from plume.diagnostics import Report, did_you_mean
+from plume.model import (
+    PlumeDocument,
     DataDecl,
     FileSource,
     Interaction,
@@ -26,9 +26,9 @@ from bangle.model import (
     ToggleEffect,
     ValueSource,
 )
-from bangle.types import TypeSyntaxError, parse_type
+from plume.types import TypeSyntaxError, parse_type
 
-SECTION_ORDER = ("bangle", "data", "layout", "interactions")
+SECTION_ORDER = ("plume", "data", "layout", "interactions")
 RESERVED_SECTIONS = ("style", "head")
 # CSS at-rules that may start a line inside @layout (<style> blocks) without being a section.
 CSS_AT_RULES = frozenset(
@@ -58,13 +58,13 @@ class _Raw:
         return "\n".join(self.lines)
 
 
-def parse(text: str, report: Report, path: Path | None = None) -> BangleDocument | None:
+def parse(text: str, report: Report, path: Path | None = None) -> PlumeDocument | None:
     """Parse text. Problems go into report; returns None if the file cannot be built."""
     start_errors = len(report.errors)
     text = text.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
     sections = _split(text, report)
     by_name = _check_sections(sections, report)
-    if len(report.errors) > start_errors and "bangle" not in by_name:
+    if len(report.errors) > start_errors and "plume" not in by_name:
         return None
 
     version = 1
@@ -74,13 +74,13 @@ def parse(text: str, report: Report, path: Path | None = None) -> BangleDocument
     interactions: tuple[Interaction, ...] = ()
     layout: Layout | None = None
 
-    if (head := by_name.get("bangle")) is not None:
+    if (head := by_name.get("plume")) is not None:
         if head.arg != "1":
             report.error(
                 "BNG-107",
-                f"unsupported Bangle version {head.arg!r}",
+                f"unsupported Plume version {head.arg!r}",
                 head.header_line,
-                "the first line must be exactly: @bangle 1",
+                "the first line must be exactly: @plume 1",
             )
         meta = _parse_meta(head, report)
     if (raw := by_name.get("data")) is not None:
@@ -92,7 +92,7 @@ def parse(text: str, report: Report, path: Path | None = None) -> BangleDocument
 
     if len(report.errors) > start_errors or meta is None or layout is None:
         return None
-    return BangleDocument(version, meta, types, data, layout, interactions, path)
+    return PlumeDocument(version, meta, types, data, layout, interactions, path)
 
 
 # --- sections -----------------------------------------------------------
@@ -115,7 +115,7 @@ def _split(text: str, report: Report) -> list[_Raw]:
                 cur.lines.append(line)
                 continue
             if name in RESERVED_SECTIONS:
-                report.error("BNG-103", f"@{name} is reserved for a later Bangle version", lineno, "remove it for now; milestone one has no @" + name)
+                report.error("BNG-103", f"@{name} is reserved for a later Plume version", lineno, "remove it for now; milestone one has no @" + name)
             else:
                 hint = did_you_mean(name, SECTION_ORDER) or f"sections are {known}"
                 if cur is not None and cur.name == "layout":
@@ -124,7 +124,7 @@ def _split(text: str, report: Report) -> list[_Raw]:
             continue
         if cur is None:
             if line.strip() and not stray_reported:
-                report.error("BNG-101", "text before the first section", lineno, "a Bangle file starts with the line: @bangle 1")
+                report.error("BNG-101", "text before the first section", lineno, "a Plume file starts with the line: @plume 1")
                 stray_reported = True
             continue
         cur.lines.append(line)
@@ -138,13 +138,13 @@ def _check_sections(sections: list[_Raw], report: Report) -> dict[str, _Raw]:
             report.error("BNG-104", f"@{s.name} appears twice", s.header_line, f"first one is on line {by_name[s.name].header_line}")
         else:
             by_name[s.name] = s
-    if sections and sections[0].name != "bangle":
-        report.error("BNG-105", "the file must start with @bangle 1", sections[0].header_line, "put '@bangle 1' and the page title first")
+    if sections and sections[0].name != "plume":
+        report.error("BNG-105", "the file must start with @plume 1", sections[0].header_line, "put '@plume 1' and the page title first")
     if not sections:
-        report.error("BNG-105", "empty file", 1, "a Bangle file needs @bangle 1 and @layout")
+        report.error("BNG-105", "empty file", 1, "a Plume file needs @plume 1 and @layout")
     positions = [SECTION_ORDER.index(s.name) for s in sections]
     if positions != sorted(positions):
-        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @bangle, @data, @layout, @interactions")
+        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions")
     if "layout" not in by_name:
         report.error("BNG-106", "missing @layout", None, "add an @layout section with the page's Kida markup")
     elif not "".join(by_name["layout"].lines).strip():
@@ -177,17 +177,17 @@ def _unknown_keys(table: dict[str, object], allowed: tuple[str, ...], what: str,
             report.error(code, f"unknown key {key!r} in {what}", line, hint)
 
 
-# --- @bangle ------------------------------------------------------------
+# --- @plume ------------------------------------------------------------
 
 
 def _parse_meta(raw: _Raw, report: Report) -> PageMeta | None:
     table = _toml(raw, report)
     if table is None:
         return None
-    _unknown_keys(table, META_KEYS, "@bangle", raw.header_line, report, "BNG-111")
+    _unknown_keys(table, META_KEYS, "@plume", raw.header_line, report, "BNG-111")
     title = table.get("title")
     if not isinstance(title, str) or not title.strip():
-        report.error("BNG-112", "@bangle needs a non-empty title", raw.header_line, 'add: title = "My page"')
+        report.error("BNG-112", "@plume needs a non-empty title", raw.header_line, 'add: title = "My page"')
         return None
     strs: dict[str, str | None] = {}
     for key in ("lang", "description", "route"):

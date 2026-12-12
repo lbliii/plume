@@ -6,10 +6,10 @@ from pathlib import Path
 
 from kida import Template, SandboxedEnvironment
 
-from bangle.diagnostics import Report, did_you_mean
-from bangle.layout import TagScan, reserved_names
-from bangle.model import (
-    BangleDocument,
+from plume.diagnostics import Report, did_you_mean
+from plume.layout import TagScan, reserved_names
+from plume.model import (
+    PlumeDocument,
     FileSource,
     InputSource,
     LiteralSource,
@@ -17,7 +17,7 @@ from bangle.model import (
     SetEffect,
     ToggleEffect,
 )
-from bangle.types import (
+from plume.types import (
     OptionalOf,
     RecordRef,
     Scalar,
@@ -38,7 +38,7 @@ _ID_ATTR = re.compile(r"""\bid\s*=\s*["']([^"'{}]+)["']""")
 # --- @data --------------------------------------------------------------
 
 
-def validate_data(doc: BangleDocument, env: SandboxedEnvironment, base_dir: Path | None, check_files: bool, report: Report) -> None:
+def validate_data(doc: PlumeDocument, env: SandboxedEnvironment, base_dir: Path | None, check_files: bool, report: Report) -> None:
     records = doc.record_map()
     for rec in doc.types:
         if not _RECORD.match(rec.name):
@@ -120,15 +120,15 @@ def read_json(base_dir: Path, path: str) -> object:
 # --- @layout ------------------------------------------------------------
 
 
-def check_tags(doc: BangleDocument, scan: TagScan, report: Report) -> bool:
+def check_tags(doc: PlumeDocument, scan: TagScan, report: Report) -> bool:
     """Tag-level rules that need no Kida analysis. False means the layout cannot be analysed further."""
     first = doc.layout.first_line
     for tag, lineno in scan.banned:
         report.error(
             "BNG-303",
-            f"{{% {tag} %}} is not allowed in a Bangle layout",
+            f"{{% {tag} %}} is not allowed in a Plume layout",
             first + lineno - 1,
-            "a Bangle file is one self-contained page; write the markup inline or use {% def %} for reuse",
+            "a Plume file is one self-contained page; write the markup inline or use {% def %} for reuse",
         )
     seen: set[str] = set()
     for name, lineno in scan.blocks:
@@ -140,7 +140,7 @@ def check_tags(doc: BangleDocument, scan: TagScan, report: Report) -> bool:
     return not scan.banned
 
 
-def validate_layout(doc: BangleDocument, template: Template, scan: TagScan, env: SandboxedEnvironment, report: Report) -> None:
+def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: SandboxedEnvironment, report: Report) -> None:
     first = doc.layout.first_line
     lines = doc.layout.source.split("\n")
 
@@ -207,7 +207,7 @@ def find_elements(layout_source: str, first_line: int) -> dict[str, tuple[str, s
     return out
 
 
-def validate_interactions(doc: BangleDocument, template: Template, report: Report) -> None:
+def validate_interactions(doc: PlumeDocument, template: Template, report: Report) -> None:
     elements = find_elements(doc.layout.source, doc.layout.first_line)
     blocks = set(template.list_blocks())
     data = doc.data_by_name()

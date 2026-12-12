@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "Pebble | Home feed"
 description = "Social feed: posts, avatars and icon-only actions, with a like and reply toggle on the pinned post."
 lang = "en"

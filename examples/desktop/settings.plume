@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "System Settings"
 description = "Desktop-style settings: category sidebar, grouped panels, toggles, sliders, pickers. State comes from the host."
 lang = "en"
@@ -52,8 +52,8 @@ value = [
 
 @layout
 <style>
-@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ink: #1d1d27; --dim: #7d7d8e; --acc: #7c5cff; --sep: rgba(60,60,90,.12); --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; }
+@font-face { font-family: "Inter Plume"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --ink: #1d1d27; --dim: #7d7d8e; --acc: #7c5cff; --sep: rgba(60,60,90,.12); --sans: "Inter Plume", ui-sans-serif, system-ui, sans-serif; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body { font: 400 13px/1.4 var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; background: #ecebf3; }

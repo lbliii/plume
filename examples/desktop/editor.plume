@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "level_editor.py | tumble-trek"
 description = "Desktop-style code editor: activity bar, file tree, tabs, syntax-highlighted editing, minimap, resizable terminal."
 lang = "en"
@@ -43,7 +43,7 @@ file = "desktop-assets.json"
 [code]
 type = "list[CodeFile]"
 file = "editor-code.json"
-doc = "Tokens are produced outside Bangle (Pygments) and arrive as data: [class, text] pairs per line."
+doc = "Tokens are produced outside Plume (Pygments) and arrive as data: [class, text] pairs per line."
 
 [tree]
 type = "list[Dir]"
@@ -94,9 +94,9 @@ value = [
 
 @layout
 <style>
-@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Mono Bangle"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
-:root { --bg: #11131d; --bg2: #161927; --bg3: #0d0f18; --line: #232840; --ink: #d7dcf2; --dim: #7a84ab; --acc: #7c5cff; --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Bangle", ui-monospace, monospace; }
+@font-face { font-family: "Inter Plume"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mono Plume"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
+:root { --bg: #11131d; --bg2: #161927; --bg3: #0d0f18; --line: #232840; --ink: #d7dcf2; --dim: #7a84ab; --acc: #7c5cff; --sans: "Inter Plume", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Plume", ui-monospace, monospace; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body { background: var(--bg3); color: var(--ink); font: 400 12.5px/1.4 var(--sans); }

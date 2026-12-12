@@ -10,12 +10,12 @@ def examples() -> Path:
     return EXAMPLES
 
 
-MINIMAL = "@bangle 1\ntitle = \"T\"\n\n@layout\n<p>hi</p>\n"
+MINIMAL = "@plume 1\ntitle = \"T\"\n\n@layout\n<p>hi</p>\n"
 
 
 def doc(*, data: str = "", layout: str = "<p>hi</p>", interactions: str = "", header: str = 'title = "T"') -> str:
-    """Build a .bangle text. Line numbers: @bangle is line 1."""
-    parts = [f"@bangle 1\n{header}\n"]
+    """Build a .plume text. Line numbers: @plume is line 1."""
+    parts = [f"@plume 1\n{header}\n"]
     if data:
         parts.append(f"\n@data\n{data}\n")
     parts.append(f"\n@layout\n{layout}\n")

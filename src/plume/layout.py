@@ -1,6 +1,6 @@
 """The hand-off to Kida: compile the @layout source and inspect it.
 
-The layout is ordinary Kida source (defs, blocks, loops, filters). Bangle adds
+The layout is ordinary Kida source (defs, blocks, loops, filters). Plume adds
 three limits on top of it in milestone one:
 
 * the layout is self-contained: no extends, include, import, from or embed;
@@ -16,7 +16,7 @@ from kida import SandboxedEnvironment, Template, TemplateError, TemplateSyntaxEr
 from kida.lexer import LexerError, tokenize
 from kida.tokens import TokenType
 
-from bangle.diagnostics import Report
+from plume.diagnostics import Report
 
 BANNED_TAGS = frozenset({"extends", "include", "import", "from", "embed"})
 ASSIGNING_TAGS = frozenset({"let", "set", "export", "capture"})
@@ -44,7 +44,7 @@ WRAP_HEAD_LINES = WRAP_HEAD.count("\n")
 
 
 def make_environment() -> SandboxedEnvironment:
-    """The environment Bangle compiles layouts in.
+    """The environment Plume compiles layouts in.
 
     strict_undefined matches Chirp, so a layout that renders here renders there.
     """
@@ -118,5 +118,5 @@ def compile_source(
 
 
 def reserved_names(env: SandboxedEnvironment) -> set[str]:
-    """Names a data entry may not use: Bangle's own and everything Kida provides."""
+    """Names a data entry may not use: Plume's own and everything Kida provides."""
     return {"page", "types", "loop", "caller", "self", "true", "false", "none", *env.globals.keys()}

@@ -1,4 +1,4 @@
-"""Runs only where Chirp is installed. Proves a Bangle route is an ordinary Chirp route."""
+"""Runs only where Chirp is installed. Proves a Plume route is an ordinary Chirp route."""
 
 import asyncio
 
@@ -10,16 +10,16 @@ pytest.importorskip("itsdangerous")
 from chirp import App, AppConfig, Template  # noqa: E402
 from chirp.testing import TestClient  # noqa: E402
 
-from bangle.chirp_plugin import BanglePlugin  # noqa: E402
+from plume.chirp_plugin import PlumePlugin  # noqa: E402
 
 
 def make_app(examples, tmp_path):
     app = App(AppConfig(template_dir=str(tmp_path)))
-    app.mount("/", BanglePlugin(examples))
+    app.mount("/", PlumePlugin(examples))
 
     @app.route("/subscribe", methods=["POST"])
     async def subscribe():
-        return Template("signup.bangle.html", message="Thanks!")
+        return Template("signup.plume.html", message="Thanks!")
 
     return app
 

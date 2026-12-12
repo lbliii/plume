@@ -1,22 +1,22 @@
-"""Fuzz the Bangle reader: every input either loads and renders correctly, or
+"""Fuzz the Plume reader: every input either loads and renders correctly, or
 fails with diagnostics that name a code, a file line and a useful hint.
 
 Generators, from most to least structured:
 
 * grammar: typed @data entries and a layout that reads them (valid by construction)
 * mutation: line-level edits of every sample in examples/ (near-valid)
-* random: arbitrary text, with and without a @bangle header (garbage)
+* random: arbitrary text, with and without a @plume header (garbage)
 
 Contract checked on every input:
 
 1. analyze() never raises (SPEC section 9).
 2. Every diagnostic has a BNG-nnn code and a line inside the file, or no line.
-3. Page.from_string raises BangleError exactly when the report has errors.
+3. Page.from_string raises PlumeError exactly when the report has errors.
 4. A page that loads renders; each block's output is part of the whole render;
    every string written in @data and read by the layout appears, escaped.
 
 Seed cases at the bottom are the sharp edges found by the stress pages.
-Corpus: minimized failures go to tests/fuzz_corpus/*.bangle and replay as tests.
+Corpus: minimized failures go to tests/fuzz_corpus/*.plume and replay as tests.
 """
 
 from __future__ import annotations
@@ -29,13 +29,13 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from bangle import BangleError, Page, analyze
+from plume import PlumeError, Page, analyze
 from conftest import EXAMPLES, doc
 
 _FUZZ = settings(max_examples=150, deadline=None, derandomize=True, suppress_health_check=list(HealthCheck))
 _CODE = re.compile(r"^BNG-\d{3}$")
-SAMPLES = sorted(EXAMPLES.rglob("*.bangle"))
-CORPUS = sorted((Path(__file__).parent / "fuzz_corpus").glob("*.bangle"))
+SAMPLES = sorted(EXAMPLES.rglob("*.plume"))
+CORPUS = sorted((Path(__file__).parent / "fuzz_corpus").glob("*.plume"))
 
 # Edge-case catalog keyed to SPEC sections; the ratchet test at the end
 # requires every key to be named by at least one case.
@@ -60,16 +60,16 @@ def check_contract(text: str, path: Path | None = None) -> None:
         assert d.message.strip(), d
     try:  # 3.
         page = Page.from_string(text, path)
-    except BangleError:
+    except PlumeError:
         assert not result.report.ok
         return
     assert result.report.ok
     try:  # 4. a page with required inputs cannot render without them; that is not a bug
         whole = page.render()
     except Exception as e:  # noqa: BLE001
-        from bangle import BangleInputError
+        from plume import PlumeInputError
 
-        assert isinstance(e, BangleInputError), f"render raised {type(e).__name__}: {e}"
+        assert isinstance(e, PlumeInputError), f"render raised {type(e).__name__}: {e}"
         return
     for block in page.blocks:
         assert page.render_block(block) in whole, f"block {block!r} disagrees with the whole render"
@@ -165,7 +165,7 @@ def test_every_sample_keeps_the_contract(path: Path) -> None:
 @_FUZZ
 @given(body=st.text(max_size=300), header=st.booleans())
 def test_random_text_keeps_the_contract(body: str, header: bool) -> None:
-    check_contract(('@bangle 1\ntitle = "T"\n\n@layout\n' if header else "") + body)
+    check_contract(('@plume 1\ntitle = "T"\n\n@layout\n' if header else "") + body)
 
 
 # Corpus entries that still fail because of an upstream bug, with the fix they wait on.

@@ -1,6 +1,6 @@
 import pytest
 
-from bangle.types import (
+from plume.types import (
     DictOf, ListOf, OptionalOf, RecordRef, Scalar, TypeSyntaxError, check_value, fill_optional, parse_type, render_type,
 )
 

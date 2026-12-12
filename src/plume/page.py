@@ -1,4 +1,4 @@
-"""Analyze, load and render a .bangle file."""
+"""Analyze, load and render a .plume file."""
 
 import copy
 from dataclasses import dataclass
@@ -6,12 +6,12 @@ from pathlib import Path
 
 from kida import SandboxedEnvironment, Template
 
-from bangle import layout as layout_mod
-from bangle import validate
-from bangle.diagnostics import BangleError, BangleInputError, Report
-from bangle.model import BangleDocument, FileSource, InputSource, LiteralSource
-from bangle.parser import parse
-from bangle.types import OptionalOf, check_value, fill_optional, render_type
+from plume import layout as layout_mod
+from plume import validate
+from plume.diagnostics import PlumeError, PlumeInputError, Report
+from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
+from plume.parser import parse
+from plume.types import OptionalOf, check_value, fill_optional, render_type
 
 
 @dataclass(slots=True)
@@ -19,7 +19,7 @@ class Analysis:
     """Everything learned from one pass over a file. document is None if it could not be parsed."""
 
     report: Report
-    document: BangleDocument | None
+    document: PlumeDocument | None
     template: Template | None  # the layout alone, compiled; None if it did not compile
 
 
@@ -49,15 +49,15 @@ def analyze(
 
 
 class Page:
-    """A checked .bangle file, ready to render.
+    """A checked .plume file, ready to render.
 
-    >>> page = Page.load("tasks.bangle")
+    >>> page = Page.load("tasks.plume")
     >>> html = page.render()                   # the layout only
     >>> html = page.render_document()          # wrapped in a minimal HTML document
     >>> html = page.render_block("task_list")  # one named block, for fragments
     """
 
-    def __init__(self, document: BangleDocument, template: Template, env: SandboxedEnvironment, report: Report, base_dir: Path | None) -> None:
+    def __init__(self, document: PlumeDocument, template: Template, env: SandboxedEnvironment, report: Report, base_dir: Path | None) -> None:
         self.document = document
         self.report = report
         self._template = template
@@ -75,7 +75,7 @@ class Page:
         env = env or layout_mod.make_environment()
         result = analyze(text, path, base_dir=base_dir, env=env)
         if not result.report.ok or result.document is None or result.template is None:
-            raise BangleError(result.report, str(path) if path else None)
+            raise PlumeError(result.report, str(path) if path else None)
         return cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None))
 
     # -- facts -----------------------------------------------------------
@@ -103,19 +103,19 @@ class Page:
         records = self.document.record_map()
         declared = {d.name for d in self.document.data}
         for extra in sorted(set(inputs) - declared):
-            raise BangleInputError(f"unknown input {extra!r}; declared data: {', '.join(sorted(declared)) or 'none'}")
+            raise PlumeInputError(f"unknown input {extra!r}; declared data: {', '.join(sorted(declared)) or 'none'}")
         ctx: dict[str, object] = {}
         for d in self.document.data:
             src = d.source
             if isinstance(src, LiteralSource):
                 if d.name in inputs:
-                    raise BangleInputError(f"{d.name!r} is written in the file and cannot be passed in")
+                    raise PlumeInputError(f"{d.name!r} is written in the file and cannot be passed in")
                 value = copy.deepcopy(src.value)
             elif isinstance(src, FileSource):
                 if d.name in inputs:
-                    raise BangleInputError(f"{d.name!r} comes from {src.path} and cannot be passed in")
+                    raise PlumeInputError(f"{d.name!r} comes from {src.path} and cannot be passed in")
                 if self._base_dir is None:
-                    raise BangleInputError(f"{d.name!r} reads {src.path}, but this page has no folder")
+                    raise PlumeInputError(f"{d.name!r} reads {src.path}, but this page has no folder")
                 value = validate.read_json(self._base_dir, src.path)
             else:
                 assert isinstance(src, InputSource)
@@ -126,10 +126,10 @@ class Page:
                 elif isinstance(d.type, OptionalOf):
                     value = None
                 else:
-                    raise BangleInputError(f"input {d.name!r} ({render_type(d.type)}) is required")
+                    raise PlumeInputError(f"input {d.name!r} ({render_type(d.type)}) is required")
             problems = check_value(value, d.type, records, d.name)
             if problems:
-                raise BangleInputError("; ".join(problems[:3]))
+                raise PlumeInputError("; ".join(problems[:3]))
             ctx[d.name] = fill_optional(value, d.type, records)
         meta = self.document.meta
         ctx["page"] = {"title": meta.title, "lang": meta.lang, "description": meta.description, "route": meta.route}

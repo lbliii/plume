@@ -1,12 +1,12 @@
-# Bangle format, version 1 (milestone one)
+# Plume format, version 1 (milestone one)
 
 Status: draft for Lawrence's review. Written against kida-templates 0.14.0 and
 bengal-chirp 0.13.0. Everything here is implemented by the reader in this folder
 and checked by its tests.
 
-## 1. What Bangle is
+## 1. What Plume is
 
-A Bangle page is one file, ending in `.bangle`, that holds three things:
+A Plume page is one file, ending in `.plume`, that holds three things:
 
 * the data the page shows,
 * the layout (ordinary Kida markup),
@@ -18,7 +18,7 @@ that a checker can tell it exactly what is wrong in the same file.
 The plan has three milestones. This spec fully defines the first and only leaves
 hooks for the other two.
 
-| Milestone | What a Bangle file becomes | Status here |
+| Milestone | What a Plume file becomes | Status here |
 |---|---|---|
 | 1 | A server-rendered page. Kida renders the layout, Chirp serves it. Interactions are checked but do not change the output. | Specified and implemented |
 | 2 | Interactions compile to htmx and Alpine attributes. | Hooks only (section 7) |
@@ -26,15 +26,15 @@ hooks for the other two.
 
 ### What milestone one decides
 
-1. **One file, four sections, fixed order:** `@bangle`, `@data`, `@layout`, `@interactions`.
-2. **The layout is plain Kida.** Bangle adds no template syntax. It only adds limits, so a page stays in one file and an AI cannot reach for files that do not exist.
+1. **One file, four sections, fixed order:** `@plume`, `@data`, `@layout`, `@interactions`.
+2. **The layout is plain Kida.** Plume adds no template syntax. It only adds limits, so a page stays in one file and an AI cannot reach for files that do not exist.
 3. **Data and interactions are TOML.** Parsing is free, errors point at a line, and every model knows TOML.
 4. **Types are small and checked.** `str int float bool any`, `list[T]`, `dict[str, T]`, `T?`, and named records.
 5. **Everything the layout reads must be declared.** An undeclared name or a misspelled record field is an error with a line number and a "did you mean".
 6. **Interactions are declared next to the layout, not inside it.** Milestone one validates them. It does not run them.
 7. **A form must work with no JavaScript.** Interactions only upgrade it.
-8. **A Bangle route is an ordinary Chirp route.** It returns Chirp's normal `Template` or `Page`. No new return type is needed (section 10).
-9. **Bangle's checks run inside `chirp check` through Chirp's existing check hook.**
+8. **A Plume route is an ordinary Chirp route.** It returns Chirp's normal `Template` or `Page`. No new return type is needed (section 10).
+9. **Plume's checks run inside `chirp check` through Chirp's existing check hook.**
 
 ## 2. File structure
 
@@ -43,7 +43,7 @@ first column, with `@` and a name. The sections must appear in this order and
 each at most once:
 
 ```
-@bangle 1        required, first line, the number is the format version
+@plume 1        required, first line, the number is the format version
 @data            optional
 @layout          required
 @interactions    optional
@@ -51,15 +51,15 @@ each at most once:
 
 Rules:
 
-* Nothing but blank lines may come before `@bangle 1`.
+* Nothing but blank lines may come before `@plume 1`.
 * The file is UTF-8. Windows line endings and a leading byte-order mark are accepted.
 * An unknown `@name` is an error and suggests the closest known name.
 * `@style` and `@head` are reserved for later and are errors now.
 * Inside `@layout`, a line that starts with a CSS at-rule (`@media`, `@supports`, `@keyframes`, `@font-face`, `@import`, `@layer`, `@container`, `@property`, `@page`, `@charset`, `@namespace`, `@scope`, `@starting-style`) is layout text, not a section. Any other `@word` at the start of a layout line is an error, so a typo such as `@interaction` is never silently swallowed. Indent the line if you really mean it as text.
 
-## 3. The @bangle header
+## 3. The @plume header
 
-TOML after `@bangle 1`:
+TOML after `@plume 1`:
 
 | Key | Required | Meaning |
 |---|---|---|
@@ -127,7 +127,7 @@ Everything after `@layout` up to the next section is Kida source, unchanged.
 Kida's own rules apply: `{% end %}` closes any block, `{% def %}` with typed
 parameters and `{% slot %}` make components, `{% block name %}` marks a named region.
 
-Bangle adds these rules:
+Plume adds these rules:
 
 1. **Self-contained.** `{% extends %}`, `{% include %}`, `{% import %}`, `{% from ... import %}`, `{% embed %}` are errors. Reuse inside the file with `{% def %}`. (How hosted pages share a component catalog is open decision 4.)
 2. **Sandboxed compile.** The reader uses Kida's sandboxed environment, with autoescaping on and call validation on. Data is escaped by default.
@@ -136,11 +136,11 @@ Bangle adds these rules:
 5. **Unused data** is a warning.
 6. **Page body, not a document.** The layout is the body of the page. `render()` returns exactly that; `render_document()` wraps it in a minimal HTML document (doctype, `lang`, charset, viewport, title, description). A layout may contain `<style>` and `<main>`; Chirp's accessibility check wants a `<main>` landmark and the samples include one.
 
-Line numbers in every message are lines of the .bangle file, not of the layout.
+Line numbers in every message are lines of the .plume file, not of the layout.
 
 ## 6. Components
 
-Milestone one components are local `{% def %}` calls with typed parameters; Kida warns about wrong or missing arguments and Bangle shows that warning at the right file line. There is no shared catalog yet. Roadmap step 2 (a closed component vocabulary for agents) is where that arrives.
+Milestone one components are local `{% def %}` calls with typed parameters; Kida warns about wrong or missing arguments and Plume shows that warning at the right file line. There is no shared catalog yet. Roadmap step 2 (a closed component vocabulary for agents) is where that arrives.
 
 ## 7. The @interactions block
 
@@ -188,7 +188,7 @@ file line, a message and a hint. Errors stop a page from loading; warnings do no
 
 | Codes | Area |
 |---|---|
-| BNG-101 to 114 | File structure and the @bangle header: text before the first section, unknown or reserved section, duplicate, wrong order, missing @layout, unsupported version, bad TOML, unknown or missing header keys, bad route |
+| BNG-101 to 114 | File structure and the @plume header: text before the first section, unknown or reserved section, duplicate, wrong order, missing @layout, unsupported version, bad TOML, unknown or missing header keys, bad route |
 | BNG-201 to 231 | @data: bad entry shape (unknown key, missing type, not exactly one source, `default` without `input`), bad type text, unknown record, value does not fit its type, reserved or badly cased names, state rules, file path rules, missing or unreadable file |
 | BNG-301 to 314 | @layout: Kida syntax error, Kida warnings (BNG-302), banned tag, bad or duplicate block name, undeclared name, unknown record field, unused data (warning), unknown `page` field |
 | BNG-401 to 422 | @interactions: shape, unknown event or action, missing id, event does not fit the element, bad path, unknown block, bad swap, state problems, duplicate element and event, missing no-JavaScript fallback (warning), set/toggle not compiled yet (warning) |
@@ -198,10 +198,10 @@ The tests in `tests/test_diagnostics.py` have one case per rule.
 ## 9. The reader
 
 ```python
-from bangle import Page, analyze
+from plume import Page, analyze
 
 result = analyze(text, path)        # never raises: result.report, result.document
-page = Page.load("tasks.bangle")    # raises BangleError carrying the whole report
+page = Page.load("tasks.plume")    # raises PlumeError carrying the whole report
 page.render()                       # the layout
 page.render_document()              # wrapped in a minimal HTML document
 page.render_block("task_list")      # one named block, for fragments
@@ -209,7 +209,7 @@ page.context(inputs)                # the values the layout renders with
 page.document                       # typed: meta, types, data, layout, interactions
 ```
 
-Command line: `bangle check FILE...` and `bangle render FILE [--block NAME] [--document] [--input NAME=VALUE]`.
+Command line: `plume check FILE...` and `plume render FILE [--block NAME] [--document] [--input NAME=VALUE]`.
 
 The hand-off to Kida is small: the reader compiles the layout string with a
 sandboxed Kida environment, reads Kida's own warnings and dependency list, and
@@ -218,28 +218,28 @@ renders with the data as the context. It uses only released, public Kida calls
 
 ## 10. Hosting in Chirp
 
-**Decision: a Bangle route is an ordinary Chirp route returning an ordinary Kida page. Milestone one needs no new Chirp return type.**
+**Decision: a Plume route is an ordinary Chirp route returning an ordinary Kida page. Milestone one needs no new Chirp return type.**
 
 How it works, all through hooks Chirp already has:
 
-* `BanglePlugin(folder)` follows Chirp's plugin protocol: `app.mount("/", BanglePlugin("pages"))`.
-* It calls `app.add_loader` with a Kida loader that serves each page's layout, wrapped in a minimal HTML document, as the template `tasks.bangle.html` (the file's path plus `.html`, so Chirp autoescapes it).
-* For each page with a `route`, it registers a GET handler that returns `Template("tasks.bangle.html", **page.context())`.
-* For anything custom (inputs from the request, fragments), write your own route and return `Template(...)` or `Page("tasks.bangle.html", "task_list", **page.context())`. Chirp's fragment negotiation, boosted navigation and block checks then work as they do for any template.
-* It calls `app.register_contract_check`, so `chirp check` reports every Bangle diagnostic (errors as errors, warnings as warnings, category `bangle`) and warns when a `post` interaction has no POST route.
+* `PlumePlugin(folder)` follows Chirp's plugin protocol: `app.mount("/", PlumePlugin("pages"))`.
+* It calls `app.add_loader` with a Kida loader that serves each page's layout, wrapped in a minimal HTML document, as the template `tasks.plume.html` (the file's path plus `.html`, so Chirp autoescapes it).
+* For each page with a `route`, it registers a GET handler that returns `Template("tasks.plume.html", **page.context())`.
+* For anything custom (inputs from the request, fragments), write your own route and return `Template(...)` or `Page("tasks.plume.html", "task_list", **page.context())`. Chirp's fragment negotiation, boosted navigation and block checks then work as they do for any template.
+* It calls `app.register_contract_check`, so `chirp check` reports every Plume diagnostic (errors as errors, warnings as warnings, category `plume`) and warns when a `post` interaction has no POST route.
 * Pages with errors are left out of the loader, not raised at start-up, so one bad file does not stop an app; the check reports them.
 
 Checked against bengal-chirp 0.13.0 with a real test client (the test in `tests/test_chirp_integration.py` runs when Chirp is installed).
 
 Limits to know:
 
-* Chirp compiles hosted layouts in its own Kida environment, which is not sandboxed. Treat `.bangle` files as trusted code until Kida can sandbox one template in a shared environment (open decision 6).
+* Chirp compiles hosted layouts in its own Kida environment, which is not sandboxed. Treat `.plume` files as trusted code until Kida can sandbox one template in a shared environment (open decision 6).
 * A hosted page is a full document today. Putting it inside a Chirp app shell (the mounted-page `page_root` convention) is open decision 7.
-* Chirp 0.13.0 pulls Kida 0.13.1 through milo-cli's version cap. Bangle needs Kida 0.14.0 (Kida 0.13.1 gets `selectattr` and `rejectattr` wrong on dictionaries). The samples avoid those filters, so they render the same on both, but real pages will want 0.14. This is the cap the other workstream is lifting.
+* Chirp 0.13.0 pulls Kida 0.13.1 through milo-cli's version cap. Plume needs Kida 0.14.0 (Kida 0.13.1 gets `selectattr` and `rejectattr` wrong on dictionaries). The samples avoid those filters, so they render the same on both, but real pages will want 0.14. This is the cap the other workstream is lifting.
 
 ## 11. Forward-compatible hooks
 
-* **Version number.** `@bangle 1` is checked. A later format is `@bangle 2`.
+* **Version number.** `@plume 1` is checked. A later format is `@plume 2`.
 * **Reserved sections.** `@style` (milestone three, scoped CSS) and `@head`.
 * **Closed interaction vocabulary.** Events and actions are small closed lists, so adding one is a new rule and a new compile rule, never a reinterpretation.
 * **State.** `state = true` already marks which values may change in the browser, which is exactly what Alpine state and, later, a compiled script need.
@@ -257,12 +257,12 @@ Milestone three (no runtime): Kida compiles the layout ahead of time and emits o
 From **Kida** (not edited here):
 
 1. **Bug, 0.14.0:** `render_block` fails with `NameError: name '_ls' is not defined` when the template has a top-level `{% let n = xs | length %}` and you render any block. It breaks Chirp's `Page(name, block)` for those pages. The test `test_render_block_with_a_top_level_let` is marked expected-fail and will tell you when it is fixed. The tasks sample avoids `let` because of this.
-2. `depends_on()` and `required_context()` list names the template assigns itself with `let`/`set`. Bangle finds those with the lexer. A public way to ask for "free names only" would replace that.
-3. `{% extends %}` makes `template_metadata()` try to load the parent, so Bangle must check for banned tags before asking anything else. A pure-analysis mode that never loads templates would help.
-4. Types for loop variables (the template type-system work). Today `{% for t in tasks %}{{ t.titel }}` is not caught; Bangle's record types are ready to feed it.
-5. Duplicate `{% block %}` names are not rejected; Bangle rejects them itself.
+2. `depends_on()` and `required_context()` list names the template assigns itself with `let`/`set`. Plume finds those with the lexer. A public way to ask for "free names only" would replace that.
+3. `{% extends %}` makes `template_metadata()` try to load the parent, so Plume must check for banned tags before asking anything else. A pure-analysis mode that never loads templates would help.
+4. Types for loop variables (the template type-system work). Today `{% for t in tasks %}{{ t.titel }}` is not caught; Plume's record types are ready to feed it.
+5. Duplicate `{% block %}` names are not rejected; Plume rejects them itself.
 6. A per-template sandbox option for an environment shared with Chirp.
-7. Compile without going through Python's `warnings` module; Bangle reads `template.warnings` and suppresses the rest.
+7. Compile without going through Python's `warnings` module; Plume reads `template.warnings` and suppresses the rest.
 8. For milestone three: the self-contained output target and the precompiled cache.
 
 From **Chirp** (not edited here):
@@ -274,20 +274,20 @@ From **Chirp** (not edited here):
 
 ## 14. Open decisions for Lawrence
 
-1. **Where should Bangle live?** Own repository, inside Kida, or inside Chirp.
-   * Own repo (recommended for now): the reader needs only Kida; the Chirp plugin imports Chirp lazily. It moves fast without waiting on Kida or Chirp releases, and Kida keeps its rule of never knowing about a web framework. The name "bangle" looked unclaimed on PyPI when checked; other stack packages use a prefix, such as bengal-chirp or kida-templates.
+1. **Where should Plume live?** Own repository, inside Kida, or inside Chirp.
+   * Own repo (recommended for now): the reader needs only Kida; the Chirp plugin imports Chirp lazily. It moves fast without waiting on Kida or Chirp releases, and Kida keeps its rule of never knowing about a web framework. The name "plume" looked unclaimed on PyPI when checked; other stack packages use a prefix, such as bengal-chirp or kida-templates.
    * Inside Kida: closest to the compiler for milestone three, but it makes Kida own a page format and a Chirp plugin.
    * Inside Chirp: easiest hosting, but it ties the format to one framework and to Chirp's slower release train.
-   * A sensible split later: format, reader and checker stay in Bangle; the milestone-three compile target moves to Kida behind a small public API; the Chirp plugin moves to Chirp's `ext` folder once stable.
+   * A sensible split later: format, reader and checker stay in Plume; the milestone-three compile target moves to Kida behind a small public API; the Chirp plugin moves to Chirp's `ext` folder once stable.
 2. **TOML or a custom compact syntax** for @data and @interactions. TOML is built in, strictly parsed and well known to models, but wordier than the roadmap's one-line sketch. A custom syntax reads shorter but needs its own parser, error messages and editor support.
 3. **Interactions in their own block, or inline on elements** (for example an attribute on the form). A separate block is easier to validate and to compile and keeps the layout plain Kida; inline is closer to the element it affects.
 4. **Components.** Keep files fully self-contained, or allow imports from a fixed, closed catalog (the chirp-ui set) so agents pick from known names. This is roadmap step 2.
 5. **Data sources beyond file and input.** Chirp's database layer or an API call. This decides how much logic leaks into the file and who runs it.
-6. **Trust.** Are Bangle files trusted like code, or can they come from users? If untrusted, hosting needs a sandboxed environment per template.
+6. **Trust.** Are Plume files trusted like code, or can they come from users? If untrusted, hosting needs a sandboxed environment per template.
 7. **The app shell.** Should a hosted page render as a whole document, or inside Chirp's shared layout so navigation and chrome stay consistent?
 8. **Strictness.** The reader errors on unknown keys and unknown at-names. That helps an agent fix its own output but will break older files when keys are added. Keep, or relax at version bumps only?
 9. **Version floor.** Python 3.14 (as Kida) and Kida 0.14. Fine to require?
-10. **Name and extension.** `.bangle` and the package name `bangle`.
+10. **Name and extension.** `.plume` and the package name `plume`.
 
 ## 15. Known limits of milestone one
 

@@ -13,7 +13,7 @@ import pytest
 from kida import Environment
 from kida.exceptions import TemplateNotFoundError
 
-from bangle.chirp_plugin import BangleLoader, BanglePlugin
+from plume.chirp_plugin import PlumeLoader, PlumePlugin
 
 
 @pytest.fixture(autouse=True)
@@ -80,24 +80,24 @@ class FakeApp:
 
 
 def test_loader_serves_wrapped_layouts_to_a_plain_kida_environment(samples):
-    plugin = BanglePlugin(samples)
+    plugin = PlumePlugin(samples)
     loader = plugin.loader()
-    assert loader.list_templates() == ["hello.bangle.html", "signup.bangle.html", "tasks.bangle.html"]
+    assert loader.list_templates() == ["hello.plume.html", "signup.plume.html", "tasks.plume.html"]
     env = Environment(loader=loader)
-    html = env.get_template("hello.bangle.html").render(page=plugin.page("hello.bangle").context()["page"])
+    html = env.get_template("hello.plume.html").render(page=plugin.page("hello.plume").context()["page"])
     assert html.startswith("<!doctype html>") and "Studio notes" in html
     with pytest.raises(TemplateNotFoundError):
-        loader.get_source("missing.bangle.html")
+        loader.get_source("missing.plume.html")
 
 
 def test_register_adds_one_loader_one_check_and_a_route_per_page(samples):
     app = FakeApp()
-    BanglePlugin(samples).register(app, "/site")
+    PlumePlugin(samples).register(app, "/site")
     assert len(app.loaders) == 1 and len(app.checks) == 1
     assert sorted((p, n, t) for p, n, t, _ in app.routes) == [
-        ("/site/", "bangle.hello", "hello.bangle.html"),
-        ("/site/signup", "bangle.signup", "signup.bangle.html"),
-        ("/site/tasks", "bangle.tasks", "tasks.bangle.html"),
+        ("/site/", "plume.hello", "hello.plume.html"),
+        ("/site/signup", "plume.signup", "signup.plume.html"),
+        ("/site/tasks", "plume.tasks", "tasks.plume.html"),
     ]
 
 
@@ -105,17 +105,17 @@ def test_route_handlers_return_an_ordinary_template(examples):
     import asyncio
 
     app = FakeApp()
-    BanglePlugin(examples).register(app, "")
+    PlumePlugin(examples).register(app, "")
     handler = {p: fn for p, _, _, fn in app.routes}["/tasks"]
     result = asyncio.run(handler())
-    assert result.template_name == "tasks.bangle.html"
+    assert result.template_name == "tasks.plume.html"
     assert result.context["heading"] == "Today" and len(result.context["tasks"]) == 4
 
 
 def test_check_reports_a_missing_post_route_and_file_problems(examples, tmp_path):
-    (tmp_path / "bad.bangle").write_text('@bangle 1\ntitle = "x"\n\n@layout\n{{ nope }}\n')
-    (tmp_path / "signup.bangle").write_text((examples / "signup.bangle").read_text())
-    plugin = BanglePlugin(tmp_path)
+    (tmp_path / "bad.plume").write_text('@plume 1\ntitle = "x"\n\n@layout\n{{ nope }}\n')
+    (tmp_path / "signup.plume").write_text((examples / "signup.plume").read_text())
+    plugin = PlumePlugin(tmp_path)
 
     class Result:
         issues: list = []
@@ -127,12 +127,12 @@ def test_check_reports_a_missing_post_route_and_file_problems(examples, tmp_path
         messages = [i.message for i in result.issues]
         assert any("BNG-311" in m for m in messages)
         assert any("no POST route at /subscribe" in m for m in messages) is expect_post_warning
-        assert {i.category for i in result.issues} == {"bangle"}
-        assert next(i for i in result.issues if "BNG-311" in i.message).template == "bad.bangle.html"
+        assert {i.category for i in result.issues} == {"plume"}
+        assert next(i for i in result.issues if "BNG-311" in i.message).template == "bad.plume.html"
 
 
 def test_invalid_pages_are_left_out_of_the_loader_but_kept_for_the_check(tmp_path):
-    (tmp_path / "bad.bangle").write_text("nonsense")
-    plugin = BanglePlugin(tmp_path)
+    (tmp_path / "bad.plume").write_text("nonsense")
+    plugin = PlumePlugin(tmp_path)
     assert plugin.loader().list_templates() == []
-    assert plugin._analyses["bad.bangle"].report.errors
+    assert plugin._analyses["bad.plume"].report.errors

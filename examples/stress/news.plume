@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "The Harbor Ledger | Tram returns to Cooper's Hill"
 description = "News article: masthead, headline, byline, dateline, a multi-column body, pull quote and fact box."
 lang = "en"
@@ -36,13 +36,13 @@ value = ["Local", "Business", "Culture", "Sport", "Opinion", "Weather"]
 
 @layout
 <style>
-@font-face { font-family: "Playfair Bangle"; src: url({{ assets.fonts.display }}) format("woff2"); font-weight: 400 900; font-style: normal; font-display: swap; }
-@font-face { font-family: "Playfair Bangle"; src: url({{ assets.fonts.display_italic }}) format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
-@font-face { font-family: "Lora Bangle"; src: url({{ assets.fonts.body }}) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Lora Bangle"; src: url({{ assets.fonts.body_italic }}) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Playfair Plume"; src: url({{ assets.fonts.display }}) format("woff2"); font-weight: 400 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Playfair Plume"; src: url({{ assets.fonts.display_italic }}) format("woff2"); font-weight: 400 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Lora Plume"; src: url({{ assets.fonts.body }}) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Lora Plume"; src: url({{ assets.fonts.body_italic }}) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 :root {
   --paper: #f7f2e7; --ink: #1c1a17; --muted: #6b6458; --rule: #1c1a17; --hair: #cfc6b4; --red: #a1261b;
-  --display: "Playfair Bangle", "Times New Roman", serif; --text: "Lora Bangle", Georgia, serif; --sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
+  --display: "Playfair Plume", "Times New Roman", serif; --text: "Lora Plume", Georgia, serif; --sans: ui-sans-serif, system-ui, "Helvetica Neue", Arial, sans-serif;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: #e9e2d2; color: var(--ink); font: 400 1rem/1.55 var(--text); }

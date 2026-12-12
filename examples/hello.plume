@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "Studio notes"
 description = "A static page: no data and no interactions."
 route = "/"
@@ -27,6 +27,6 @@ route = "/"
 {% end %}
 
 {% call note("What is missing?") %}
-  <p>Nothing. There is no data and nothing to click, so this page needs only @bangle and @layout.</p>
+  <p>Nothing. There is no data and nothing to click, so this page needs only @plume and @layout.</p>
 {% end %}
 </main>

@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "Now Playing | Studio Music"
 description = "Desktop-style media player: perspective cover, spinning disc, cover-flow shelf, queue and transport controls. Glass, iridescent."
 lang = "en"
@@ -32,10 +32,10 @@ value = ["Listen Now", "Browse", "Radio", "Albums", "Artists", "Songs", "Focus",
 
 @layout
 <style>
-@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Mono Bangle"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "Inter Plume"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mono Plume"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
 @property --h { syntax: "<number>"; inherits: true; initial-value: 250; }
-:root { --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Bangle", ui-monospace, monospace; }
+:root { --sans: "Inter Plume", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Plume", ui-monospace, monospace; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body { font: 400 13px/1.4 var(--sans); color: #f2f2ff; background: #0b0c1c; -webkit-font-smoothing: antialiased; }

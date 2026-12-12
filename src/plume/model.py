@@ -1,9 +1,9 @@
-"""The typed structure a .bangle file parses into. All frozen; nothing here renders."""
+"""The typed structure a .plume file parses into. All frozen; nothing here renders."""
 
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from bangle.types import TypeRef
+from plume.types import TypeRef
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +30,7 @@ class LiteralSource:
 
 @dataclass(frozen=True, slots=True)
 class FileSource:
-    """The value is read from a JSON file next to the .bangle file."""
+    """The value is read from a JSON file next to the .plume file."""
 
     path: str
 
@@ -101,7 +101,7 @@ class Layout:
 
 
 @dataclass(frozen=True, slots=True)
-class BangleDocument:
+class PlumeDocument:
     version: int
     meta: PageMeta
     types: tuple[RecordType, ...]

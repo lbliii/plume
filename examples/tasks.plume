@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "Tasks"
 description = "A data-driven list: records, a JSON file and a named block."
 route = "/tasks"

@@ -1,19 +1,19 @@
-"""bangle check FILE...   |   bangle render FILE [--block NAME] [--document] [--input NAME=VALUE]"""
+"""plume check FILE...   |   plume render FILE [--block NAME] [--document] [--input NAME=VALUE]"""
 
 import argparse
 import sys
 from pathlib import Path
 
-from bangle.diagnostics import BangleError, BangleInputError
-from bangle.page import Page, analyze
+from plume.diagnostics import PlumeError, PlumeInputError
+from plume.page import Page, analyze
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="bangle")
+    ap = argparse.ArgumentParser(prog="plume")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    c = sub.add_parser("check", help="validate .bangle files")
+    c = sub.add_parser("check", help="validate .plume files")
     c.add_argument("files", nargs="+", type=Path)
-    r = sub.add_parser("render", help="render one .bangle file to stdout")
+    r = sub.add_parser("render", help="render one .plume file to stdout")
     r.add_argument("file", type=Path)
     r.add_argument("--block", help="render only this named block")
     r.add_argument("--document", action="store_true", help="wrap in a minimal HTML document")
@@ -41,10 +41,10 @@ def main(argv: list[str] | None = None) -> int:
             out = page.render_document(inputs)
         else:
             out = page.render(inputs)
-    except BangleError as e:
+    except PlumeError as e:
         print(e, file=sys.stderr)
         return 1
-    except (BangleInputError, KeyError) as e:
+    except (PlumeInputError, KeyError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
     sys.stdout.write(out)

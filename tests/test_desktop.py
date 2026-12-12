@@ -2,7 +2,7 @@
 
 import pytest
 
-from bangle import Page, analyze
+from plume import Page, analyze
 
 NEEDLES = {
     "files": ("backdrop-filter", "@keyframes sheen", 'type="file"', "perspective"),
@@ -20,7 +20,7 @@ def desktop(examples):
 
 @pytest.mark.parametrize("name", sorted(NEEDLES))
 def test_desktop_page_checks_with_no_errors(desktop, name):
-    path = desktop / f"{name}.bangle"
+    path = desktop / f"{name}.plume"
     result = analyze(path.read_text(), path)
     errors = [d for d in result.report.diagnostics if d.severity == "error"]
     assert errors == [], result.report.format(path.name)
@@ -28,7 +28,7 @@ def test_desktop_page_checks_with_no_errors(desktop, name):
 
 @pytest.mark.parametrize("name", sorted(NEEDLES))
 def test_desktop_page_renders_as_a_document(desktop, name):
-    html = Page.load(desktop / f"{name}.bangle").render_document()
+    html = Page.load(desktop / f"{name}.plume").render_document()
     assert html.lstrip().lower().startswith("<!doctype html>")
     assert "<script" not in html
     for needle in NEEDLES[name]:
@@ -36,13 +36,13 @@ def test_desktop_page_renders_as_a_document(desktop, name):
 
 
 def test_chat_shows_the_message_the_host_accepted(desktop):
-    page = Page.load(desktop / "chat.bangle")
+    page = Page.load(desktop / "chat.plume")
     assert "Sent from the test" not in page.render()
     assert "Sent from the test" in page.render({"echo": "Sent from the test"})
 
 
 def test_settings_toggle_follows_saved_host_state(desktop):
-    page = Page.load(desktop / "settings.bangle")
+    page = Page.load(desktop / "settings.plume")
     on = page.render()
     off = page.render({"overrides": {"network.wifi": False}})
     assert on.count("checked") == off.count("checked") + 1

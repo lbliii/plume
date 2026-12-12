@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from bangle import BangleError, BangleInputError, Page, analyze
+from plume import PlumeError, PlumeInputError, Page, analyze
 from conftest import doc
 
 TASK_TYPES = '[types.Task]\ntitle = "str"\ndone = "bool"\n'
@@ -59,17 +59,17 @@ def test_reserved_section():
 def test_duplicate_section_and_wrong_order():
     text = doc() + "\n@layout\n<p>again</p>\n"
     assert find(text, "BNG-104")
-    out_of_order = "@bangle 1\ntitle = \"T\"\n\n@layout\n<p>x</p>\n\n@data\n[a]\ntype = \"str\"\nvalue = \"x\"\n"
+    out_of_order = "@plume 1\ntitle = \"T\"\n\n@layout\n<p>x</p>\n\n@data\n[a]\ntype = \"str\"\nvalue = \"x\"\n"
     assert find(out_of_order, "BNG-108")
 
 
-def test_must_start_with_bangle_and_have_a_layout():
+def test_must_start_with_plume_and_have_a_layout():
     assert find("@layout\n<p>x</p>\n", "BNG-105")
-    assert find("@bangle 1\ntitle = \"T\"\n", "BNG-106")
+    assert find("@plume 1\ntitle = \"T\"\n", "BNG-106")
 
 
 def test_unsupported_version():
-    assert find(doc().replace("@bangle 1", "@bangle 2"), "BNG-107").line == 1
+    assert find(doc().replace("@plume 1", "@plume 2"), "BNG-107").line == 1
 
 
 def test_toml_error_points_at_the_file_line():
@@ -132,7 +132,7 @@ def test_file_sources(tmp_path: Path):
     layout = "{{ t }}"
     for bad in ("../x.json", "/etc/x.json", "x.txt"):
         assert find(doc(data=entry % bad, layout=layout), "BNG-228")
-    p = tmp_path / "a.bangle"
+    p = tmp_path / "a.plume"
     text = doc(data=entry % "nums.json", layout=layout)
     assert find(text, "BNG-230", path=p)  # missing file
     (tmp_path / "nums.json").write_text("not json")
@@ -145,7 +145,7 @@ def test_file_sources(tmp_path: Path):
 
 
 def test_file_is_read_at_render_time(tmp_path: Path):
-    p = tmp_path / "a.bangle"
+    p = tmp_path / "a.plume"
     (tmp_path / "nums.json").write_text("[1, 2]")
     p.write_text(doc(data='[t]\ntype = "list[int]"\nfile = "nums.json"', layout="{{ t | length }}"))
     page = Page.load(p)
@@ -289,13 +289,13 @@ def test_set_and_toggle_state_must_be_state_entries_of_the_right_type():
 def test_render_inputs():
     data = '[who]\ntype = "str"\ninput = true\n\n[n]\ntype = "int"\nvalue = 2\n\n[opt]\ntype = "str?"\ninput = true'
     page = Page.from_string(doc(data=data, layout="{{ who }}{{ n }}{{ opt }}"))
-    with pytest.raises(BangleInputError, match="required"):
+    with pytest.raises(PlumeInputError, match="required"):
         page.render()
-    with pytest.raises(BangleInputError, match="unknown input"):
+    with pytest.raises(PlumeInputError, match="unknown input"):
         page.render({"who": "a", "nope": 1})
-    with pytest.raises(BangleInputError, match="cannot be passed in"):
+    with pytest.raises(PlumeInputError, match="cannot be passed in"):
         page.render({"who": "a", "n": 3})
-    with pytest.raises(BangleInputError, match="expected str"):
+    with pytest.raises(PlumeInputError, match="expected str"):
         page.render({"who": 5})
     assert page.render({"who": "Ada"}).strip() == "Ada2None" or page.render({"who": "Ada"}).strip().startswith("Ada2")
 
@@ -311,19 +311,19 @@ def test_unknown_block():
 
 
 def test_load_raises_with_the_whole_report():
-    with pytest.raises(BangleError) as exc:
+    with pytest.raises(PlumeError) as exc:
         Page.from_string(doc(layout="{{ nope }}", header='title = ""'))
     assert exc.value.report.errors
     assert "BNG-112" in str(exc.value)
 
 
 def test_cli_check_and_render(examples, capsys):
-    from bangle.cli import main
+    from plume.cli import main
 
-    assert main(["check", str(examples / "hello.bangle")]) == 0
-    assert main(["render", str(examples / "signup.bangle"), "--block", "status", "--input", "message=Hi"]) == 0
+    assert main(["check", str(examples / "hello.plume")]) == 0
+    assert main(["render", str(examples / "signup.plume"), "--block", "status", "--input", "message=Hi"]) == 0
     assert "Hi" in capsys.readouterr().out
-    assert main(["render", str(examples / "signup.bangle"), "--block", "missing"]) == 1
+    assert main(["render", str(examples / "signup.plume"), "--block", "missing"]) == 1
 
 
 @pytest.mark.xfail(strict=True, reason="Kida 0.14.0: render_block fails with NameError when a top-level let uses a filter. Flip when Kida fixes it.")

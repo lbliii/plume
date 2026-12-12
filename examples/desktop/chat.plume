@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "Messages"
 description = "Desktop-style chat: translucent conversation list, message thread, composer."
 lang = "en"
@@ -43,8 +43,8 @@ doc = "Text the host just accepted from the composer. Shown as one more outgoing
 
 @layout
 <style>
-@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --ink: #1b2036; --dim: #7b84a3; --line: rgba(120,130,180,.22); --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; }
+@font-face { font-family: "Inter Plume"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { --ink: #1b2036; --dim: #7b84a3; --line: rgba(120,130,180,.22); --sans: "Inter Plume", ui-sans-serif, system-ui, sans-serif; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
 body { font: 400 13px/1.4 var(--sans); color: var(--ink); background: #e9e7f6; -webkit-font-smoothing: antialiased; }

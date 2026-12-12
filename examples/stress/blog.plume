@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "One file, one page | The Workbench"
 description = "Blog post: rich typography, a pull quote, code blocks, lists, inline images and a sticky sidebar."
 lang = "en"
@@ -16,7 +16,7 @@ minutes = "int"
 [assets]
 type = "dict[str, dict[str, str]]"
 file = "blog-assets.json"
-doc = "Three embedded fonts and three images, all as data URIs, because a .bangle file cannot link local files."
+doc = "Three embedded fonts and three images, all as data URIs, because a .plume file cannot link local files."
 
 [toc]
 type = "list[Heading]"
@@ -38,15 +38,15 @@ value = [
 
 @layout
 <style>
-@font-face { font-family: "Newsreader Bangle"; src: url({{ assets.fonts.serif }}) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "Newsreader Bangle"; src: url({{ assets.fonts.serif_italic }}) format("woff2"); font-weight: 400 600; font-style: italic; font-display: swap; }
-@font-face { font-family: "Mono Bangle"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Newsreader Plume"; src: url({{ assets.fonts.serif }}) format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Newsreader Plume"; src: url({{ assets.fonts.serif_italic }}) format("woff2"); font-weight: 400 600; font-style: italic; font-display: swap; }
+@font-face { font-family: "Mono Plume"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 400 600; font-display: swap; }
 :root {
   --paper: #fbf8f2; --ink: #26231f; --muted: #756e63; --rule: #e3dccf; --accent: #2f5d46; --accent-soft: #e4efe8;
   --code-bg: #25231f; --code-ink: #f1ebdc; --mark: #fff0a8;
-  --serif: "Newsreader Bangle", Georgia, "Times New Roman", serif;
+  --serif: "Newsreader Plume", Georgia, "Times New Roman", serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "Mono Bangle", ui-monospace, "SF Mono", Menlo, monospace;
+  --mono: "Mono Plume", ui-monospace, "SF Mono", Menlo, monospace;
   --measure: 38rem;
 }
 * { box-sizing: border-box; }
@@ -168,11 +168,11 @@ aside ul { list-style: none; margin: 0; padding: 0; }
       <figcaption>Fig. 1. The path from file to page. Nothing in the middle needs to know what the page is for.</figcaption>
     </figure>
     <h3>A small example</h3>
-    <p>This is the whole of a counter-free greeting page. The first line says it is a Bangle file, and the rest is exactly what you would expect.</p>
+    <p>This is the whole of a counter-free greeting page. The first line says it is a Plume file, and the rest is exactly what you would expect.</p>
 <pre><code><span class="c"># hello.py: what the reader does with it</span>
-<span class="k">from</span> bangle <span class="k">import</span> Page
+<span class="k">from</span> plume <span class="k">import</span> Page
 
-page = Page.<span class="f">load</span>(<span class="s">"hello.bangle"</span>)
+page = Page.<span class="f">load</span>(<span class="s">"hello.plume"</span>)
 html = page.<span class="f">render_document</span>()
 <span class="c"># {% raw %}{{ page.title }}{% endraw %} is available to the layout without declaring it</span></code></pre>
     <p>Notice that nothing was imported on the page side. The layout can only read what the data block declares, and a misspelled name is an error with a line number rather than an empty space on the screen.</p>

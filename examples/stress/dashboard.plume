@@ -1,4 +1,4 @@
-@bangle 1
+@plume 1
 title = "Atlas | Store analytics"
 description = "Dashboard: dark theme, metric cards, server-drawn SVG charts, CSS bars, donut and filter chips."
 lang = "en"
@@ -55,13 +55,13 @@ value = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 @layout
 <style>
-@font-face { font-family: "Inter Bangle"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Mono Bangle"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "Inter Plume"; src: url({{ assets.fonts.sans }}) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Mono Plume"; src: url({{ assets.fonts.mono }}) format("woff2"); font-weight: 100 800; font-display: swap; }
 :root {
   color-scheme: dark;
   --bg: #0a0f1d; --panel: #121a2f; --panel2: #18223c; --line: #25314f; --ink: #e8edf8; --muted: #8b98b8;
   --c1: #5eead4; --c2: #a78bfa; --c3: #fbbf24; --c4: #f472b6; --up: #4ade80; --down: #fb7185;
-  --sans: "Inter Bangle", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Bangle", ui-monospace, monospace;
+  --sans: "Inter Plume", ui-sans-serif, system-ui, sans-serif; --mono: "Mono Plume", ui-monospace, monospace;
   --gap: clamp(.7rem, 1.6vw, 1.1rem);
 }
 * { box-sizing: border-box; }

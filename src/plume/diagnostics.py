@@ -1,9 +1,9 @@
 """Diagnostics: what the reader reports back to a person or an agent.
 
-Every problem has a stable code, a line in the .bangle file, and a hint that
+Every problem has a stable code, a line in the .plume file, and a hint that
 says how to fix it. Codes:
 
-* BNG-1xx  file structure and the @bangle header
+* BNG-1xx  file structure and the @plume header
 * BNG-2xx  the @data block
 * BNG-3xx  the @layout block
 * BNG-4xx  the @interactions block
@@ -25,7 +25,7 @@ class Diagnostic:
     hint: str | None = None
 
     def format(self, path: str | None = None) -> str:
-        where = path or "<bangle>"
+        where = path or "<plume>"
         if self.line is not None:
             where = f"{where}:{self.line}"
         text = f"{where}: {self.severity} {self.code}: {self.message}"
@@ -63,8 +63,8 @@ class Report:
         return "\n".join(d.format(path) for d in ordered)
 
 
-class BangleError(Exception):
-    """Raised when a .bangle file has errors. Carries the full report."""
+class PlumeError(Exception):
+    """Raised when a .plume file has errors. Carries the full report."""
 
     def __init__(self, report: Report, path: str | None = None) -> None:
         self.report = report
@@ -72,7 +72,7 @@ class BangleError(Exception):
         super().__init__(report.format(path))
 
 
-class BangleInputError(ValueError):
+class PlumeInputError(ValueError):
     """Raised when values passed to render() do not match the @data declarations."""
 
 
