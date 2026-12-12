@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 from plume.routes import RouteTree, RouteNotFound
+from plume.validate import json_snapshot
 
 _VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
 
@@ -159,6 +160,7 @@ def _destination(tree, source, action, known):
     return "unrendered", path
 
 
+@json_snapshot()
 def journeys(
     tree: RouteTree,
     start: str = "/",

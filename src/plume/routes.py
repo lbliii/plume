@@ -109,6 +109,8 @@ class RouteTree:
     root: Path
     routes: list[Route] = field(default_factory=list)
     issues: list[RouteIssue] = field(default_factory=list)
+    _exact: dict[tuple[str, ...], Route] = field(default_factory=dict, init=False, repr=False)
+    _dynamic: dict[int, list[Route]] = field(default_factory=dict, init=False, repr=False)
     _analyses: dict[str, Analysis] = field(default_factory=dict)
     _pages: dict[str, Page] = field(default_factory=dict)
     component_types: TypeMode = "error"  # how hard to check the values passed to shared components
@@ -201,6 +203,10 @@ class RouteTree:
             if r.pattern in seen:
                 self._err("BNG-518", r.page, f"route {r.pattern} is defined twice", f"also defined by {seen[r.pattern]}")
             seen.setdefault(r.pattern, r.page)
+            if r.params:
+                self._dynamic.setdefault(len(r.segments), []).append(r)
+            else:
+                self._exact.setdefault(r.segments, r)
         self._load_files()
 
     def _load_files(self) -> None:
@@ -344,7 +350,11 @@ class RouteTree:
     def match(self, path: str) -> tuple[Route, dict[str, str]]:
         path = path.split("?", 1)[0].split("#", 1)[0]
         parts = [p for p in path.strip("/").split("/")] if path.strip("/") else []
-        for route in self.routes:
+        exact = self._exact.get(tuple(parts))
+        if exact is not None:
+            return exact, {}
+        # Dynamic candidates retain static-before-parameter precedence.
+        for route in self._dynamic.get(len(parts), ()):
             params = route.match(parts)
             if params is not None:
                 return route, params
@@ -556,11 +566,12 @@ class RouteTree:
                 if joined is None:
                     joined = found
                 else:
-                    joined = [{**a, **b} for a in joined for b in found if all(a[k] == b[k] for k in a.keys() & b.keys())]
+                    joined = _join_params(joined, found)
         if joined is None or (joined and not set(route.params) <= set(joined[0])):
             return None
         return joined
 
+    @validate.json_snapshot()
     def check(self) -> list[RouteIssue]:
         """Structure issues, plus render every listed URL and check its links."""
         issues = list(self.issues)
@@ -569,7 +580,8 @@ class RouteTree:
         urls, enum_issues = self.urls()
         issues.extend(enum_issues)
         known = set(urls)
-        enumerable = {r.pattern for r in self.routes if not r.params or self._param_combos(r) is not None}
+        unlisted = {i.file for i in enum_issues if i.code == "BNG-520"}
+        enumerable = {r.pattern for r in self.routes if r.page not in unlisted}
         for url in urls:
             route, _ = self.match(url)
             try:
@@ -601,6 +613,7 @@ class RouteTree:
             return (f"matches {route.pattern} but its data has no entry for it", "add the entry to the picked JSON file, or fix the link")
         return None
 
+    @validate.json_snapshot()
     def build(self, out_dir: str | Path) -> list[str]:
         """Write every listed URL as out_dir/<url>/index.html. Returns the URLs written."""
         out = Path(out_dir)
@@ -645,6 +658,21 @@ def _inputs(page: Page, params: dict[str, str]) -> dict[str, object]:
 def _route_order(route: Route) -> tuple:
     # static segments before parameters, so /blog/new wins over /blog/{slug}
     return tuple((1 if _PARAM.match(s) else 0, s) for s in route.segments) + ((2, ""),)
+
+
+def _join_params(left: list[dict[str, str]], right: list[dict[str, str]]) -> list[dict[str, str]]:
+    """Natural join of picks. Rows from a pick all have the same key set."""
+    if not left or not right:
+        return []
+    keys = sorted(left[0].keys() & right[0].keys())
+    index: dict[tuple[str, ...], list[dict[str, str]]] = {}
+    for row in right:
+        index.setdefault(tuple(row[k] for k in keys), []).append(row)
+    return [
+        {**row, **match}
+        for row in left
+        for match in index.get(tuple(row[k] for k in keys), ())
+    ]
 
 
 def _walk(data: object, names: tuple[str, ...]) -> list[dict[str, str]]:

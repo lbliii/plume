@@ -70,3 +70,50 @@ def test_describe_contracts_are_deterministic_and_omit_literal_data(capsys, tmp_
     assert "private-value" not in json.dumps(report)
     assert report["files"]["page.plume"]["data"]["n"]["type"] == "str"
     assert not run(capsys, "describe", tmp_path / "missing", status=1)["ok"]
+
+
+def test_batch_observes_one_snapshot_and_refreshes_on_next_call(tmp_path, monkeypatch):
+    from plume.journeys import journeys
+    from plume.routes import RouteTree
+
+    root = tmp_path / "app"
+    detail = root / "{slug}"
+    detail.mkdir(parents=True)
+    (root / "page.plume").write_text(doc(layout='<a href="/a">A</a>'))
+    (detail / "page.plume").write_text(doc(
+        data='[slug]\ntype="str"\ninput=true\n[item]\ntype="str"\nfile="all.json"\npick="slug"',
+        layout='<a href="/">{{ item }}</a>',
+    ))
+    data = detail / "all.json"
+    data.write_text('{"a":"One","b":"Two"}')
+    tree = RouteTree.load(root)
+    original = Path.read_text
+    reads = []
+
+    def count(path, *args, **kwargs):
+        if path == data.resolve():
+            reads.append(path)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", count)
+    assert tree.check() == []
+    assert len(reads) == 1
+    assert len(journeys(tree)["pages"]) == 3
+    assert len(reads) == 2
+    data.write_text('{"a":"Edited"}')
+    assert len(journeys(tree)["pages"]) == 2
+    assert len(reads) == 3
+    tree.build(tmp_path / "out")
+    assert len(reads) == 4
+    data.write_text('{"a":"Latest"}')
+    assert "Latest" in tree.render("/a")
+
+
+def test_join_preserves_multiplicity_and_partial_keys():
+    from plume.routes import _join_params
+
+    left = [{"site": "a"}, {"site": "b"}, {"site": "a"}]
+    right = [{"site": "a", "slug": "one"}, {"site": "a", "slug": "two"}]
+    assert _join_params(left, right) == right + right
+    assert _join_params(left, [{"slug": "one"}]) == [dict(a, slug="one") for a in left]
+    assert _join_params([], right) == []

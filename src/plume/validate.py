@@ -2,6 +2,8 @@
 
 import json
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 from kida import Template, SandboxedEnvironment
@@ -124,11 +126,33 @@ def file_problem(path: str) -> str | None:
     return None
 
 
+_snapshot: ContextVar[dict[tuple[Path, str], object] | None] = ContextVar(
+    "plume_json_snapshot", default=None
+)
+
+
+@contextmanager
+def json_snapshot():
+    """Read each file once per synchronous batch. Never cache across host requests."""
+    token = _snapshot.set({})
+    try:
+        yield
+    finally:
+        _snapshot.reset(token)
+
+
 def read_json(base_dir: Path, path: str) -> object:
+    snapshot = _snapshot.get()
+    key = (base_dir, path)
+    if snapshot is not None and key in snapshot:
+        return snapshot[key]
     base = base_dir.resolve()
     full = (base / path).resolve()
     full.relative_to(base)  # raises ValueError when a symlink escapes the folder
-    return json.loads(full.read_text(encoding="utf-8"))
+    value = json.loads(full.read_text(encoding="utf-8"))
+    if snapshot is not None:
+        snapshot[key] = value
+    return value
 
 
 # --- @layout ------------------------------------------------------------
@@ -214,6 +238,9 @@ def validate_layout(
             t = fields[seg]
             walked += f".{seg}"
     referenced_by_interactions = {e.state for i in doc.interactions for e in [i.effect] if isinstance(e, SetEffect | ToggleEffect)}
+    referenced_by_interactions.update(
+        name for d in doc.data if isinstance(d.source, FileSource) for name in d.source.pick or ()
+    )
     from plume.live import placeholders as _placeholders
 
     referenced_by_interactions |= {s.data for s in doc.live} | {ph for s in doc.live for ph in _placeholders(s.topic)}
