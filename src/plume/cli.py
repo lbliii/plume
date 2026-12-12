@@ -63,7 +63,9 @@ def main(argv: list[str] | None = None) -> int:
     journey.add_argument("--to", dest="goal", help="find a shortest page-link path")
     journey.add_argument("--sample", action="append", default=[], help="also render this concrete dynamic path (repeatable)")
     journey.add_argument("--limit", type=int, default=500, help="maximum pages to render")
-    journey.add_argument("--json", action="store_true")
+    output = journey.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--html", action="store_true", help="emit a standalone offline report")
     c = sub.add_parser("check", help="validate .plume files")
     c.add_argument("files", nargs="+", type=Path, help="a .plume file, or an app folder to check as a route tree")
     c.add_argument("--component-types", choices=("error", "warn", "off"), default="error", help="how hard to check the values passed to shared components (route trees)")
@@ -87,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd in ("describe", "journeys"):
         from plume.describe import describe
-        from plume.journeys import journeys, summary
+        from plume.journeys import html_report, journeys, summary
 
         try:
             if args.cmd == "describe":
@@ -98,6 +100,8 @@ def main(argv: list[str] | None = None) -> int:
             result = {"version": 1, "ok": False, "error": str(exc)}
         if args.cmd == "describe" or args.json:
             print(json.dumps(result))
+        elif args.html and "error" not in result:
+            print(html_report(result))
         else:
             print(result["error"] if "error" in result else summary(result))
         return 0 if result["ok"] else 1

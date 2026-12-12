@@ -125,6 +125,7 @@ MIT. See LICENSE.
 plume describe --json
 plume describe examples/routes/dashboard --json
 plume journeys examples/routes/dashboard --from / --to /settings/team
+plume journeys examples/routes/dashboard --html > journeys.html
 plume journeys tests/form_app --sample /c/fern --json
 ```
 

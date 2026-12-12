@@ -117,3 +117,13 @@ def test_join_preserves_multiplicity_and_partial_keys():
     assert _join_params(left, right) == right + right
     assert _join_params(left, [{"slug": "one"}]) == [dict(a, slug="one") for a in left]
     assert _join_params([], right) == []
+
+
+def test_html_report_keeps_markup_inert(tmp_path, capsys):
+    label = "&lt;/script&gt;&lt;b&gt;Label&lt;/b&gt;"
+    (tmp_path / "page.plume").write_text(doc(layout=f'<a href="/">{label}</a>'))
+    assert main(["journeys", str(tmp_path), "--html"]) == 0
+    text = capsys.readouterr().out
+    assert "</script><b>Label" not in text
+    assert r"\u003c/script\u003e" in text
+    assert "__PLUME_REPORT__" not in text

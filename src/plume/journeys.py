@@ -307,3 +307,13 @@ def summary(report: dict) -> str:
     lines.extend(f"{d['code']} {d['message']}" for d in report["diagnostics"])
     lines.extend(f"{d['url']} {d['error']}" for d in report["render_failures"])
     return "\n".join(lines)
+
+
+def html_report(report: dict) -> str:
+    """Write no live URLs, executable page source or external dependencies."""
+    import json
+    from importlib.resources import files
+
+    template = files("plume").joinpath("journeys.html").read_text(encoding="utf-8")
+    payload = json.dumps(report).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return template.replace("__PLUME_REPORT__", payload)
