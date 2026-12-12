@@ -1,0 +1,13 @@
+@plume 1
+title = "Settings · Halo"
+
+@layout
+<section class="glass opal" style="padding:24px" data-section="settings">
+  <h1>Settings</h1>
+  {% block nav %}<nav class="tabs" style="margin-bottom:18px">
+    <a href="/settings" class="{{ 'on' if page.path == '/settings' else '' }}">Profile</a>
+    <a href="/settings/team" class="{{ 'on' if page.path == '/settings/team' else '' }}">Team</a>
+    <a href="/settings/billing" class="{{ 'on' if page.path == '/settings/billing' else '' }}">Billing</a>
+  </nav>{% end %}
+  {% block content %}{% end %}
+</section>

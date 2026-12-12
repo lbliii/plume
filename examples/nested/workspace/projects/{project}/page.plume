@@ -1,0 +1,21 @@
+@plume 1
+title = "Overview · Halo"
+
+@data
+
+[types.Project]
+name = "str"
+marker = "str"
+runs = "list[str]"
+
+[project]
+type = "str"
+input = true
+
+[p]
+type = "Project"
+file = "projects.json"
+pick = "project"
+
+@layout
+<div class="grid" data-for="{{ project }}"><p>{{ p.name }} overview</p><p class="muted">{{ p.runs | length }} runs</p></div>
