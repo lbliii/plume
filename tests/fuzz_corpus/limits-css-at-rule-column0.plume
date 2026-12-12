@@ -1,0 +1,11 @@
+@plume 1
+title = "At-rule"
+
+@layout
+<style>
+@counter-style thumbs { system: cyclic; symbols: "*"; suffix: " "; }
+@view-transition { navigation: auto; }
+@font-palette-values --x { font-family: Bixa; }
+@position-try --below { top: anchor(bottom); }
+</style>
+<main><ol style="list-style:thumbs"><li>a</li></ol></main>

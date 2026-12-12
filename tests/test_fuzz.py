@@ -26,13 +26,14 @@ import re
 from pathlib import Path
 
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from plume import PlumeError, Page, analyze
+from plume.layout import make_environment, reserved_names
 from conftest import EXAMPLES, doc
 
-_FUZZ = settings(max_examples=150, deadline=None, derandomize=True, suppress_health_check=list(HealthCheck))
+_FUZZ = settings()  # budget and seed come from the profile in conftest.py (PLUME_FUZZ=ci|random)
 _CODE = re.compile(r"^BNG-\d{3}$")
 SAMPLES = sorted(EXAMPLES.rglob("*.plume"))
 CORPUS = sorted((Path(__file__).parent / "fuzz_corpus").glob("*.plume"))
@@ -58,6 +59,7 @@ def check_contract(text: str, path: Path | None = None) -> None:
         assert _CODE.match(d.code), d
         assert d.line is None or 1 <= d.line <= n_lines + 1, (d, n_lines)
         assert d.message.strip(), d
+        assert "\x1b" not in d.message and "\x1b" not in (d.hint or ""), f"raw terminal color code in {d.code}"
     try:  # 3.
         page = Page.from_string(text, path)
     except PlumeError:
@@ -67,9 +69,14 @@ def check_contract(text: str, path: Path | None = None) -> None:
     try:  # 4. a page with required inputs cannot render without them; that is not a bug
         whole = page.render()
     except Exception as e:  # noqa: BLE001
+        from kida import UndefinedError
+
         from plume import PlumeInputError
 
-        assert isinstance(e, PlumeInputError), f"render raised {type(e).__name__}: {e}"
+        # a name defined by let inside a def can be read outside it: the reader cannot see
+        # scopes, so Kida's strict undefined is the loud failure (pinned in test_limits_fuzz.py)
+        loud_undefined = isinstance(e, UndefinedError)
+        assert isinstance(e, PlumeInputError) or loud_undefined, f"render raised {type(e).__name__}: {e}"
         return
     for block in page.blocks:
         assert page.render_block(block) in whole, f"block {block!r} disagrees with the whole render"
@@ -77,10 +84,10 @@ def check_contract(text: str, path: Path | None = None) -> None:
 
 # --- grammar: valid by construction --------------------------------------
 
-_name = st.from_regex(r"[a-z][a-z_]{1,8}", fullmatch=True).filter(
-    lambda n: n not in {"page", "types", "loop", "caller", "self", "true", "false", "none", "range", "dict", "list"}
-    and not n.endswith("_")
-)
+# Names the grammar generator must not use: Plume's own and every Kida global or operator word.
+# Using them is an error by design (BNG-223); test_limits_fuzz.py checks that separately.
+_RESERVED = reserved_names(make_environment()) | {"range", "dict", "list"}
+_name = st.from_regex(r"[a-z][a-z_]{1,8}", fullmatch=True).filter(lambda n: n not in _RESERVED and not n.endswith("_"))
 _text = st.text(alphabet="abcXYZ 019<>&'", min_size=1, max_size=10).filter(lambda s: s.strip() == s and s)
 
 

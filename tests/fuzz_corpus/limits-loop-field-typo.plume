@@ -1,0 +1,13 @@
+@plume 1
+title = "Typos"
+
+@data
+[types.Item]
+title = "str"
+
+[items]
+type = "list[Item]"
+value = [{title = "a"}]
+
+@layout
+<main><p id="a">{{ items[0].titel }}</p>{% for i in items %}<p id="b">{{ i.titel }}</p>{% end %}</main>
