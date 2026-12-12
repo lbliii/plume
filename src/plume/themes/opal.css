@@ -4,7 +4,10 @@
  * chirp-ui's generated themes/opal.tokens.json (chirp_ui.design_language),
  * the shared glass design language. Glass goes on navigation, forms and
  * asides; articles, tables and code stay opaque so they read cleanly.
+ * Everything sits in @layer plume.theme, so a page's own unlayered
+ * <style> always wins and the theme only fills in what the page leaves unset.
  */
+@layer plume.theme {
 :root {
   color-scheme: light dark;
   --b-bg: #f6f4fb;
@@ -115,4 +118,5 @@ hr { border: 0; height: 1px; background: var(--b-rim); opacity: 0.6; }
 }
 @media (forced-colors: active) {
   nav, aside, form, details, dialog, button { background: Canvas; border-color: CanvasText; box-shadow: none; backdrop-filter: none; }
+}
 }
