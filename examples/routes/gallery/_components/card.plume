@@ -1,0 +1,10 @@
+@plume 1
+title = "Card"
+
+@layout
+{% def card(title: str, tone: str = "calm", href: str | None = none) %}
+<section class="card {{ tone }}" style="padding:16px;border-radius:16px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 30px rgba(120,110,200,.18)">
+  <h3 style="margin:0 0 6px">{% if href %}<a href="{{ href }}">{{ title }}</a>{% else %}{{ title }}{% end %}</h3>
+  {% slot %}
+</section>
+{% end %}

@@ -1,0 +1,13 @@
+@plume 1
+title = "Gallery home"
+
+@data
+[picks]
+type = "list[str]"
+value = ["prism", "opal", "pearl"]
+
+@layout
+<main>
+  {{ panel(heading="Picks", items=picks) }}
+  {% call card(title="Stats", href="/stats") %}See the numbers.{% end %}
+</main>

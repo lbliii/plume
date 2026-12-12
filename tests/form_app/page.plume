@@ -1,0 +1,40 @@
+@plume 1
+title = "Inbox"
+
+@data
+[messages]
+type = "list[str]"
+input = true
+default = []
+
+[error]
+type = "str?"
+input = true
+
+@layout
+<form id="send-form" method="post" action="/send">
+  <textarea name="text"></textarea>
+  <button type="submit">Send</button>
+  <p data-plume-error></p>
+</form>
+<form method="post" action="/archive"><button id="archive-btn" type="submit">Archive</button></form>
+{% block messages %}
+<ul id="messages">{% for m in messages %}<li>{{ m }}</li>{% end %}</ul>
+{% if error %}<p class="error">{{ error }}</p>{% end %}
+{% end %}
+
+@interactions
+[send]
+on = "submit"
+element = "send-form"
+do = "post"
+path = "/send"
+replace = "messages"
+reset = true
+
+[archive]
+on = "click"
+element = "archive-btn"
+do = "post"
+path = "/archive"
+replace = "messages"

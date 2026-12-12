@@ -1,0 +1,5 @@
+@plume 1
+title = "Stat"
+
+@layout
+{% def stat(label: str, value: int, unit: str = "") %}<div class="stat"><span class="muted">{{ label }}</span> <strong>{{ value }}{{ unit }}</strong></div>{% end %}
