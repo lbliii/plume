@@ -250,7 +250,7 @@ class RouteTree:
                 continue
             for d in p.document.data:
                 if isinstance(d.source, InputSource) and d.source.query and d.name in route.params:
-                    self._err("BNG-524", rel, f"query input {d.name!r} has the same name as the route parameter {{{d.name}}}", "the folder already fills it from the path; remove query = true or rename one", d.line)
+                    self._err("BNG-590", rel, f"query input {d.name!r} has the same name as the route parameter {{{d.name}}}", "the folder already fills it from the path; remove query = true or rename one", d.line)
                 if isinstance(d.source, (FileSource, SharedSource)) and d.source.pick and not set(d.source.pick) <= set(route.params):
                     bad = [p for p in d.source.pick if p not in route.params]
                     self._err("BNG-517", rel, f"{d.name} picks by {bad[0]!r}, which is not a parameter of {route.pattern}", None, d.line)

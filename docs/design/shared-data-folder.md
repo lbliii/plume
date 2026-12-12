@@ -95,7 +95,7 @@ State that one page hands to the next lives in the URL, so a link, a reload, a b
   * The allowed types are `str`, `int`, `float` and `bool`, each optionally nullable (BNG-244). A bool accepts true, 1, yes or on, and false, 0, no or off.
   * A query input needs a default or an optional type (BNG-245), because a link without the parameter must still render.
   * Every file in the route's chain (layouts and the page) sees the same query, including the nav block that is refreshed out of band during a partial swap.
-  * A query input cannot share its name with a route parameter of that route (BNG-524), and `pick` cannot name a query input (BNG-243). Record identity stays in the path, where it can be listed.
+  * A query input cannot share its name with a route parameter of that route (BNG-590), and `pick` cannot name a query input (BNG-243). Record identity stays in the path, where it can be listed.
   * Unknown query names are ignored at render time, so tracking parameters don't break pages. If a name repeats, the first value wins.
   * A value that does not parse for its type raises `PlumeQueryError`, and the Chirp host answers **400**, not 500.
   * **Link checking:** `plume check` now also checks the query part of internal links. A name that no file of the target route reads, or a value that would not parse, is a BNG-523 error.
@@ -137,7 +137,7 @@ Every failure has a stable code and points at a file. Route-tree codes point at 
 | BNG-557 | tree | more than 512 files | |
 | BNG-558 | tree | **bad file:** invalid JSON or TOML, not UTF-8, unreadable or over 8 MB. Reported once at the file; pages that read it add no second error | the parser's message |
 | BNG-559 (warning) | tree | shared file no page reads | |
-| BNG-524 | tree | query input has the same name as a route parameter | |
+| BNG-590 | tree | query input has the same name as a route parameter | |
 | BNG-523 | check | link sets an unknown query name or a value that does not parse | accepted names |
 
 A shared name never clashes with a page's own data names. The entry name in `@data` is what the template sees, and the shared file name only appears on the right-hand side.

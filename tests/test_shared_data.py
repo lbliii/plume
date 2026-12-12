@@ -269,7 +269,7 @@ def test_query_cannot_pick(tmp_path):
 def test_query_cannot_shadow_a_route_parameter(tmp_path):
     root = blog(tmp_path)
     (root / "p/{slug}/page.plume").write_text(plume('[slug]\ntype = "str"\ninput = true\nquery = true\ndefault = "a"\n', "{{ slug }}"))
-    assert "BNG-524" in {i.code for i in RouteTree.load(root).issues}
+    assert "BNG-590" in {i.code for i in RouteTree.load(root).issues}
 
 
 def test_links_are_checked_against_query_inputs(tmp_path):
