@@ -124,8 +124,8 @@ the DOM.
 | **Schema change.** The author changes the field (a select loses an option, a form gains or loses a control, a checkbox becomes a text input). | Bump `version` to drop every old value. Without a bump, the runtime still refuses values that don't fit: an unknown select option, a different set of form controls, or the wrong value type. Those are dropped, never half-applied. |
 | **Kept field missing on the new page.** | Nothing happens. The value stays in storage and comes back when a page with that keep name and key shows the control again. That is the point: chat A's draft waits while you read chat B. |
 | **Kept element missing on the new page.** | htmx can only carry an element into a page that has a slot for it (same id, also marked). Otherwise the element is discarded with the old content. Declare it in a layout above every page that needs it, or in each page that should carry it. To keep its contents as well, keep a field inside it too. |
-| **Same element kept twice in one route's chain** | Check error (BNG-525). |
-| **Same name, different meaning** | Check error (BNG-526). |
+| **Same element kept twice in one route's chain** | Check error (BNG-581). |
+| **Same name, different meaning** | Check error (BNG-582). |
 | **The user clears the field** | Back to the server default means the entry is deleted. |
 | **Submit** | With `clear = "submit"`, submitting the enclosing form parks the saved value under `<key>#sent` and removes the live entry. An htmx error event (htmx 2 or 4 names) on that form, or `Plume.keep.unsend(form)` from the forms runtime, puts it back. |
 | **No sessionStorage** (private modes, disabled storage) | Fields simply aren't kept; nothing throws. |
@@ -161,7 +161,7 @@ the DOM.
 Implemented (`tests/test_keep.py`, `tests/test_keep_browser.py`):
 
 * Parsing: every key, both kinds, age units, defaults.
-* Checks: each new error code (BNG-601 to 614 in the file, BNG-524 to 526 in the tree),
+* Checks: each new error code (BNG-801 to 614 in the file, BNG-580 to 526 in the tree),
   section order, and a clean file with no diagnostics.
 * Compile: attribute injection hits the first matching tag once, keys split by namespace,
   name and parameter values, keys are escaped, partial swaps carry attributes without the

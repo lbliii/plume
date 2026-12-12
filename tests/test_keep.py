@@ -47,19 +47,19 @@ def test_parses_field_and_element_keeps():
 @pytest.mark.parametrize(
     ("body", "code"),
     [
-        ('[a]\nfield = "t"\nelement = "player"\n', "BNG-603"),
-        ("[a]\n", "BNG-603"),
-        ('[a]\nfield = "t"\nsticky = true\n', "BNG-602"),
-        ('[a]\nfield = "t"\nclear = "later"\n', "BNG-606"),
-        ('[a]\nelement = "player"\nclear = "never"\n', "BNG-607"),
-        ('[a]\nfield = "t"\nversion = 0\n', "BNG-608"),
-        ('[a]\nfield = "t"\nmax_age = "soon"\n', "BNG-609"),
-        ('[a]\nfield = "t"\nby = 3\n', "BNG-605"),
-        ('[Draft]\nfield = "t"\n', "BNG-610"),
-        ('[a]\nfield = "t"\n[b]\nfield = "t"\n', "BNG-611"),
-        ('[a]\nfield = "missing"\n', "BNG-612"),
-        ('[a]\nfield = "player"\n', "BNG-613"),
-        ('[a]\nfield = "pw"\n', "BNG-614"),
+        ('[a]\nfield = "t"\nelement = "player"\n', "BNG-803"),
+        ("[a]\n", "BNG-803"),
+        ('[a]\nfield = "t"\nsticky = true\n', "BNG-802"),
+        ('[a]\nfield = "t"\nclear = "later"\n', "BNG-806"),
+        ('[a]\nelement = "player"\nclear = "never"\n', "BNG-807"),
+        ('[a]\nfield = "t"\nversion = 0\n', "BNG-808"),
+        ('[a]\nfield = "t"\nmax_age = "soon"\n', "BNG-809"),
+        ('[a]\nfield = "t"\nby = 3\n', "BNG-805"),
+        ('[Draft]\nfield = "t"\n', "BNG-810"),
+        ('[a]\nfield = "t"\n[b]\nfield = "t"\n', "BNG-811"),
+        ('[a]\nfield = "missing"\n', "BNG-812"),
+        ('[a]\nfield = "player"\n', "BNG-813"),
+        ('[a]\nfield = "pw"\n', "BNG-814"),
     ],
 )
 def test_bad_keeps_are_reported(body, code):
@@ -168,7 +168,7 @@ def test_sibling_pages_share_a_keep_name(tmp_path):
 
 def test_one_name_must_mean_one_thing(tmp_path):
     tree = _app(tmp_path, info_keep="by = []\n")
-    assert "BNG-526" in [i.code for i in tree.issues]
+    assert "BNG-582" in [i.code for i in tree.issues]
 
 
 def test_by_must_name_a_folder_parameter(tmp_path):
@@ -176,7 +176,7 @@ def test_by_must_name_a_folder_parameter(tmp_path):
         tmp_path,
         {"page.plume": '@plume 1\ntitle = "H"\n\n@layout\n<textarea id="t"></textarea>\n\n@keep\n[a]\nfield = "t"\nby = ["thread"]\n'},
     )
-    assert "BNG-524" in [i.code for i in tree.issues]
+    assert "BNG-580" in [i.code for i in tree.issues]
 
 
 def test_an_element_kept_in_two_files_of_one_chain_is_an_error(tmp_path):
@@ -187,7 +187,7 @@ def test_an_element_kept_in_two_files_of_one_chain_is_an_error(tmp_path):
             "page.plume": '@plume 1\ntitle = "H"\n\n@layout\n<div id="p">y</div>\n\n@keep\n[p2]\nelement = "p"\n',
         },
     )
-    assert "BNG-525" in [i.code for i in tree.issues]
+    assert "BNG-581" in [i.code for i in tree.issues]
 
 
 def test_no_runtime_when_nothing_keeps_a_field(tmp_path):

@@ -397,42 +397,42 @@ def _parse_keep(raw: _Raw, report: Report) -> tuple[Keep, ...]:
     for name, entry in table.items():
         line = _find_line(raw, rf"^\s*\[\s*{re.escape(name)}\s*\]")
         if not isinstance(entry, dict):
-            report.error("BNG-601", f"keep {name!r} must be a table", line, f'write [{name}] and then field = "id" or element = "id"')
+            report.error("BNG-801", f"keep {name!r} must be a table", line, f'write [{name}] and then field = "id" or element = "id"')
             continue
-        _unknown_keys(entry, KEEP_KEYS, f"keep {name!r}", line, report, "BNG-602")
+        _unknown_keys(entry, KEEP_KEYS, f"keep {name!r}", line, report, "BNG-802")
         kinds = [k for k in ("field", "element") if k in entry]
         if len(kinds) != 1:
-            report.error("BNG-603", f"keep {name!r} needs exactly one of field or element" + (" (found both)" if len(kinds) == 2 else ""), line,
+            report.error("BNG-803", f"keep {name!r} needs exactly one of field or element" + (" (found both)" if len(kinds) == 2 else ""), line,
                          'field = "id" saves what the user typed; element = "id" carries the live element across swaps')
             continue
         kind = kinds[0]
         target = entry[kind]
         if not isinstance(target, str) or not target:
-            report.error("BNG-604", f"keep {name!r}: {kind} must be an element id", line)
+            report.error("BNG-804", f"keep {name!r}: {kind} must be an element id", line)
             continue
         by = entry.get("by")
         if isinstance(by, str):
             by = [by]
         if by is not None and (not isinstance(by, list) or not all(isinstance(b, str) for b in by)):
-            report.error("BNG-605", f"keep {name!r}: by must list route parameters", line, 'by = ["thread"], or by = [] to share one value')
+            report.error("BNG-805", f"keep {name!r}: by must list route parameters", line, 'by = ["thread"], or by = [] to share one value')
             continue
         clear = entry.get("clear", "submit")
         if clear not in ("submit", "never"):
-            report.error("BNG-606", f"keep {name!r}: clear must be \"submit\" or \"never\"", line)
+            report.error("BNG-806", f"keep {name!r}: clear must be \"submit\" or \"never\"", line)
             continue
         if kind == "element" and ("clear" in entry or "max_age" in entry or "by" in entry or "version" in entry):
-            report.error("BNG-607", f"keep {name!r}: by, clear, version and max_age only go with field", line, "an element is carried live; nothing is saved")
+            report.error("BNG-807", f"keep {name!r}: by, clear, version and max_age only go with field", line, "an element is carried live; nothing is saved")
             continue
         version = entry.get("version", 1)
         if isinstance(version, bool) or not isinstance(version, int) or version < 1:
-            report.error("BNG-608", f"keep {name!r}: version must be a whole number from 1", line, "bump it when the field's shape changes, so old saved values are dropped")
+            report.error("BNG-808", f"keep {name!r}: version must be a whole number from 1", line, "bump it when the field's shape changes, so old saved values are dropped")
             continue
         age = entry.get("max_age")
         max_age: int | None = None
         if age is not None:
             mm = _AGE.match(age) if isinstance(age, str) else None
             if mm is None:
-                report.error("BNG-609", f"keep {name!r}: max_age must look like \"30m\", \"12h\" or \"7d\"", line)
+                report.error("BNG-809", f"keep {name!r}: max_age must look like \"30m\", \"12h\" or \"7d\"", line)
                 continue
             max_age = int(mm.group(1)) * _AGE_UNITS[mm.group(2)]
         out.append(Keep(name, kind, target, tuple(by) if by is not None else None, clear, version, max_age, line))

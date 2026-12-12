@@ -309,20 +309,20 @@ def validate_keeps(doc: PlumeDocument, report: Report) -> None:
     seen: dict[str, str] = {}
     for k in doc.keeps:
         if not _SNAKE.match(k.name):
-            report.error("BNG-610", f"keep name {k.name!r} must be lower_snake_case", k.line)
+            report.error("BNG-810", f"keep name {k.name!r} must be lower_snake_case", k.line)
         if k.target in seen:
-            report.error("BNG-611", f"{k.name}: #{k.target} is already kept by {seen[k.target]!r}", k.line, "keep each element once")
+            report.error("BNG-811", f"{k.name}: #{k.target} is already kept by {seen[k.target]!r}", k.line, "keep each element once")
         seen[k.target] = k.name
         el = elements.get(k.target)
         if el is None:
-            report.error("BNG-612", f"{k.name}: no element with id {k.target!r} in the layout", k.line,
+            report.error("BNG-812", f"{k.name}: no element with id {k.target!r} in the layout", k.line,
                          did_you_mean(k.target, list(elements)) or 'add id="..." to the element; ids must be written out, not computed')
             continue
         tag, attrs, _ = el
         if k.kind == "field":
             if tag not in KEEP_FIELD_TAGS:
-                report.error("BNG-613", f"{k.name}: field needs an input, textarea, select or form, but #{k.target} is a <{tag}>", k.line,
+                report.error("BNG-813", f"{k.name}: field needs an input, textarea, select or form, but #{k.target} is a <{tag}>", k.line,
                              "use element = ... to carry a region live instead")
             t = _TYPE_ATTR.search(attrs)
             if tag == "input" and t and t.group(1).lower() in NEVER_KEPT_TYPES:
-                report.error("BNG-614", f"{k.name}: a {t.group(1).lower()} input is never saved", k.line, "secrets, files and hidden tokens stay out of browser storage")
+                report.error("BNG-814", f"{k.name}: a {t.group(1).lower()} input is never saved", k.line, "secrets, files and hidden tokens stay out of browser storage")

@@ -213,7 +213,7 @@ class RouteTree:
                 if k.name not in first:
                     first[k.name] = (rel, shape)
                 elif first[k.name][1] != shape:
-                    self._err("BNG-526", rel, f"keep {k.name} is declared differently in {first[k.name][0]}", "a keep name is shared by the whole app; use the same kind, by, clear, version and max_age, or pick another name", k.line)
+                    self._err("BNG-582", rel, f"keep {k.name} is declared differently in {first[k.name][0]}", "a keep name is shared by the whole app; use the same kind, by, clear, version and max_age, or pick another name", k.line)
 
     def _check_layout(self, rel: str, page: Page) -> None:
         if SLOT not in page.blocks:
@@ -261,9 +261,9 @@ class RouteTree:
             for k in p.document.keeps:
                 for b in k.by or ():
                     if b not in folder:
-                        self._err("BNG-524", rel, f"keep {k.name} splits by {b!r}, which is not a parameter of this folder", "by may only name {param} folders at or above the file" if folder else "this folder has no parameters; remove by", k.line)
+                        self._err("BNG-580", rel, f"keep {k.name} splits by {b!r}, which is not a parameter of this folder", "by may only name {param} folders at or above the file" if folder else "this folder has no parameters; remove by", k.line)
                 if k.target in targets and targets[k.target] != rel:
-                    self._err("BNG-525", rel, f"keep {k.name}: #{k.target} is also kept by {targets[k.target]} on {route.pattern}", "keep an element in one file of the chain", k.line)
+                    self._err("BNG-581", rel, f"keep {k.name}: #{k.target} is also kept by {targets[k.target]} on {route.pattern}", "keep an element in one file of the chain", k.line)
                 targets.setdefault(k.target, rel)
 
     # -- matching and rendering -----------------------------------------
