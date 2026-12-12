@@ -55,3 +55,23 @@ def test_unreadable_input_does_not_hide_later_results(tmp_path, examples, capsys
     assert good["ok"]
     assert main(["check", "--strict", "--json", str(app)]) == 0
     assert json.loads(capsys.readouterr().out)["ok"]
+
+
+def test_strict_reports_inert_control_and_unenumerated_route(tmp_path, capsys):
+    (tmp_path / "page.plume").write_text(doc(
+        data='[open]\ntype = "bool"\nvalue = false\nstate = true',
+        layout='<button id="b">{{ open }}</button>',
+        interactions='[flip]\non = "click"\nelement = "b"\ndo = "toggle"\nstate = "open"',
+    ), encoding="utf-8")
+    child = tmp_path / "{id}"
+    child.mkdir()
+    (child / "page.plume").write_text(doc(
+        data='[id]\ntype = "str"\ninput = true', layout="<p>{{ id }}</p>",
+    ), encoding="utf-8")
+    assert main(["check", str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert main(["check", "--json", "--strict", str(tmp_path)]) == 1
+    result, = json.loads(capsys.readouterr().out)["results"]
+    problems = {d["code"]: d for d in result["diagnostics"]}
+    assert problems["BNG-422"]["line"] and "post" in problems["BNG-422"]["hint"]
+    assert problems["BNG-520"]["path"] == str(child / "page.plume")

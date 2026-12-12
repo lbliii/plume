@@ -314,7 +314,8 @@ def validate_interactions(doc: PlumeDocument, template: Template, report: Report
                 inner = decl.type.inner if isinstance(decl.type, OptionalOf) else decl.type
                 if inner != Scalar("bool"):
                     report.error("BNG-419", f"{it.name}: toggle needs a bool state, but {decl.name} is {render_type(decl.type)}", line)
-            report.warn("BNG-422", f"{it.name}: do = {eff.__class__.__name__.removesuffix('Effect').lower()!r} is accepted but not compiled until milestone two", line)
+            report.warn("BNG-422", f"{it.name}: do = {eff.__class__.__name__.removesuffix('Effect').lower()!r} is accepted but not compiled until milestone two", line,
+                        "use a form with a registered post action in a route tree, or remove this interaction")
 
 
 def _leaves(value: object, depth: int) -> list[tuple[list[str], object]]:
