@@ -79,8 +79,8 @@ class FakeApp:
         return deco
 
 
-def test_loader_serves_wrapped_layouts_to_a_plain_kida_environment(examples):
-    plugin = BanglePlugin(examples)
+def test_loader_serves_wrapped_layouts_to_a_plain_kida_environment(samples):
+    plugin = BanglePlugin(samples)
     loader = plugin.loader()
     assert loader.list_templates() == ["hello.bangle.html", "signup.bangle.html", "tasks.bangle.html"]
     env = Environment(loader=loader)
@@ -90,9 +90,9 @@ def test_loader_serves_wrapped_layouts_to_a_plain_kida_environment(examples):
         loader.get_source("missing.bangle.html")
 
 
-def test_register_adds_one_loader_one_check_and_a_route_per_page(examples):
+def test_register_adds_one_loader_one_check_and_a_route_per_page(samples):
     app = FakeApp()
-    BanglePlugin(examples).register(app, "/site")
+    BanglePlugin(samples).register(app, "/site")
     assert len(app.loaders) == 1 and len(app.checks) == 1
     assert sorted((p, n, t) for p, n, t, _ in app.routes) == [
         ("/site/", "bangle.hello", "hello.bangle.html"),
