@@ -11,6 +11,9 @@ requires-python = ">=3.14"
 license = "MIT"
 dependencies = ["kida-templates>=0.14.0,<0.15"]
 
+[project.urls]
+Repository = "https://github.com/lbliii/plume"
+
 [project.optional-dependencies]
 dev = ["pytest>=8", "hypothesis>=6.100"]
 

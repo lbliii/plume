@@ -1,75 +1,98 @@
 # Plume
 
-One file for one page: its data, its layout and its interactions. An AI can write
-the file; a checker tells it exactly what is wrong; Kida renders it; Chirp serves it.
+Plume is the declarative single-file page format in Lawrence's stack. One
+`.plume` file holds a page's typed data, a sandboxed Kida layout, and its
+declared interactions. Kida renders the page, and Chirp serves it.
 
-Status: local draft, milestone one. Not published, no GitHub repo yet. Where it
-should live is an open decision in SPEC.md.
+Status: early and unreleased. This is milestone one. Interactions are read and
+checked but do not change the page yet.
 
-    @plume 1
-    title = "Join the newsletter"
-    route = "/signup"
+## File shape
 
-    @data
-    [message]
-    type = "str?"
-    input = true
+A Plume file has up to four sections, always in this order:
 
-    @layout
-    <main>
-      <form id="signup-form" method="post" action="/subscribe">
-        <input name="email" type="email" required>
-        <button type="submit">Subscribe</button>
-      </form>
-      {% block status %}<p id="status">{% if message %}{{ message }}{% end %}</p>{% end %}
-    </main>
+```
+@plume 1
+title = "Join the newsletter"
+route = "/signup"
 
-    @interactions
-    [subscribe]
-    on = "submit"
-    element = "signup-form"
-    do = "post"
-    path = "/subscribe"
-    replace = "status"
+@data
+[message]
+type = "str?"
+input = true
 
-## What is here
+@layout
+<main>
+  <form id="signup-form" method="post" action="/subscribe">
+    <input name="email" type="email" required>
+    <button type="submit">Subscribe</button>
+  </form>
+  {% block status %}<p id="status">{% if message %}{{ message }}{% end %}</p>{% end %}
+</main>
 
-* SPEC.md: the format, in plain language, with the open decisions.
-* examples/: three samples. hello.plume (static page), tasks.plume (data-driven list), signup.plume (form with one interaction).
-* src/plume/: the reader. Parses a file into typed objects, validates it, and hands the layout and data to Kida.
-* src/plume/chirp_plugin.py: hosts pages in a Chirp app as ordinary templates and plugs into chirp check.
-* tests/: the rules and the samples.
+@interactions
+[subscribe]
+on = "submit"
+element = "signup-form"
+do = "post"
+path = "/subscribe"
+replace = "status"
+```
 
-## Try it
+* `@plume 1`: the header, with the title and optional route.
+* `@data`: typed data, from a value, a JSON file, or the host.
+* `@layout`: plain Kida, compiled in a sandboxed environment.
+* `@interactions`: what a click or submit should do.
 
-Needs Python 3.14 and kida-templates 0.14 (the package pulls it in).
+SPEC.md describes the format in full.
 
-    uv venv --python 3.14 && uv pip install -e ".[dev]"
-    .venv/bin/plume check examples/*.plume
-    .venv/bin/plume render examples/tasks.plume
-    .venv/bin/plume render examples/signup.plume --block status --input message=Thanks
-    .venv/bin/python -m pytest
+## Install
+
+Needs Python 3.14. The package is not on PyPI yet, so install from this repository:
+
+```
+git clone https://github.com/lbliii/plume
+cd plume
+uv venv --python 3.14 && uv pip install -e ".[dev]"
+```
+
+## Command line
+
+```
+plume check examples/*.plume                 # validate, with the file line and a hint for each problem
+plume render examples/tasks.plume            # render the layout
+plume render examples/signup.plume --block status --input message=Thanks
+```
 
 From Python:
 
-    from plume import Page
-    page = Page.load("examples/tasks.plume")
-    html = page.render()                  # the layout
-    doc = page.render_document()          # inside a minimal HTML document
-    part = page.render_block("task_list") # one block, for fragments
+```python
+from plume import Page
+page = Page.load("examples/tasks.plume")
+html = page.render()
+```
 
 In Chirp:
 
-    from plume.chirp_plugin import PlumePlugin
-    app.mount("/", PlumePlugin("pages"))   # routes, loader and chirp check rules
+```python
+from plume.chirp_plugin import PlumePlugin
+app.mount("/", PlumePlugin("pages"))
+```
 
-A broken file reports every problem at once, with the file line and a hint:
+## Samples
 
-    page.plume:9: error BNG-311: layout reads 'taks' but @data does not declare it
-        hint: did you mean 'tasks'?
+`examples/` holds the sample pages:
 
-## What milestone one does not do
+* `hello.plume`, `tasks.plume`, `signup.plume`: a static page, a data-driven list, and a form.
+* `stress/`: five web pages that push styling and layout (store, feed, blog, news, dashboard).
+* `desktop/`: five desktop-style apps (file manager, code editor, chat, settings, media player).
 
-Interactions are read and checked but do not change the page yet; that is milestone
-two. There is no data source other than values written in the file, JSON files and
-values the host passes in.
+## Tests
+
+```
+.venv/bin/python -m pytest
+```
+
+## License
+
+MIT. See LICENSE.
