@@ -119,4 +119,5 @@ def compile_source(
 
 def reserved_names(env: SandboxedEnvironment) -> set[str]:
     """Names a data entry may not use: Plume's own and everything Kida provides."""
-    return {"page", "types", "loop", "caller", "self", "true", "false", "none", *env.globals.keys()}
+    # and/or/not/in/is are Kida operators: a data entry named "or" used to load, then fail to compile with a parse error on the layout
+    return {"page", "types", "loop", "caller", "self", "true", "false", "none", "and", "or", "not", "in", "is", *env.globals.keys()}
