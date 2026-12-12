@@ -15,6 +15,7 @@ from plume.model import (
     PlumeDocument,
     DataDecl,
     FileSource,
+    SharedSource,
     Interaction,
     LiveSub,
     InputSource,
@@ -40,7 +41,7 @@ _HEADER = re.compile(r"^@([A-Za-z][A-Za-z0-9_-]*)(?:[ \t]+(\S.*?))?[ \t]*$")
 _TOML_LINE = re.compile(r"\(at line (\d+)")
 
 META_KEYS = ("title", "lang", "description", "route", "regions")
-DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick")
+DATA_KEYS = ("type", "value", "file", "shared", "input", "default", "state", "doc", "pick", "query")
 INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "reset", "state", "to")
 LIVE_KEYS = ("topic", "block", "element", "data", "mode", "keep", "doc")
 LIVE_MODES = ("replace", "append")
@@ -277,21 +278,22 @@ def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: R
     except TypeSyntaxError as e:
         report.error("BNG-205", f"{name}: {e}", line)
         return None
-    sources = [k for k in ("value", "file", "input") if k in entry]
+    sources = [k for k in ("value", "file", "shared", "input") if k in entry]
     if len(sources) != 1:
         report.error(
             "BNG-208",
-            f"data entry {name!r} needs exactly one of value, file or input" + (f" (found {', '.join(sources)})" if sources else ""),
+            f"data entry {name!r} needs exactly one of value, file, shared or input" + (f" (found {', '.join(sources)})" if sources else ""),
             line,
-            'value = ... writes it here; file = "x.json" loads it; input = true lets the host supply it',
+            'value = ... writes it here; file = "x.json" loads it from this folder; shared = "x" loads _data/x.json; input = true lets the host supply it',
         )
         return None
     source: ValueSource
     if sources[0] == "value":
         source = LiteralSource(entry["value"])
-    elif sources[0] == "file":
-        if not isinstance(entry["file"], str):
-            report.error("BNG-209", f"{name}: file must be a string path", line)
+    elif sources[0] in ("file", "shared"):
+        kind = sources[0]
+        if not isinstance(entry[kind], str):
+            report.error("BNG-209" if kind == "file" else "BNG-240", f"{name}: {kind} must be a string" + (" path" if kind == "file" else ' naming a file in _data/, such as "products"'), line)
             return None
         pick = entry.get("pick")
         if isinstance(pick, str):
@@ -299,14 +301,20 @@ def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: R
         if pick is not None and (not isinstance(pick, list) or not pick or not all(isinstance(p, str) for p in pick)):
             report.error("BNG-214", f"{name}: pick must name an input, or list inputs for nested objects", line, 'pick = "slug" or pick = ["section", "article"]')
             return None
-        source = FileSource(entry["file"], tuple(pick) if pick else None)
+        source = FileSource(entry["file"], tuple(pick) if pick else None) if kind == "file" else SharedSource(entry["shared"], tuple(pick) if pick else None)
     else:
         if entry["input"] is not True:
             report.error("BNG-210", f"{name}: input must be true", line, "write input = true, or remove it")
             return None
-        source = InputSource(has_default="default" in entry, default=entry.get("default"))
-    if "pick" in entry and sources[0] != "file":
-        report.error("BNG-215", f"{name}: pick only goes with file = ...", line, "pick chooses one entry from a JSON object file")
+        query = entry.get("query", False)
+        if not isinstance(query, bool):
+            report.error("BNG-241", f"{name}: query must be true or false", line)
+            query = False
+        source = InputSource(has_default="default" in entry, default=entry.get("default"), query=query)
+    if "pick" in entry and sources[0] not in ("file", "shared"):
+        report.error("BNG-215", f"{name}: pick only goes with file = ... or shared = ...", line, "pick chooses one entry from a JSON object file")
+    if "query" in entry and sources[0] != "input":
+        report.error("BNG-242", f"{name}: query only goes with input = true", line, "write input = true and query = true to read ?" + name + "= from the address")
     if "default" in entry and sources[0] != "input":
         report.error("BNG-211", f"{name}: default only goes with input = true", line, "use value = ... for a fixed value")
     state = entry.get("state", False)

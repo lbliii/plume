@@ -11,8 +11,9 @@ from plume import components as components_mod
 from plume import layout as layout_mod
 from plume import regions as regions_mod
 from plume import validate
-from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
-from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
+from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, PlumeQueryError, Report
+from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource, SharedSource
+from plume.shared import SharedData
 from plume.parser import parse
 from plume.types import OptionalOf, check_value, fill_optional, render_type
 
@@ -36,6 +37,7 @@ def analyze(
     env: SandboxedEnvironment | None = None,
     components: "components_mod.ComponentCatalog | None" = None,
     component_types: "components_mod.TypeMode" = "error",
+    shared: SharedData | None = None,
 ) -> Analysis:
     """Parse and validate without raising. The same checks the Chirp plugin runs.
 
@@ -50,7 +52,7 @@ def analyze(
     if doc is None:
         return Analysis(report, None, None)
     base = base_dir or (path.parent if path else None)
-    validate.validate_data(doc, env, base, check_files, report)
+    validate.validate_data(doc, env, base, check_files, report, shared)
     name = (path.name if path else "page") + ".html"
     scan = layout_mod.scan_tags(doc.layout.source)
     source = doc.layout.source
@@ -98,9 +100,11 @@ class Page:
         report: Report,
         base_dir: Path | None,
         layout_source: str | None = None,
+        shared: SharedData | None = None,
     ) -> None:
         self.document = document
         self._layout_source = layout_source if layout_source is not None else document.layout.source
+        self._shared = shared
         self.report = report
         self._template = template
         self._env = env
@@ -109,17 +113,17 @@ class Page:
         self._live: Template | None = None
 
     @classmethod
-    def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None) -> "Page":
+    def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None, shared: SharedData | None = None) -> "Page":
         p = Path(path)
-        return cls.from_string(p.read_text(encoding="utf-8"), p, env=env)
+        return cls.from_string(p.read_text(encoding="utf-8"), p, env=env, shared=shared)
 
     @classmethod
-    def from_string(cls, text: str, path: Path | None = None, *, base_dir: Path | None = None, env: SandboxedEnvironment | None = None) -> "Page":
+    def from_string(cls, text: str, path: Path | None = None, *, base_dir: Path | None = None, env: SandboxedEnvironment | None = None, shared: SharedData | None = None) -> "Page":
         env = env or layout_mod.make_environment()
-        result = analyze(text, path, base_dir=base_dir, env=env)
+        result = analyze(text, path, base_dir=base_dir, env=env, shared=shared)
         if not result.report.ok or result.document is None or result.template is None:
             raise PlumeError(result.report, str(path) if path else None)
-        return cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None))
+        return cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None), shared=shared)
 
     # -- facts -----------------------------------------------------------
 
@@ -137,12 +141,21 @@ class Page:
 
     # -- data ------------------------------------------------------------
 
-    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, overrides: dict[str, object] | None = None) -> dict[str, object]:
+    def query_inputs(self, query: dict[str, str] | None) -> dict[str, object]:
+        """Typed values for this file's query inputs, from ?name=value pairs. Unknown names are ignored."""
+        out: dict[str, object] = {}
+        for d in self.document.data:
+            if isinstance(d.source, InputSource) and d.source.query and query and d.name in query:
+                out[d.name] = _from_query(d, query[d.name])
+        return out
+
+    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, overrides: dict[str, object] | None = None) -> dict[str, object]:
         """The values the layout renders with: every @data entry plus page.
 
+        query holds the address's ?name=value pairs; query inputs read them, typed.
         Pass the same dict to Chirp's Template(...) or Page(...) to render through Chirp.
         """
-        inputs = dict(inputs or {})
+        inputs = {**self.query_inputs(query), **(inputs or {})}
         records = self.document.record_map()
         declared = {d.name for d in self.document.data}
         for extra in sorted(set(inputs) - declared):
@@ -168,6 +181,17 @@ class Page:
                     key = given.get(pname)
                     if not isinstance(value, dict) or key not in value:
                         raise PlumeNotFound(f"{src.path} has no entry {key!r} for {d.name}")
+                    value = value[key]
+            elif isinstance(src, SharedSource):
+                if d.name in inputs:
+                    raise PlumeInputError(f"{d.name!r} comes from shared {src.name!r} and cannot be passed in")
+                if self._shared is None or not self._shared.has(src.name):
+                    raise PlumeInputError(f"{d.name!r} reads shared {src.name!r}, but no app _data/ folder supplies it")
+                value = self._shared.get(src.name)  # a copy: renders never change the snapshot
+                for pname in src.pick or ():
+                    key = given.get(pname)
+                    if not isinstance(value, dict) or key not in value:
+                        raise PlumeNotFound(f"_data/{src.name} has no entry {key!r} for {d.name}")
                     value = value[key]
             else:
                 assert isinstance(src, InputSource)
@@ -245,15 +269,15 @@ class Page:
         merged.update(blocks)
         return tpl.render_with_blocks(merged, **ctx) if merged else tpl.render(**ctx)
 
-    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str | None = "") -> str:
+    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, csrf_field: str | None = "") -> str:
         """csrf_field=None keeps the CSRF placeholder for a host that fills it later."""
-        out = self.render_with({}, self.context(inputs, path=path))
+        out = self.render_with({}, self.context(inputs, path=path, query=query))
         return out if csrf_field is None else enhance.fill_csrf(out, csrf_field)
 
-    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str = "") -> str:
+    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, csrf_field: str = "") -> str:
         if name not in self.blocks:
             raise KeyError(f"no block {name!r}; blocks: {', '.join(self.blocks) or 'none'}")
-        return enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path)), csrf_field)
+        return enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path, query=query)), csrf_field)
 
     def render_document(self, inputs: dict[str, object] | None = None) -> str:
         return self.document_template().render(**self.context(inputs))
@@ -270,3 +294,30 @@ class Page:
             )
             assert self._doc_template is not None
         return self._doc_template
+
+
+_TRUE = ("true", "1", "yes", "on")
+_FALSE = ("false", "0", "no", "off")
+
+
+def _from_query(d, raw: str) -> object:
+    t = d.type.inner if isinstance(d.type, OptionalOf) else d.type
+    kind = getattr(t, "name", "str")
+    try:
+        if kind == "int":
+            return int(raw)
+        if kind == "float":
+            value = float(raw)
+            if value != value or value in (float("inf"), float("-inf")):
+                raise ValueError(raw)
+            return value
+        if kind == "bool":
+            low = raw.strip().lower()
+            if low in _TRUE:
+                return True
+            if low in _FALSE:
+                return False
+            raise ValueError(raw)
+    except ValueError:
+        raise PlumeQueryError(f"?{d.name}={raw[:40]!r} is not a valid {kind}") from None
+    return raw

@@ -166,6 +166,7 @@ class PlumeRoutes:
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
+        from plume.diagnostics import PlumeQueryError
         from plume.regions import VARY, RegionNotOnRoute, UnknownRegion, region_from_target
         from plume.routes import SLOT_PREFIX, RouteNotFound
 
@@ -206,6 +207,8 @@ class PlumeRoutes:
         async def answer(request: Request) -> Any:
             path = request.path[len(base):] or "/"
             ns = str(self.state_namespace(request)) if self.state_namespace is not None else ""
+            if "?" in request.url:
+                path += "?" + request.url.split("?", 1)[1]  # query inputs read the address
             try:
                 if live is not None and request.query.get("plume-live") is not None:
                     return await _live_stream(self, request, path, base)
@@ -236,6 +239,8 @@ class PlumeRoutes:
                 return Response(body)
             except RouteNotFound:
                 return Response("<h1>Not found</h1>", status=404)
+            except PlumeQueryError as e:
+                return Response(f"<h1>Bad address</h1><p>{html.escape(str(e))}</p>", status=400)
 
         if live is not None:
             async def live_script() -> Any:
