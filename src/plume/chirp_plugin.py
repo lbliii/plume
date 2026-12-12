@@ -163,6 +163,9 @@ class PlumeRoutes:
         base = prefix.rstrip("/")
         tree = self.tree
         app.register_contract_check(self.check)
+        # Serves no templates. It tells Perch to bundle the route tree's folder, where
+        # every .plume file and its JSON data live, into a desktop app.
+        app.add_loader(PlumeLoader({}, tree.root))
 
         async def handler(request: Request) -> Any:
             path = request.path[len(base):] or "/"
