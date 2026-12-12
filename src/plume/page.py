@@ -9,6 +9,7 @@ from kida import SandboxedEnvironment, Template
 from plume import enhance
 from plume import components as components_mod
 from plume import layout as layout_mod
+from plume import regions as regions_mod
 from plume import validate
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
 from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
@@ -71,6 +72,8 @@ def analyze(
         called = frozenset(components_mod.called_names(template))
         validate.validate_layout(doc, template, scan, env, report, names, called)
         validate.validate_interactions(doc, template, report)
+        first = doc.layout.first_line - 1
+        regions_mod.check_regions(doc, template, report, {n: ln + first for n, ln in scan.blocks})
         validate.validate_keeps(doc, report)
         validate.validate_live(doc, template, report)
         if components is not None and names:
@@ -226,7 +229,11 @@ class Page:
             if src == self.document.layout.source:
                 self._live = self._template
             else:
-                live = layout_mod.compile_source(self._env, src, (self._template.name or "page.html") + ".live", self.document.layout.first_line, None)
+                # keep the shared-component imports that analyze() put in front of the layout
+                own = self.document.layout.source
+                full = self._layout_source
+                prefix = full[: len(full) - len(own)] if full.endswith(own) else ""
+                live = layout_mod.compile_source(self._env, prefix + src, (self._template.name or "page.html") + ".live", self.document.layout.first_line, None)
                 assert live is not None, "compiled post interactions did not compile"
                 self._live = live
         return self._live

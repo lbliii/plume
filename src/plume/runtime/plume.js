@@ -125,6 +125,20 @@
       if (slot) slot.textContent = "";
     }
 
+    /* HX-Trigger on a reply: "name", "a,b" or {"name": detail}. The events fire on the body, so a hidden
+       htmx refresher with hx-trigger="name from:body" (partial-refresh regions) runs. */
+    function fireTriggers(raw, el) {
+      let events = {};
+      try {
+        const v = JSON.parse(raw);
+        events = v && typeof v === "object" ? v : { [String(v)]: null };
+      } catch {
+        for (const n of raw.split(",")) if (n.trim()) events[n.trim()] = null;
+      }
+      const at = el && el.isConnected ? el : d.body;
+      for (const [name, detail] of Object.entries(events)) at.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
+    }
+
     /* Typing triggers (input, change) are latest-wins: a new send aborts the one in flight and only the
        newest reply is swapped. Submits and clicks stay one at a time (a double submit is ignored). */
     const newest = new WeakMap();
@@ -149,6 +163,7 @@
         newest.set(el, ctl);
       }
       const superseded = () => !!ctl && newest.get(el) !== ctl;
+      const commit = !latest && form && el === form && window.Plume.keep?.pending?.(form);
       setBusy(el, true);
       try {
         let res;
@@ -161,6 +176,7 @@
         }
         if (superseded()) return;
         P.emit(el, "after-request", { url, status: res.status });
+        const resetAllowed = !commit || !(res.ok || res.redirected) || commit();
         if (res.redirected) { P.navigate(res.url); return; }
         const go = res.headers.get("X-Plume-Redirect");
         if (go) { P.navigate(go); return; }
@@ -170,8 +186,10 @@
           if (superseded()) return;
           clearReport(el);
           P.swap(res.headers.get("X-Plume-Region") || target, html, mode);
+          const trigger = res.headers.get("HX-Trigger");
+          if (trigger) fireTriggers(trigger, el);
           el.setAttribute("data-plume-state", res.ok ? "ok" : "invalid");
-          if (res.ok && form && el === form && el.hasAttribute("data-plume-reset")) form.reset();
+          if (res.ok && resetAllowed && form && el === form && el.hasAttribute("data-plume-reset")) form.reset();
         } else {
           report(el, "error", res.status);
         }

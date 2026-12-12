@@ -31,6 +31,7 @@ from plume.diagnostics import PlumeNotFound
 from plume.model import FileSource, InputSource, Interaction, PostEffect
 from plume.page import Analysis, Page, analyze
 from plume import validate
+from plume.regions import RegionNotOnRoute, UnknownRegion, wrap as wrap_region
 from plume import keep as keep_mod
 
 PAGE_FILE = "page.plume"
@@ -295,6 +296,15 @@ class RouteTree:
         for d in page.document.data:
             if isinstance(d.source, InputSource) and d.name not in route.params and not d.source.has_default and validate.render_type(d.type)[-1:] != "?":
                 self._err("BNG-516", route.page, f"input {d.name!r} is required but the route has no such parameter", "give it a default, or make it a parameter folder", d.line)
+        owners: dict[str, str] = {}
+        for rel in (*route.layouts, route.page):
+            p = self._pages.get(rel)
+            if p is None:
+                continue
+            for name in p.document.meta.regions:
+                if name in owners and owners[name] != rel:
+                    self._err("BNG-560", rel, f"region {name!r} is also declared by {owners[name]}, which wraps {route.pattern}", "region names must be unique along a route; rename one")
+                owners.setdefault(name, rel)
         for rel in (*route.layouts, route.page):
             p = self._pages.get(rel)
             if p is None:
@@ -382,7 +392,7 @@ class RouteTree:
         url = route.url(params)
         page = self.page(route.page)
         extra = inputs or {}
-        body = page.render(_inputs(page, params) | extra.get(route.page, {}), path=url, csrf_field=None)
+        body = _render_with_regions(page, page.context(_inputs(page, params) | extra.get(route.page, {}), path=url), url)
         start = 0 if from_slot is None else from_slot + 1
         oob = ""
         if from_slot is not None:
@@ -392,6 +402,10 @@ class RouteTree:
                 if NAV in layout.blocks:
                     nav = layout.render_template.render_block(NAV, **layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url))
                     oob += f'<div id="{NAV_PREFIX}{depth}" hx-swap-oob="true" style="display:contents">{nav}</div>'
+                if layout.document.meta.regions:
+                    ctx = layout.context(_inputs(layout, params), path=url)
+                    for name in layout.document.meta.regions:
+                        oob += wrap_region(name, url, layout._template.render_block(name, **ctx), oob=True)
         for depth in range(len(route.layouts) - 1, start - 1, -1):
             layout = self.page(route.layouts[depth])
             ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url)
@@ -400,6 +414,8 @@ class RouteTree:
             if NAV in layout.blocks:
                 nav = layout.render_template.render_block(NAV, **ctx)
                 blocks[NAV] = f'<div id="{NAV_PREFIX}{depth}" style="display:contents">{nav}</div>'
+            for name in layout.document.meta.regions:
+                blocks[name] = _region_block(layout, name, ctx, url)
             inner = layout.render_with(blocks, ctx)  # keeps the CSRF placeholder; filled once below
             if f'id="{SLOT_PREFIX}{depth}"' not in inner:
                 raise PlumeRenderError(f"{route.layouts[depth]} did not render its content slot for {url}; is the block inside an if?")
@@ -453,6 +469,31 @@ class RouteTree:
         page = self.page(plan.file)
         _, params = self.match(plan.url)
         return page.render_live(plan.sub.name, payload, _inputs(page, params), path=plan.url)
+
+    # -- regions ----------------------------------------------------------
+
+    def region_owner(self, route: Route, name: str) -> str:
+        """The file of this route's chain that declares region name."""
+        for rel in (*route.layouts, route.page):
+            page = self._pages.get(rel)
+            if page is not None and name in page.document.meta.regions:
+                return rel
+        if any(name in p.document.meta.regions for p in self._pages.values()):
+            raise RegionNotOnRoute(f"region {name!r} is not on {route.pattern}")
+        raise UnknownRegion(f"no file declares region {name!r}")
+
+    def render_region_at(self, path: str, name: str) -> str:
+        """Just the inside of one region, for an innerHTML swap into its element."""
+        route, params = self.match(path)
+        url = route.url(params)
+        page = self.page(self.region_owner(route, name))
+        return _region_inner(page, name, page.context(_inputs(page, params), path=url))
+
+    def render_regions(self, path: str, names: list[str] | tuple[str, ...]) -> str:
+        """Out-of-band markup for several regions, for a POST or stream reply to carry."""
+        route, params = self.match(path)
+        url = route.url(params)
+        return "".join(wrap_region(n, url, self.render_region_at(url, n), oob=True) for n in names)
 
     def shared_depth(self, path: str, slot: int, previous: str | None) -> bool:
         """True when the route at path sits inside the same layout at slot depth."""
@@ -575,6 +616,22 @@ class RouteTree:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(self.render(url, head=head), encoding="utf-8")
         return urls
+
+
+def _region_inner(page: Page, name: str, ctx: dict[str, object]) -> str:
+    """A region's inside; a block a post interaction replaces keeps its post marker inside the region."""
+    inner = page.render_template.render_block(name, **ctx)
+    return enhance.mark(name, inner) if name in enhance.targets(page.document) else inner
+
+
+def _region_block(page: Page, name: str, ctx: dict[str, object], url: str) -> str:
+    return wrap_region(name, url, _region_inner(page, name, ctx))
+
+
+def _render_with_regions(page: Page, ctx: dict[str, object], url: str) -> str:
+    """The page with each region wrapped; keeps the CSRF placeholder for the host to fill."""
+    blocks = {n: _region_block(page, n, ctx, url) for n in page.document.meta.regions}
+    return page.render_with(blocks, ctx)
 
 
 def _folder_params(rel: str) -> tuple[str, ...]:

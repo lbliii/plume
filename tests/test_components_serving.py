@@ -49,3 +49,18 @@ def test_gallery_serves_through_chirp_with_partial_swaps():
     assert full.status == 200 and "Components come from _components/" in full.text
     assert part.status == 200 and "<strong>1204</strong>" in part.text and "Components come from" not in part.text
 
+
+
+def test_a_page_with_a_post_interaction_keeps_its_shared_components(tmp_path):
+    """Post interactions compile a rewritten layout; it must keep the shared-component imports."""
+    import shutil
+
+    form_app = Path(__file__).resolve().parent / "form_app"
+    root = tmp_path / "app"
+    shutil.copytree(form_app, root)
+    shutil.copytree(GALLERY / "_components", root / "_components")
+    page = root / "page.plume"
+    page.write_text(page.read_text().replace('<form id="send-form"', '{{ stat(label="Unread", value=3) }}\n<form id="send-form"', 1))
+    tree = RouteTree.load(root)
+    assert [i.format() for i in tree.check() if i.severity == "error"] == []
+    assert "<strong>3</strong>" in tree.render("/")

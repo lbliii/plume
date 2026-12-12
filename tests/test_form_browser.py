@@ -74,6 +74,18 @@ def test_submit_swaps_the_block_without_a_reload_and_resets(page):
     assert page.evaluate("window.__marker") == 1
     assert page.input_value("textarea[name=text]") == ""
     assert page.get_attribute("#send-form", "data-plume-state") == "ok"
+    page.reload()
+    assert page.input_value("#composer") == ""
+
+
+def test_newer_draft_survives_an_earlier_send(page):
+    page.fill("#composer", "slow-first")
+    page.click("#send-form button")
+    page.fill("#composer", "next draft")
+    page.wait_for_selector("#messages li:text('slow-first')")
+    assert page.input_value("#composer") == "next draft"
+    page.reload()
+    assert page.input_value("#composer") == "next draft"
 
 
 def test_validation_error_swaps_in_the_message(page):
@@ -95,6 +107,7 @@ def test_server_error_shows_the_error_message(page):
     page.click("#send-form button")
     page.wait_for_selector("[data-plume-error]:text('Something went wrong')")
     assert page.get_attribute("#send-form", "data-plume-state") == "error"
+    page.reload()
     assert page.input_value("textarea[name=text]") == "boom"
 
 
@@ -104,6 +117,7 @@ def test_offline_shows_the_offline_message_and_keeps_the_text(page):
     page.click("#send-form button")
     page.wait_for_selector("[data-plume-error]:text('offline')")
     page.context.set_offline(False)
+    page.reload()
     assert page.input_value("textarea[name=text]") == "while-offline"
 
 
@@ -175,3 +189,20 @@ def test_submits_are_still_one_at_a_time(page):
     page.wait_for_function("document.querySelectorAll('#messages li').length >= 1")
     page.wait_for_timeout(900)
     assert page.locator("#messages li", has_text="slow one").count() == 1
+
+
+def test_a_reply_header_hx_trigger_fires_events_on_the_body(page):
+    page.evaluate("window.__fired = []; document.body.addEventListener('plume:refresh:feed', e => window.__fired.push(e.detail))")
+    page.route("**/send", lambda r: r.fulfill(status=200, headers={"HX-Trigger": '{"plume:refresh:feed": {"n": 1}}', "X-Plume-Region": "messages"}, body='<ul id="messages"></ul>'))
+    page.fill("textarea[name=text]", "refresh please")
+    page.click("#send-form button")
+    page.wait_for_function("window.__fired.length === 1")
+    assert page.evaluate("window.__fired[0].n") == 1
+
+
+def test_a_plain_name_list_in_hx_trigger_also_fires(page):
+    page.evaluate("window.__n = 0; for (const n of ['a:x', 'b:y']) document.body.addEventListener(n, () => window.__n++)")
+    page.route("**/send", lambda r: r.fulfill(status=200, headers={"HX-Trigger": "a:x, b:y", "X-Plume-Region": "messages"}, body='<ul id="messages"></ul>'))
+    page.fill("textarea[name=text]", "two events")
+    page.click("#send-form button")
+    page.wait_for_function("window.__n === 2")

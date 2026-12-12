@@ -140,7 +140,7 @@ storage here.
 
 | Case | Behavior |
 |---|---|
-| **Post fails** (500, CSRF, origin) | Forms runtime: no swap, `[data-plume-error]` shows "Something went wrong. Try again.", text stays in the composer. Keep should get `Plume.keep.unsend(form)` from the forms runtime so the parked draft comes back (verified the text stays; the unsend call itself is a forms-branch follow-up). |
+| **Post fails** (500, CSRF, origin) | Forms runtime: no swap, `[data-plume-error]` shows "Something went wrong. Try again.", text stays in the composer. For intercepted submits, the draft stays in storage until a successful response. New edits survive an earlier send. |
 | **Offline** | Forms runtime: nothing sent, "You're offline. Nothing was sent.", text kept. Never retried. |
 | **Empty message** | `Invalid()` with 422, the block re-renders, nothing is posted to the run. |
 | **Stream drops** | The live runtime reconnects with `Last-Event-ID` and replays from the ring. A ring overflow sends a resync that re-renders the block from the latest payload. Status falls back to the server value on the next navigation. |
@@ -226,7 +226,7 @@ Added with the fixes: browser tests for latest-wins typing posts and for a super
 stays as a patch, live resume after a bfcache or htmx restore with a fake EventSource (`tests/test_live_browser.py`), and in the prototype checks
 (`check_fixes.py`): a multi-letter palette query filters on the whole query, Back and bfcache restores keep the feed with no repeats, and the
 inspector composer sends, streams, flushes on close and shows a failed send.
-Still to add: `unsend` on failure, offline in the browser, and the open-tab shape change.
+Browser tests cover draft persistence across reload after offline and server errors, successful sends, and edits during a send. The open-tab shape change remains to test.
 
 ## 9. Decisions (approved by Lawrence, 2026-12-12)
 
