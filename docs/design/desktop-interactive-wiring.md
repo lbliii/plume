@@ -176,7 +176,7 @@ Each item was found by merging the in-flight branches into a local-only integrat
 10. **Islands vs raw Alpine.** Islands reject raw Alpine anywhere in the tree, which broke the prototype's palette and
     gutters until they were rewritten (section 2).
 
-### 6.1 Where each clash fix stands (checked 2026-12-12, 1:40 PM ET, against origin)
+### 6.1 Where each clash fix stands (checked 2026-12-12, 1:32 PM ET, against origin)
 
 A separate pass merges the gap branches, so nothing here is pushed to them. Items 1 to 8 are the eight cross-branch clashes.
 
