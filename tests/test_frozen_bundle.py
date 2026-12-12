@@ -126,7 +126,8 @@ def bundled_tree(app: Path) -> Path:
     return found[0]
 
 
-SOURCES = {"store": ROOT / "examples" / "routes" / "store", "sunwell-v2": V2}
+# The prototype's newest folder, and the snapshot taken before it moved on (it loads on today's master).
+SOURCES = {"store": ROOT / "examples" / "routes" / "store", "sunwell-v2": V2, "sunwell-v2-snapshot": V2.parent / "app-v2-pre-arrows"}
 
 
 @pytest.fixture(scope="module", params=sorted(SOURCES))
@@ -140,7 +141,7 @@ def frozen(request, tmp_path_factory):
     if not RouteTree.load(tree).ok:  # the prototype moves ahead of master (it adopts the shared data folder first)
         pytest.skip(f"{request.param} needs a Plume feature that is not on this branch yet")
     layout = tree / "_layout.plume"
-    if request.param == "sunwell-v2":
+    if request.param.startswith("sunwell-v2"):
         before = plan(tree).external
         assert [r.tag for r in before] == ["script"] and "alpinejs" in before[0].url  # the prototype's one network asset
         layout.write_text(CDN_TAG.sub("", layout.read_text()))
@@ -282,7 +283,7 @@ def _drive_browser(sync_api, name, url, external, errors):
             raise AssertionError(f"scripts did not load: external={external} errors={errors} body={page.content()[:600]!r}") from None
         page.wait_for_timeout(500)
         uninitialised = page.evaluate("[...document.querySelectorAll('[x-data]')].filter(e => !e._x_dataStack).length")
-        if name == "sunwell-v2":
+        if name.startswith("sunwell-v2"):
             page.keyboard.press("Control+k")
             page.wait_for_function("document.getElementById('quick-open').matches(':popover-open')", timeout=5000)
             page.fill("#quick-open input", "zzzz-no-such-chat")
