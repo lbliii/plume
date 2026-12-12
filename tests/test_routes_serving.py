@@ -113,3 +113,12 @@ def test_desktop_launch_cookie_gates_the_same_app(name):
             assert swap.status_code == 200 and "<html" not in swap.text
 
     asyncio.run(run())
+
+
+def test_route_app_names_its_folder_for_desktop_bundles():
+    packaging = pytest.importorskip("chirp.packaging")
+    app = route_app(APPS_DIR / "store", managed_assets="bundle")
+    bundle = packaging.collect_bundle(app)
+    if not hasattr(bundle, "resource_dirs"):
+        pytest.skip("this Chirp does not collect loader folders yet")
+    assert (APPS_DIR / "store").resolve() in bundle.resource_dirs
