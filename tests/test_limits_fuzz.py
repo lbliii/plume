@@ -24,6 +24,7 @@ import json
 import re
 from pathlib import Path
 
+import kida
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -34,13 +35,6 @@ from plume.diagnostics import PlumeNotFound
 from plume.routes import RouteTree
 
 ESC = "\x1b"
-_GAP = (AssertionError, pytest.fail.Exception)  # an xfail must fail by its assertion, not by a broken test
-
-
-def finding(reason: str):
-    """Strict xfail for behavior Plume should have: XPASS means the gap closed, so remove the marker."""
-    return pytest.mark.xfail(strict=True, raises=_GAP, reason="finding: " + reason)
-
 RECORD = '[types.T]\ntitle = "str"\n\n[tasks]\ntype = "list[T]"\nvalue = [{title = "a"}]\n'
 
 
@@ -83,17 +77,21 @@ def test_load_time_errors_point_at_the_file_line(before, after, extra, blank) ->
     assert hits and hits[0].line == file_line(text, "badge(3)")
 
 
+# Missing component arguments now fail before rendering. Use a valid input
+# whose value can only trigger the arithmetic error at render time.
+DIVISOR = '\n[divisor]\ntype = "int"\ninput = true\ndefault = 0\n'
+
+
 def _render_error_names_the_file_line(before: int, extra: int) -> None:
-    text = doc(data=RECORD + _extra_data(extra), layout=_BADGE + _padded_layout(before, "<p>{{ badge(3) }}</p>", 0))
+    text = doc(data=RECORD + DIVISOR + _extra_data(extra), layout=_BADGE + _padded_layout(before, "<p>{{ 1 / divisor }}</p>", 0))
     page = Page.from_string(text)
-    with pytest.raises(Exception) as info:  # noqa: PT011
+    with pytest.raises(PlumeError) as info:  # noqa: PT011
         page.render()
-    line = file_line(text, "badge(3)")
+    line = file_line(text, "1 / divisor")
     plain = re.sub(r"\x1b\[[0-9;]*m", "", str(info.value))
     assert f"page.html:{line}" in plain or f".plume:{line}" in plain, f"file line {line} not named in:\n{plain}"
 
 
-@finding("a render-time error shows the layout's own line number (page.html:3), not the line in the .plume file")
 @given(before=st.integers(0, 4), extra=st.integers(0, 3))
 def test_render_time_error_line_is_the_file_line_not_the_layout_line(before, extra) -> None:
     _render_error_names_the_file_line(before, extra)
@@ -112,18 +110,17 @@ def colored_output(monkeypatch):
 
 
 @pytest.mark.usefixtures("colored_output")
-@finding("render-time Kida errors carry raw terminal color codes into Plume's messages")
 @given(before=st.integers(0, 3))
 def test_render_time_errors_have_no_terminal_color_codes(before) -> None:
-    page = Page.from_string(doc(data=RECORD, layout=_BADGE + _padded_layout(before, "<p>{{ badge(3) }}</p>", 0)))
-    with pytest.raises(Exception) as info:  # noqa: PT011
+    page = Page.from_string(doc(data=RECORD + DIVISOR, layout=_BADGE + _padded_layout(before, "<p>{{ 1 / divisor }}</p>", 0)))
+    with pytest.raises(PlumeError) as info:  # noqa: PT011
         page.render()
     assert ESC not in str(info.value)
 
 
 @pytest.mark.usefixtures("colored_output")
 def test_route_check_messages_have_no_terminal_color_codes(tmp_path) -> None:
-    (tmp_path / "page.plume").write_text(doc(data=RECORD, layout=_BADGE + "<main>{{ badge(3) }}{% for t in tasks %}{{ t.title }}{% end %}</main>"))
+    (tmp_path / "page.plume").write_text(doc(data=RECORD + DIVISOR, layout=_BADGE + "<main>{{ 1 / divisor }}{% for t in tasks %}{{ t.title }}{% end %}</main>"))
     messages = [i.format() for i in RouteTree.load(tmp_path).check()]
     assert any("BNG-522" in m for m in messages), messages
     assert not [m for m in messages if ESC in m]
@@ -147,11 +144,10 @@ def test_a_call_missing_arguments_is_never_silent(given_args) -> None:
     call = "badge(" + ", ".join(["3", "'x'"][:given_args]) + ")"
     text = doc(data=RECORD, layout=_BADGE + "<main>{{ " + call + " }}{% for t in tasks %}{{ t.title }}{% end %}</main>")
     assert [d for d in analyze(text).report.diagnostics if d.code == "BNG-302" and "missing required" in d.message]
-    with pytest.raises(Exception, match="missing"):
+    with pytest.raises(PlumeError, match="missing"):
         Page.from_string(text).render()
 
 
-@finding("a call with a missing required argument is only a warning, so plume check passes")
 @given(given_args=st.integers(0, 1))
 def test_a_call_missing_arguments_fails_the_check(given_args) -> None:
     call = "badge(" + ", ".join(["3", "'x'"][:given_args]) + ")"
@@ -159,7 +155,6 @@ def test_a_call_missing_arguments_fails_the_check(given_args) -> None:
     assert not analyze(text).report.ok
 
 
-@finding("component argument types are not checked; badge('x', 3) renders 'x:3'")
 @given(st.sampled_from(["badge('x', 3)", "badge('x', 'y')", "badge(None, 'y')"]))
 def test_a_wrongly_typed_argument_fails_the_check(call) -> None:
     text = doc(data=RECORD, layout=_BADGE + "<main>{{ " + call + " }}{% for t in tasks %}{{ t.title }}{% end %}</main>")
@@ -175,7 +170,6 @@ _TYPO_SHAPES = [
 ]
 
 
-@finding("a misspelled field read through a loop variable or a subscript renders empty (Kida sandbox)")
 @given(shape=st.sampled_from(_TYPO_SHAPES), typo=_FIELD)
 def test_a_misspelled_record_field_fails_check_or_render(shape, typo) -> None:
     if typo == "title":
@@ -190,7 +184,7 @@ def test_a_misspelled_record_field_fails_check_or_render(shape, typo) -> None:
 
 @given(shape=st.sampled_from(_TYPO_SHAPES), data=st.data())
 def test_a_correct_field_through_the_same_shapes_renders(shape, data) -> None:
-    """The control for the xfail above: the shapes themselves are valid."""
+    """The control for the regression above: the shapes themselves are valid."""
     text = doc(data=RECORD.replace("value = [{title = \"a\"}]", 'value = [{title = "a"}, {title = "b"}]'), layout="<main>" + shape.replace("@", "title") + "</main>")
     assert analyze(text).report.ok
     assert "a" in Page.from_string(text).render()
@@ -282,23 +276,7 @@ def test_bad_data_error_names_the_file(tmp_path_factory, type_) -> None:
 # -- top-level let in a layout -------------------------------------------------
 
 
-def _let_fixed() -> bool:
-    """True once the installed Kida serves a layout with a top-level let through render_with_blocks."""
-    from plume import layout as layout_mod
-
-    env = layout_mod.make_environment()
-    t = env.from_string("{% let n = xs | length %}{% block b %}{{ n }}{% end %}", name="probe.html")
-    try:
-        t.render_block("b", xs=[1, 2])
-        t.render_with_blocks({"b": "X"}, xs=[1, 2])
-    except Exception:  # noqa: BLE001
-        return False
-    return True
-
-
-LET_FIXED = _let_fixed()
-_LET_UPSTREAM = pytest.mark.xfail(not LET_FIXED, strict=True, reason="Kida 0.14.0: a top-level let breaks render_with_blocks (NameError _ls); fixed on Kida main, unreleased")
-
+_LET_UPSTREAM = pytest.mark.xfail(kida.__version__ == "0.14.0", strict=True, reason="Kida 0.14.0: top-level let in a block raises NameError")
 _LETS = ["{% let n = tasks | length %}", "{% let n = tasks | length %}{% let m = n + 1 %}", "{% let t0 = tasks | first %}{% let n = t0.title | upper %}", "{% let n = 'x' %}{% let n = n ~ 'y' %}"]
 
 
@@ -376,7 +354,6 @@ def test_a_value_in_text_and_attributes_cannot_break_out(value) -> None:
         assert "<" not in part and ">" not in part and '"' not in part and "'" not in part
 
 
-@finding("{{ x }} inside a script string is HTML-escaped (q&quot;uote), and plume check says nothing")
 @given(st.sampled_from(["<script>var q = '{{ q }}';</script>", '<script>var q = "{{ q }}";</script>', "<script>go({{ q }});</script>"]))
 def test_script_interpolation_without_tojson_is_flagged(snippet) -> None:
     text = doc(data='[q]\ntype = "str"\nvalue = "x"\n', layout="<main>" + snippet + "</main>")
@@ -384,7 +361,6 @@ def test_script_interpolation_without_tojson_is_flagged(snippet) -> None:
     assert "tojson" in messages
 
 
-@finding("a javascript: URL from data lands in href unchanged")
 @given(st.sampled_from(["javascript:alert(1)", "JaVaScRiPt:alert(1)", " javascript:alert(1)", "data:text/html,x", "vbscript:x"]))
 def test_a_dangerous_url_scheme_from_input_does_not_reach_an_href(url) -> None:
     text = doc(data='[u]\ntype = "str"\ninput = true\ndefault = "/"\n', layout='<main><a href="{{ u }}">x</a></main>')
@@ -395,12 +371,11 @@ def test_a_dangerous_url_scheme_from_input_does_not_reach_an_href(url) -> None:
     assert not re.search(r'href="\s*(javascript|data|vbscript):', out, re.I), out
 
 
-@finding("a list or record in an attribute is printed as its Python repr")
 @given(st.lists(st.text("ab", min_size=1, max_size=2), min_size=1, max_size=3))
 def test_a_list_in_an_attribute_is_not_a_python_repr(items) -> None:
     text = doc(data=f'[l]\ntype = "list[str]"\nvalue = {json.dumps(items)}\n', layout='<main><p data-x="{{ l }}">x</p></main>')
-    out = Page.from_string(text).render()
-    assert "[&#39;" not in out and "['" not in out
+    with pytest.raises(PlumeError, match="BNG-317"):
+        Page.from_string(text)
 
 
 # -- column-zero CSS at-rules --------------------------------------------------
@@ -419,7 +394,6 @@ def test_listed_css_at_rules_at_column_zero_are_layout_text(rule, body) -> None:
     assert analyze(_style_page(rule, body)).report.ok
 
 
-@finding("the at-rule allowlist is closed; newer CSS at-rules at column 0 are BNG-102 errors")
 @given(rule=st.sampled_from(MODERN_AT_RULES), body=st.sampled_from(CSS_BODIES))
 def test_modern_css_at_rules_at_column_zero_are_layout_text(rule, body) -> None:
     assert analyze(_style_page(rule, body)).report.ok
@@ -443,7 +417,6 @@ def test_an_unknown_at_line_in_a_layout_is_still_an_error_with_a_hint(name) -> N
 _MINIFIED = st.tuples(st.sampled_from(ALLOWED_AT_RULES), st.sampled_from(["#id", ".a", "a", "*"]))
 
 
-@finding('{# in minified CSS (an id selector right after a brace) starts a Kida comment, so the layout does not compile')
 @given(_MINIFIED)
 def test_minified_css_with_an_id_right_after_a_brace_survives_the_render(case) -> None:
     rule, sel = case
@@ -481,7 +454,6 @@ def test_a_data_name_is_rejected_by_name_or_works(name) -> None:
         assert any(d.code == "BNG-223" for d in result.report.diagnostics), [(d.code, d.message) for d in result.report.diagnostics]
 
 
-@finding("a name made by let inside a def is accepted outside it, so plume check passes and the render fails")
 @given(st.sampled_from(["hi", "total", "x1"]))
 def test_a_let_inside_a_def_is_not_visible_outside_it(name) -> None:
     text = doc(layout="{% def f(a: int) %}{% let " + name + " = a %}<b>{{ " + name + " }}</b>{% end %}<main>{{ f(1) }}{{ " + name + " }}</main>")

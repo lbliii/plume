@@ -25,6 +25,7 @@ import html
 import re
 from pathlib import Path
 
+import kida
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -181,7 +182,7 @@ KNOWN_UPSTREAM = {"let-filter-block": "Kida render_block let fix, pending releas
 
 @pytest.mark.parametrize(
     "path",
-    [pytest.param(p, marks=pytest.mark.xfail(strict=False, reason=KNOWN_UPSTREAM[p.stem])) if p.stem in KNOWN_UPSTREAM else p for p in CORPUS],
+    [pytest.param(p, marks=pytest.mark.xfail(kida.__version__ == "0.14.0", strict=True, reason=KNOWN_UPSTREAM[p.stem])) if p.stem in KNOWN_UPSTREAM else p for p in CORPUS],
     ids=lambda p: p.stem,
 )
 def test_corpus_replays(path: Path) -> None:
@@ -203,13 +204,11 @@ def test_column_zero_at_line_in_pre_is_reported_with_the_indent_hint() -> None:
     assert "indent" in d.hint
 
 
-@pytest.mark.xfail(strict=True, reason="finding: hint opens with \"did you mean 'data'?\" for @dataclass")
 def test_at_dataclass_hint_does_not_suggest_data() -> None:
     d = _diag(doc(layout="<pre>\n@dataclass\n</pre>\n"), "BNG-102")
     assert "did you mean" not in d.hint
 
 
-@pytest.mark.xfail(strict=True, reason="finding: TOML error hint does not say .25 needs a leading zero")
 def test_leading_dot_number_hint_names_the_fix() -> None:
     """spec4.toml-numbers"""
     d = _diag(doc(data='[ratio]\ntype = "float"\nvalue = .25\n', layout="<p>{{ ratio }}</p>"), "BNG-110")
@@ -221,7 +220,6 @@ def test_reserved_global_name_is_an_error() -> None:
     _diag(doc(data='[range]\ntype = "int"\nvalue = 3\n', layout="<p>{{ range }}</p>"), "BNG-223")
 
 
-@pytest.mark.xfail(strict=True, reason="finding: a layout that reads range is also told range is never read")
 def test_reserved_global_name_is_not_also_called_unused() -> None:
     codes = [d.code for d in analyze(doc(data='[range]\ntype = "int"\nvalue = 3\n', layout="<p>{{ range }}</p>")).report.diagnostics]
     assert "BNG-313" not in codes
@@ -237,16 +235,14 @@ def test_computed_interaction_id_is_reported() -> None:
     assert "written out" in _diag(text, "BNG-412").hint
 
 
-@pytest.mark.xfail(strict=False, reason="finding: Kida's sandbox renders '' for a typo'd field; tracked in the Kida fuzz PR")
 def test_misspelled_field_in_a_loop_fails_loudly() -> None:
-    """spec5.declared: the reader cannot see loop variables; Kida must raise at render."""
+    """spec5.declared: the checker follows loop variables even before rendering."""
     text = doc(
         data='[types.T]\ntitle = "str"\n\n[tasks]\ntype = "list[T]"\nvalue = [{title = "a"}]\n',
         layout="<main>{% for t in tasks %}{{ t.titel }}{% end %}</main>",
     )
-    page = Page.from_string(text)
-    with pytest.raises(Exception, match="titel|title"):
-        page.render()
+    issue = _diag(text, "BNG-312")
+    assert "titel" in issue.message and "title" in issue.hint
 
 
 def test_catalog_ratchet() -> None:
