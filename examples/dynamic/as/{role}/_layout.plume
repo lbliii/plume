@@ -1,0 +1,30 @@
+@plume 1
+title = "Forum · Vantage"
+
+@data
+[types.Role]
+id = "str"
+signed_in = "bool"
+can_post = "bool"
+can_moderate = "bool"
+name = "str?"
+initials = "str?"
+
+[role]
+type = "str"
+input = true
+
+[me]
+type = "Role"
+file = "roles.json"
+pick = "role"
+
+@layout
+<div data-role="{{ me.id }}" class="stack">
+  <div class="glass card row between">
+    {% block nav %}<nav class="tabs"><a href="/as/{{ me.id }}" class="{{ 'on' if page.path == '/as/' ~ me.id else '' }}">Thread</a>{% for s in ["full", "partial", "empty", "live"] %}<a href="/as/{{ me.id }}/feed/{{ s }}" class="{{ 'on' if page.path == '/as/' ~ me.id ~ '/feed/' ~ s else '' }}">{{ s }}</a>{% end %}{% if me.can_moderate %}<a href="/as/{{ me.id }}/queue" class="{{ 'on' if '/queue' in page.path else '' }}">Queue</a>{% end %}</nav>{% end %}
+    {% if me.signed_in %}<span class="row">{% if me.can_moderate %}<span class="ico" aria-label="Admin" title="Admin">⚑</span>{% end %}<span class="av" style="background:radial-gradient(circle at 30% 25%,#fff,{{ "#cfe6ff" }} 72%)">{{ me.initials }}</span></span>{% else %}<a class="ico" href="/" aria-label="Sign in" title="Sign in">→</a>{% end %}
+  </div>
+  {% block content %}{% end %}
+</div>
+<span hidden data-role="{{ role }}"></span>
