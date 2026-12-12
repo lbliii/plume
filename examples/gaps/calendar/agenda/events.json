@@ -1,0 +1,82 @@
+[
+  {
+    "id": "e1",
+    "date": "2026-12-03",
+    "start": 540,
+    "end": 600,
+    "title": "Kiln firing",
+    "where": "Studio",
+    "hue": "#fff0c9",
+    "span": "9:00\u201310:00"
+  },
+  {
+    "id": "e2",
+    "date": "2026-12-03",
+    "start": 780,
+    "end": 840,
+    "title": "Lunch with Frederick",
+    "where": "Caf\u00e9 Prism",
+    "hue": "#d4fbef",
+    "span": "13:00\u201314:00"
+  },
+  {
+    "id": "e3",
+    "date": "2026-12-08",
+    "start": 600,
+    "end": 690,
+    "title": "Tumble Trek playtest",
+    "where": "Online",
+    "hue": "#cfe6ff",
+    "span": "10:00\u201311:30"
+  },
+  {
+    "id": "e4",
+    "date": "2026-12-12",
+    "start": 660,
+    "end": 720,
+    "title": "Design review",
+    "where": "Studio",
+    "hue": "#f7d8ff",
+    "span": "11:00\u201312:00"
+  },
+  {
+    "id": "e5",
+    "date": "2026-12-12",
+    "start": 900,
+    "end": 990,
+    "title": "Darkroom",
+    "where": "Lab",
+    "hue": "#ffd9e4",
+    "span": "15:00\u201316:30"
+  },
+  {
+    "id": "e6",
+    "date": "2026-12-17",
+    "start": 570,
+    "end": 630,
+    "title": "Jelly Jaunt build",
+    "where": "Online",
+    "hue": "#cfe6ff",
+    "span": "9:30\u201310:30"
+  },
+  {
+    "id": "e7",
+    "date": "2026-12-24",
+    "start": 1080,
+    "end": 1260,
+    "title": "Winter dinner",
+    "where": "Home",
+    "hue": "#fff0c9",
+    "span": "18:00\u201321:00"
+  },
+  {
+    "id": "e8",
+    "date": "2026-12-31",
+    "start": 1260,
+    "end": 1440,
+    "title": "Year-end party",
+    "where": "Rooftop",
+    "hue": "#e7e0ff",
+    "span": "21:00\u201324:00"
+  }
+]
