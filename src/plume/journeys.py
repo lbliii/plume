@@ -167,8 +167,11 @@ def journeys(
     goal: str | None = None,
     limit: int = 500,
     samples: tuple[str, ...] | list[str] = (),
+    max_clicks: int | None = None,
 ) -> dict:
     """Breadth-first distance counts manual page links in this rendered snapshot."""
+    if max_clicks is not None and (goal is None or max_clicks < 0):
+        raise ValueError("--max-clicks requires --to and a non-negative number")
     if limit < 1:
         raise ValueError("limit must be positive")
     urls, issues = tree.urls() if tree.ok else ([], [])
@@ -251,7 +254,9 @@ def journeys(
             cursor = controls[index]["source"]
         steps.reverse()
     diagnostics = [asdict(i) for i in [*tree.issues, *issues]]
-    errors = failures or any(i["severity"] == "error" for i in diagnostics)
+    clicks = len(steps) if steps is not None else None
+    exceeds = max_clicks is not None and clicks is not None and clicks > max_clicks
+    errors = exceeds or failures or any(i["severity"] == "error" for i in diagnostics)
     return {
         "version": 1,
         "ok": not errors and start in nodes and (goal is None or steps is not None),
@@ -259,6 +264,9 @@ def journeys(
         "from": start,
         "to": goal,
         "steps": steps,
+        "clicks": clicks,
+        "max_clicks": max_clicks,
+        "exceeds_limit": exceeds,
         "pages": nodes,
         "actions": controls,
         "no_incoming": [url for url, node in nodes.items() if not node["in"]],
@@ -300,6 +308,8 @@ def summary(report: dict) -> str:
             if steps is None
             else f"{len(steps)} clicks: " + " → ".join(report["actions"][i]["label"] for i in steps)
         )
+    if report["exceeds_limit"]:
+        lines.append(f"Path exceeds the requested limit of {report['max_clicks']} clicks.")
     if report["from"] not in report["pages"]:
         lines.append("Entry page unavailable. Choose --from or supply a concrete --sample path.")
     if report["omitted"]:

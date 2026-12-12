@@ -62,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     journey.add_argument("--from", dest="start", default="/", help="entry URL path")
     journey.add_argument("--to", dest="goal", help="find a shortest page-link path")
     journey.add_argument("--sample", action="append", default=[], help="also render this concrete dynamic path (repeatable)")
+    journey.add_argument("--max-clicks", type=int, help="fail if --to needs more manual page links")
     journey.add_argument("--limit", type=int, default=500, help="maximum pages to render")
     output = journey.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
@@ -95,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.cmd == "describe":
                 result = describe(args.path)
             else:
-                result = journeys(RouteTree.load(args.app), args.start, args.goal, args.limit, args.sample)
+                result = journeys(RouteTree.load(args.app), args.start, args.goal, args.limit, args.sample, args.max_clicks)
         except (OSError, ValueError) as exc:
             result = {"version": 1, "ok": False, "error": str(exc)}
         if args.cmd == "describe" or args.json:

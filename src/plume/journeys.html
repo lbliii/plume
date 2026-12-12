@@ -184,6 +184,7 @@ if(paths.length){
 }
 for(const d of report.diagnostics)add(el("notes"),"p",d.code+" · "+d.file+" · "+d.message);
 for(const f of report.render_failures)add(el("notes"),"p",f.url+" · "+f.error);
+if(report.exceeds_limit)add(el("notes"),"p","Original path exceeds the requested limit of "+report.max_clicks+" clicks.");
 if(report.omitted)add(el("notes"),"p",report.omitted+" pages omitted by the render limit.");
 if(!pages[report.from])add(el("notes"),"p","Requested entry page unavailable.");
 if(report.to&&!pages[report.to])add(el("notes"),"p","Requested destination unavailable.");

@@ -80,10 +80,12 @@ def test_batch_observes_one_snapshot_and_refreshes_on_next_call(tmp_path, monkey
     detail = root / "{slug}"
     detail.mkdir(parents=True)
     (root / "page.plume").write_text(doc(layout='<a href="/a">A</a>'))
-    (detail / "page.plume").write_text(doc(
-        data='[slug]\ntype="str"\ninput=true\n[item]\ntype="str"\nfile="all.json"\npick="slug"',
-        layout='<a href="/">{{ item }}</a>',
-    ))
+    (detail / "page.plume").write_text(
+        doc(
+            data='[slug]\ntype="str"\ninput=true\n[item]\ntype="str"\nfile="all.json"\npick="slug"',
+            layout='<a href="/">{{ item }}</a>',
+        )
+    )
     data = detail / "all.json"
     data.write_text('{"a":"One","b":"Two"}')
     tree = RouteTree.load(root)
@@ -127,3 +129,12 @@ def test_html_report_keeps_markup_inert(tmp_path, capsys):
     assert "</script><b>Label" not in text
     assert r"\u003c/script\u003e" in text
     assert "__PLUME_REPORT__" not in text
+
+
+def test_click_budget_is_a_repeatable_contract(examples, capsys):
+    args = ("journeys", examples / "routes" / "dashboard", "--to", "/settings/team", "--max-clicks")
+    assert run(capsys, *args, 2)["clicks"] == 2
+    over = run(capsys, *args, 1, status=1)
+    assert over["exceeds_limit"] and over["clicks"] == 2 and not over["ok"]
+    assert run(capsys, "journeys", args[1], "--to", "/", "--max-clicks", 0)["ok"]
+    assert "error" in run(capsys, "journeys", args[1], "--max-clicks", 1, status=1)

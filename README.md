@@ -124,7 +124,7 @@ MIT. See LICENSE.
 ```sh
 plume describe --json
 plume describe examples/routes/dashboard --json
-plume journeys examples/routes/dashboard --from / --to /settings/team
+plume journeys examples/routes/dashboard --from / --to /settings/team --max-clicks 2
 plume journeys examples/routes/dashboard --html > journeys.html
 plume journeys tests/form_app --sample /c/fern --json
 ```
@@ -149,3 +149,10 @@ CSS visibility, handler outcomes or runtime redirects. No action is submitted.
 An unreached page can be a valid deep link or a page reached after login.
 When a requested destination has no proven link path the command exits
 nonzero. Check `steps`, `unresolved`, `omitted` and `diagnostics` together.
+
+Use `--to` with `--max-clicks` in CI to catch a detour or a missing link.
+The limit applies to the requested shortest manual page-link path. A figure
+of zero means the entry and destination coincide. Null means no path was
+found in the rendered set. Re-run the same command with `--html` to inspect
+individual actions offline. Batch commands read each picked JSON file once
+per invocation. The next invocation observes edits.
