@@ -8,6 +8,7 @@ says how to fix it. Codes:
 * BNG-3xx  the @layout block
 * BNG-4xx  the @interactions block
 * BNG-5xx  route trees (routes.py)
+* BNG-6xx  the @live block (live data subscriptions)
 """
 
 from dataclasses import dataclass, field

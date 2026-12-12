@@ -45,6 +45,7 @@ def analyze(
     if template is not None and validate.check_tags(doc, scan, report):
         validate.validate_layout(doc, template, scan, env, report)
         validate.validate_interactions(doc, template, report)
+        validate.validate_live(doc, template, report)
     return Analysis(report, doc, template)
 
 
@@ -94,7 +95,7 @@ class Page:
 
     # -- data ------------------------------------------------------------
 
-    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None) -> dict[str, object]:
+    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, overrides: dict[str, object] | None = None) -> dict[str, object]:
         """The values the layout renders with: every @data entry plus page.
 
         Pass the same dict to Chirp's Template(...) or Page(...) to render through Chirp.
@@ -106,9 +107,12 @@ class Page:
             raise PlumeInputError(f"unknown input {extra!r}; declared data: {', '.join(sorted(declared)) or 'none'}")
         ctx: dict[str, object] = {}
         given = {d.name: inputs.get(d.name, getattr(d.source, 'default', None)) for d in self.document.data if isinstance(d.source, InputSource)}
+        overrides = overrides or {}
         for d in self.document.data:
             src = d.source
-            if isinstance(src, LiteralSource):
+            if d.name in overrides:
+                value = overrides[d.name]
+            elif isinstance(src, LiteralSource):
                 if d.name in inputs:
                     raise PlumeInputError(f"{d.name!r} is written in the file and cannot be passed in")
                 value = copy.deepcopy(src.value)
@@ -140,6 +144,38 @@ class Page:
         meta = self.document.meta
         ctx["page"] = {"title": meta.title, "lang": meta.lang, "description": meta.description, "route": meta.route, "path": path}
         return ctx
+
+    # -- live data -------------------------------------------------------
+
+    @property
+    def live(self):
+        return self.document.live
+
+    def live_sub(self, name: str):
+        for sub in self.document.live:
+            if sub.name == name:
+                return sub
+        raise KeyError(f"no live entry {name!r}; live entries: {', '.join(s.name for s in self.document.live) or 'none'}")
+
+    def live_topics(self, inputs: dict[str, object] | None = None) -> dict[str, str]:
+        """Live entry name -> concrete topic, with placeholders filled from inputs."""
+        from plume.live import resolve_topic
+
+        values = {k: v for k, v in self.context(inputs).items() if k != "page"}
+        return {sub.name: resolve_topic(sub.topic, values) for sub in self.document.live}
+
+    def live_check(self, name: str):
+        """A payload check for one live entry: returns a list of problems, empty when the payload fits."""
+        sub = self.live_sub(name)
+        decl = self.document.data_by_name()[sub.data]
+        records = self.document.record_map()
+        return lambda payload: check_value(payload, decl.type, records, f"{sub.name} payload")
+
+    def render_live(self, name: str, payload: object, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
+        """Render the block of one live entry with payload as its data entry."""
+        sub = self.live_sub(name)
+        ctx = self.context(inputs, path=path, overrides={sub.data: payload})
+        return self._template.render_block(sub.block, **ctx)
 
     # -- rendering -------------------------------------------------------
 

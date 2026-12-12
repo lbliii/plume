@@ -1,0 +1,134 @@
+/* Plume live data runtime (v1).
+ *
+ * Standalone and isolated: it owns window.PlumeLive and nothing else. When the shared
+ * Plume runtime exists (window.Plume.extend, from the form-submissions work), it also
+ * registers itself there as the "live" extension, so the two merge without edits.
+ *
+ * The server puts a manifest in the page:
+ *   <script type="application/json" data-plume-live>{"v":1,"url":"/runs/42","since":7,
+ *     "subs":{"status_feed":{"el":"run-status","mode":"replace","keep":null}}}</script>
+ * This script reads and removes it, opens one EventSource on the same URL with
+ * ?plume-live=1&since=N, and applies "plume" events:
+ *   {"m":"replace"|"append","s":"<entry>","html":"..."}  or  {"m":"resync","s":"<entry>"}
+ * One stream per page; a new manifest (after a partial swap) replaces the old stream.
+ */
+(function () {
+  "use strict";
+  if (window.PlumeLive) return;
+  var MAX_BACKOFF = 30000;
+  var cur = null;
+  var last = null;
+
+  function stop() {
+    if (!cur) return;
+    if (cur.es) cur.es.close();
+    clearTimeout(cur.timer);
+    cur = null;
+  }
+
+  function streamUrl(c) {
+    var sep = c.url.indexOf("?") < 0 ? "?" : "&";
+    return c.url + sep + "plume-live=1&since=" + encodeURIComponent(c.lastId);
+  }
+
+  function trim(el, keep) {
+    while (keep && el.children.length > keep) el.removeChild(el.firstElementChild);
+  }
+
+  function resync(c, sub) {
+    fetch(c.url, { headers: { Accept: "text/html" }, credentials: "same-origin" })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (text) {
+        if (!text || cur !== c) return;
+        var doc = new DOMParser().parseFromString(text, "text/html");
+        var fresh = doc.getElementById(sub.el);
+        var el = document.getElementById(sub.el);
+        if (fresh && el) { el.innerHTML = fresh.innerHTML; trim(el, sub.keep); }
+      })
+      .catch(function () {});
+  }
+
+  function apply(c, msg) {
+    var sub = c.subs[msg.s];
+    if (!sub) return;
+    if (msg.m === "resync") { resync(c, sub); return; }
+    var el = document.getElementById(sub.el);
+    if (!el) return;
+    if (msg.m === "append") el.insertAdjacentHTML("beforeend", msg.html);
+    else el.innerHTML = msg.html;
+    trim(el, sub.keep);
+    el.dispatchEvent(new CustomEvent("plume:live", { bubbles: true, detail: { sub: msg.s, mode: msg.m } }));
+  }
+
+  function open(c) {
+    var es = new EventSource(streamUrl(c), { withCredentials: true });
+    c.es = es;
+    es.addEventListener("plume", function (e) {
+      if (cur !== c) return;
+      if (e.lastEventId) c.lastId = e.lastEventId;
+      c.backoff = 1000;
+      var msg;
+      try { msg = JSON.parse(e.data); } catch (_) { return; }
+      if (msg && msg.m !== "hello") apply(c, msg);
+    });
+    es.onerror = function () {
+      // While CONNECTING the browser retries by itself (with Last-Event-ID). CLOSED means
+      // it gave up (a 503 when the server is full, a 403): back off with jitter, then reopen.
+      if (cur !== c || es.readyState !== 2) return;
+      var wait = Math.min(MAX_BACKOFF, c.backoff) * (0.5 + Math.random());
+      c.backoff = Math.min(MAX_BACKOFF, c.backoff * 2);
+      c.timer = setTimeout(function () { if (cur === c) open(c); }, wait);
+    };
+  }
+
+  function start(m) {
+    var key = m.url + "|" + JSON.stringify(m.subs || {});
+    if (cur && cur.key === key) return;
+    stop();
+    if (!m.url || !m.subs || !Object.keys(m.subs).length) { last = null; return; }
+    last = m;
+    cur = { key: key, url: m.url, subs: m.subs, es: null, lastId: String(m.since || 0), backoff: 1000, timer: 0 };
+    open(cur);
+  }
+
+  function consume(node) {
+    var m;
+    try { m = JSON.parse(node.textContent || "{}"); } catch (_) { m = {}; }
+    if (node.parentNode) node.parentNode.removeChild(node);
+    start(m);
+  }
+
+  function scan(root) {
+    var base = root || document;
+    if (!base.querySelectorAll) return;
+    var list = base.querySelectorAll("script[data-plume-live]");
+    for (var i = 0; i < list.length; i++) consume(list[i]);
+  }
+
+  var api = {
+    version: 1,
+    scan: scan,
+    stop: stop,
+    apply: function (msg) { if (cur) apply(cur, msg); },
+    get connected() { return !!(cur && cur.es && cur.es.readyState === 1); }
+  };
+  window.PlumeLive = api;
+  if (window.Plume && typeof window.Plume.extend === "function") window.Plume.extend("live", api);
+
+  new MutationObserver(function (records) {
+    for (var i = 0; i < records.length; i++) {
+      var added = records[i].addedNodes;
+      for (var j = 0; j < added.length; j++) {
+        var n = added[j];
+        if (n.nodeType !== 1) continue;
+        if (n.matches && n.matches("script[data-plume-live]")) consume(n);
+        else scan(n);
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { scan(); });
+  else scan();
+  window.addEventListener("pagehide", function () { var keep = last; stop(); last = keep; });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && last && !cur) start(last); });
+})();

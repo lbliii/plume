@@ -326,3 +326,7 @@ Rules:
 10. **Static output.** `plume build DIR OUT` writes every listed URL as `OUT/<url>/index.html`. With no htmx these are plain multi-page links.
 
 Not decided yet: data shared across folders (file paths cannot leave the page's folder, so the samples copy some JSON), loading and error pages per route, POST routes for forms, and whether this moves onto Chirp's own pages discovery once it accepts `.plume` files.
+
+## 17. Live data subscriptions (DRAFT)
+
+Status: draft for Lawrence's review. A new optional last section, @live, keeps a block current: the app publishes to a topic on a LiveHub, and every open page showing that topic re-renders the block on the server and swaps it in over SSE on the page's own URL. Full design, limits, failure modes and check codes BNG-601..614: docs/design/live-data-subscriptions.md. Sample: examples/live/runs/.

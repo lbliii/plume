@@ -1,0 +1,10 @@
+{
+  "r1": {
+    "id": "r1",
+    "status": "queued"
+  },
+  "r2": {
+    "id": "r2",
+    "status": "done"
+  }
+}
