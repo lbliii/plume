@@ -19,6 +19,7 @@ from plume.model import (
     ToggleEffect,
 )
 from plume.types import (
+    ListOf,
     OptionalOf,
     RecordRef,
     Scalar,
@@ -159,7 +160,15 @@ def check_tags(doc: PlumeDocument, scan: TagScan, report: Report) -> bool:
     return not scan.banned
 
 
-def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: SandboxedEnvironment, report: Report) -> None:
+def validate_layout(
+    doc: PlumeDocument,
+    template: Template,
+    scan: TagScan,
+    env: SandboxedEnvironment,
+    report: Report,
+    components: frozenset[str] = frozenset(),
+    called: frozenset[str] = frozenset(),
+) -> None:
     first = doc.layout.first_line
     lines = doc.layout.source.split("\n")
 
@@ -172,7 +181,7 @@ def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: 
 
     data = doc.data_by_name()
     records = doc.record_map()
-    local = set(template.list_defs()) | set(template.list_blocks()) | scan.assigned | set(env.globals.keys())
+    local = set(template.list_defs()) | set(template.list_blocks()) | scan.assigned | set(env.globals.keys()) | set(components)
     used_roots: set[str] = set()
     for path in sorted(template.depends_on()):
         root, *rest = path.split(".")
@@ -184,6 +193,10 @@ def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: 
                 report.error("BNG-314", f"page.{rest[0]} does not exist", line_of("page"), did_you_mean(rest[0], PAGE_FIELDS) or "page has title, lang, description, route, path")
             continue
         decl = data.get(root)
+        if decl is None and root in called:
+            hint = did_you_mean(root, sorted(components)) or f"add _components/{root}.plume with {{% def {root}(...) %}}, or define {root} in this file"
+            report.error("BNG-542", f"{root!r} is called like a component, but no component or def has that name", line_of(root), hint)
+            continue
         if decl is None:
             hint = did_you_mean(root, list(data) + list(local)) or f"declare {root} under @data, or define it with {{% let {root} = ... %}}"
             report.error("BNG-311", f"layout reads {root!r} but @data does not declare it", line_of(root), hint)
@@ -208,6 +221,9 @@ def validate_layout(doc: PlumeDocument, template: Template, scan: TagScan, env: 
             walked += f".{seg}"
     referenced_by_interactions = {e.state for i in doc.interactions for e in [i.effect] if isinstance(e, SetEffect | ToggleEffect)}
     referenced_by_loaders = {a for d in doc.data if isinstance(d.source, LoaderSource) for a in d.source.args}
+    from plume.live import placeholders as _placeholders
+
+    referenced_by_interactions |= {s.data for s in doc.live} | {ph for s in doc.live for ph in _placeholders(s.topic)}
     for d in doc.data:
         if d.name not in used_roots and d.name not in referenced_by_interactions and d.name not in referenced_by_loaders:
             report.warn("BNG-313", f"{d.name!r} is declared but the layout never reads it", d.line, "remove it, or use it in the layout")
@@ -271,10 +287,21 @@ def validate_interactions(doc: PlumeDocument, template: Template, report: Report
                 )
             if eff.swap is not None and eff.swap not in SWAPS:
                 report.error("BNG-416", f"{it.name}: unknown swap {eff.swap!r}", line, "swaps: " + ", ".join(SWAPS))
+            if eff.reset and it.on != "submit":
+                report.error("BNG-423", f"{it.name}: reset only goes with on = \"submit\"", line, "reset clears a form after it sends")
+            if el is not None and it.on == "click" and el[0] != "button":
+                report.warn(
+                    "BNG-424",
+                    f"{it.name}: click post on a <{el[0]}>; use a <button>",
+                    el[2],
+                    "put the button in a plain method=\"post\" form, or give it formaction, so it works with no JavaScript",
+                )
             if el is not None and el[0] == "form":
                 attrs = el[1]
                 has_method = re.search(r"""method\s*=\s*["']post["']""", attrs, re.I)
-                has_action = re.search(rf"""action\s*=\s*["']{re.escape(eff.path)}["']""", attrs)
+                action_m = re.search(r"""action\s*=\s*["']([^"']*)["']""", attrs)
+                written = re.sub(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}", r"{\1}", action_m.group(1)) if action_m else None
+                has_action = written == eff.path
                 if not (has_method and has_action):
                     report.warn(
                         "BNG-421",
@@ -302,3 +329,93 @@ def _leaves(value: object, depth: int) -> list[tuple[list[str], object]]:
     if depth == 0 or not isinstance(value, dict):
         return [([], value)]
     return [([str(k), *rest], leaf) for k, v in value.items() for rest, leaf in _leaves(v, depth - 1)]
+
+
+# --- @keep --------------------------------------------------------------
+
+KEEP_FIELD_TAGS = ("input", "textarea", "select", "form")
+_TYPE_ATTR = re.compile(r"""\btype\s*=\s*["']([^"']+)["']""", re.I)
+NEVER_KEPT_TYPES = ("password", "file", "hidden")
+
+
+def validate_keeps(doc: PlumeDocument, report: Report) -> None:
+    elements = find_elements(doc.layout.source, doc.layout.first_line)
+    seen: dict[str, str] = {}
+    for k in doc.keeps:
+        if not _SNAKE.match(k.name):
+            report.error("BNG-810", f"keep name {k.name!r} must be lower_snake_case", k.line)
+        if k.target in seen:
+            report.error("BNG-811", f"{k.name}: #{k.target} is already kept by {seen[k.target]!r}", k.line, "keep each element once")
+        seen[k.target] = k.name
+        el = elements.get(k.target)
+        if el is None:
+            report.error("BNG-812", f"{k.name}: no element with id {k.target!r} in the layout", k.line,
+                         did_you_mean(k.target, list(elements)) or 'add id="..." to the element; ids must be written out, not computed')
+            continue
+        tag, attrs, _ = el
+        if k.kind == "field":
+            if tag not in KEEP_FIELD_TAGS:
+                report.error("BNG-813", f"{k.name}: field needs an input, textarea, select or form, but #{k.target} is a <{tag}>", k.line,
+                             "use element = ... to carry a region live instead")
+            t = _TYPE_ATTR.search(attrs)
+            if tag == "input" and t and t.group(1).lower() in NEVER_KEPT_TYPES:
+                report.error("BNG-814", f"{k.name}: a {t.group(1).lower()} input is never saved", k.line, "secrets, files and hidden tokens stay out of browser storage")
+
+
+# --- @live ----------------------------------------------------------------
+
+LIVE_PLACEHOLDER_TYPES = ("str", "int", "str?", "int?")
+
+
+def validate_live(doc: PlumeDocument, template: Template, report: Report) -> None:
+    from plume.live import placeholders, topic_problem
+
+    if not doc.live:
+        return
+    elements = find_elements(doc.layout.source, doc.layout.first_line)
+    blocks = set(template.list_blocks())
+    data = doc.data_by_name()
+    seen_el: dict[str, str] = {}
+    for sub in doc.live:
+        line = sub.line
+        if not _SNAKE.match(sub.name):
+            report.error("BNG-606", f"live entry name {sub.name!r} must be lower_snake_case", line)
+        problem = topic_problem(sub.topic)
+        if problem:
+            report.error("BNG-607", f"{sub.name}: topic {sub.topic!r} is malformed: {problem}", line, 'for example: topic = "runs/{run_id}/status"')
+        else:
+            for ph in placeholders(sub.topic):
+                d = data.get(ph)
+                if d is None or not isinstance(d.source, InputSource):
+                    report.error(
+                        "BNG-608",
+                        f"{sub.name}: topic placeholder {{{ph}}} is not an input",
+                        line,
+                        f"placeholders are filled from inputs (route parameters); declare [{ph}] with input = true",
+                    )
+                elif render_type(d.type) not in LIVE_PLACEHOLDER_TYPES:
+                    report.error("BNG-608", f"{sub.name}: topic placeholder {{{ph}}} must be a str or int input, not {render_type(d.type)}", line)
+        if sub.block not in blocks:
+            report.error(
+                "BNG-609",
+                f"{sub.name}: block {sub.block!r} is not defined in the layout",
+                line,
+                did_you_mean(sub.block, list(blocks)) or "wrap the live part in {% block name %}...{% end %}",
+            )
+        if sub.element not in elements:
+            report.error(
+                "BNG-610",
+                f"{sub.name}: no element with id {sub.element!r} in the layout",
+                line,
+                did_you_mean(sub.element, list(elements)) or 'put the block inside an element with a written-out id="..."',
+            )
+        elif sub.element in seen_el:
+            report.error("BNG-613", f"{sub.name}: #{sub.element} is already updated by {seen_el[sub.element]!r}", line, "one live entry per element")
+        seen_el.setdefault(sub.element, sub.name)
+        decl = data.get(sub.data)
+        if decl is None:
+            report.error("BNG-611", f"{sub.name}: data {sub.data!r} is not declared in @data", line, did_you_mean(sub.data, list(data)) or "declare the entry the payload fills")
+        elif sub.mode == "append":
+            inner = decl.type.inner if isinstance(decl.type, OptionalOf) else decl.type
+            if not isinstance(inner, ListOf):
+                report.error("BNG-612", f"{sub.name}: append needs list data, but {decl.name} is {render_type(decl.type)}", line, "each publish sends a list of new rows")

@@ -352,8 +352,8 @@ def test_app_module_errors(tmp_path):
 
 
 def test_monitor_sample_checks_builds_and_renders_python_values(tmp_path, capsys):
-    assert main(["check", str(MONITOR)]) == 0
-    assert main(["build", str(MONITOR), str(tmp_path / "out")]) == 0
+    assert main(["check", "--trust-loaders", str(MONITOR)]) == 0
+    assert main(["build", "--trust-loaders", str(MONITOR), str(tmp_path / "out")]) == 0
     assert (tmp_path / "out" / "runs" / "ship-build" / "index.html").exists()
     mod = load_app_module(MONITOR)
     t = RouteTree.load(MONITOR, loaders=mod.loaders, services=mod.services)
@@ -392,3 +392,34 @@ def test_served_pages_run_loaders_per_request(tmp_path):
     assert "no-store" in str(first.headers).lower()
     assert missing.status == 404
     assert broken.status == 500 and "Traceback" not in broken.text and "ZeroDivision" not in broken.text
+
+def test_read_only_commands_do_not_import_python_by_default(tmp_path):
+    marker = tmp_path / "loader-ran"
+    (tmp_path / "loaders.py").write_text(f"from pathlib import Path\nPath({str(marker)!r}).touch()\n")
+    (tmp_path / "page.plume").write_text('@plume 1\ntitle = "ok"\n\n@layout\n<p>ok</p>\n')
+    for args in (["check", str(tmp_path)], ["routes", str(tmp_path)], ["build", str(tmp_path), str(tmp_path / "out")]):
+        assert main(args) == 0
+        assert not marker.exists()
+
+
+def test_async_region_refresh_uses_current_request_data(tmp_path):
+    pytest.importorskip("chirp")
+    from chirp.testing import TestClient
+    from plume.chirp_plugin import route_app
+
+    page = LIST.replace("@data", 'regions = ["total"]\n\n@data').replace(
+        "<i>{{ count }}</i>", "{% block total %}<i>{{ count }}</i>{% end %}"
+    )
+    store = Store()
+    app = route_app(write(tmp_path, {"page.plume": page}), loaders=registry(), services=store)
+
+    async def run():
+        async with TestClient(app) as client:
+            assert "<i>2</i>" in (await client.get("/")).text
+            store.items.append("c")
+            reply = await client.get("/", headers={"HX-Request": "true", "HX-Target": "plume-region-total"})
+            assert reply.status == 200 and reply.text.strip() == "<i>3</i>"
+            assert "no-store" in str(reply.headers).lower()
+            assert store.calls["count"] == 2
+
+    asyncio.run(run())

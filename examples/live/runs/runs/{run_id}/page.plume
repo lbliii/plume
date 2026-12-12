@@ -1,0 +1,48 @@
+@plume 1
+title = "Run"
+
+@data
+[types.Run]
+id = "str"
+status = "str"
+
+[types.Line]
+n = "int"
+text = "str"
+
+[run_id]
+type = "str"
+input = true
+
+[run]
+type = "Run"
+file = "runs.json"
+pick = "run_id"
+
+[lines]
+type = "list[Line]"
+value = []
+doc = "Terminal output. Starts empty; the app appends rows as the run prints them."
+
+@layout
+<main>
+<h1>Run {{ run_id }}</h1>
+<p id="run-status">{% block status %}<span class="status status-{{ run.status }}">{{ run.status }}</span>{% end %}</p>
+<div id="terminal" role="log">{% block terminal %}{% for line in lines %}<div class="line" data-n="{{ line.n }}">{{ line.text }}</div>{% end %}{% end %}</div>
+<p><a href="/">All runs</a></p>
+</main>
+
+@live
+[status_feed]
+topic = "runs/{run_id}/status"
+block = "status"
+element = "run-status"
+data = "run"
+
+[terminal_feed]
+topic = "runs/{run_id}/log"
+block = "terminal"
+element = "terminal"
+data = "lines"
+mode = "append"
+keep = 200

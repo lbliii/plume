@@ -9,6 +9,7 @@ says how to fix it. Codes:
 * BNG-4xx  the @interactions block
 * BNG-5xx  route trees (routes.py); BNG-570..579 Python loaders (loaders.py)
 * BNG-250..253  load = ... entries in @data
+* BNG-6xx  the @live block (live data subscriptions)
 """
 
 from dataclasses import dataclass, field

@@ -78,7 +78,7 @@ Hosts pass the registry in:
 ### Discovery and security
 
 * **Plume never imports Python it finds in a route tree by itself.** `RouteTree.load` and `route_app` only use a registry the host passes.
-* The `plume` CLI (`check`, `serve`, `build`, `routes`) loads exactly one file: `loaders.py` at the app root, if it exists. That is the same trust rule the forms branch uses for `actions.py`: the app root is the app's code. It reads the module's `loaders` (required) and `services` (optional).
+* Only serve trusted apps. For `check`, `build` and `routes`, opt in with `--trust-loaders` to load `loaders.py` at the app root, if it exists. That is the same trust rule the forms branch uses for `actions.py`: the app root is the app's code. It reads the module's `loaders` (required) and `services` (optional).
 * A `loaders.py` anywhere below the root is never run, and is a warning (BNG-574). A symlinked root `loaders.py` is refused (BNG-575).
 * Content in `.plume` files can only name a loader the app registered. It cannot reach arbitrary Python.
 * Loader output reaches templates as ordinary context, autoescaped by Kida as everything else is.
@@ -91,7 +91,7 @@ Hosts pass the registry in:
 * **No cache across requests** in this version. Loaders own their caching (`functools.lru_cache`, the database's own cache). Routes whose chain calls a loader answer with `Cache-Control: no-store`, so a browser or proxy never shows stale live values. Routes with no loaders keep today's headers.
 * **Invalidation** is therefore trivial: the next render reads fresh values.
 * **Live data hook:** `RouteTree.resolve(path)` / `await RouteTree.aresolve(path)` return `{file: {data name: value}}` for a URL, and every render path (full page, slot swap, nav, regions once merged) goes through the same resolver. The live data branch refreshes a region by re-rendering it, which re-runs exactly the loaders that region's file declares. No push mechanism lives here.
-* `plume check` and `plume build` call loaders too (with `request=None`), because they render every listed URL. A loader that needs a live request can check `ctx.request is None` and return fixture values.
+* `plume check --trust-loaders` and `plume build --trust-loaders` call loaders too (with `request=None`), because they render every listed URL. A loader that needs a live request can check `ctx.request is None` and return fixture values.
 
 ## Compile and load-time checks
 
@@ -106,7 +106,7 @@ At `RouteTree.load` (with the registry):
 * The page's `args` and the function's parameters disagree, in either direction (BNG-572).
 * A registered loader no page loads (BNG-573, warning).
 
-Route enumeration: a parameter route whose values come only from loaders is listed when the app registers `@loaders.keys(param)`. Then `plume check` checks links into it against real keys and `plume build` writes every page. Without a key lister the route keeps today's BNG-520 warning ("links are only checked for shape").
+Route enumeration: a parameter route whose values come only from loaders is listed when the app registers `@loaders.keys(param)`. Then `plume check --trust-loaders` checks links into it against real keys and `plume build --trust-loaders` writes every page. Without a key lister the route keeps today's BNG-520 warning ("links are only checked for shape").
 
 ## Failure modes
 
@@ -158,10 +158,10 @@ Codes were chosen from free ranges: BNG-250..253 (after the shared-data codes 24
 
 1. A page names a loader with a new `load = "name"` key, and loaders are registered in Python (`Loaders`), not discovered as `_data.py` files beside each page.
 2. Loaders get their inputs only through `args` that name the file's own typed inputs (route params, defaults, and query inputs from the shared-data branch), plus an optional `ctx`.
-3. The CLI auto-loads the app root's `loaders.py`, matching the forms branch's `actions.py`; nothing below the root ever runs, and the library itself never imports app code.
+3. Only `serve` automatically loads the app root's `loaders.py`, matching the forms branch's `actions.py`; nothing below the root ever runs, and the library itself never imports app code.
 4. App services and DB handles reach loaders only through one `services` object passed to `route_app`.
 5. Loaders run on every GET render with no cross-request cache, and loader-backed routes are sent with `no-store`.
-6. `plume check` and `plume build` run loaders (with no request), so a static build bakes in the values at build time.
+6. `plume check --trust-loaders` and `plume build --trust-loaders` run loaders (with no request), so a static build bakes in the values at build time.
 7. A loader raising `PlumeNotFound` means 404; any other failure or a wrong-shaped value means 500 with no traceback shown.
 8. Optional `@loaders.keys(param)` lets loader-backed parameter routes be listed for link checking and static builds.
 9. Dataclasses and tuples returned by loaders are converted automatically; other objects must already be plain dicts, lists and scalars.

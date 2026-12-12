@@ -46,8 +46,8 @@ def test_data_driven_list_block_renders_alone(examples):
 def test_form_page_renders_and_exposes_its_interaction(examples):
     page = Page.load(examples / "signup.plume")
     html = page.render()
-    assert '<form id="signup-form" method="post" action="/subscribe">' in html
-    assert '<p id="status" role="status"></p>' in html
+    assert '<form id="signup-form" method="post" action="/subscribe" data-plume-on="submit"' in html
+    assert '<!--plume:status-->\n<p id="status" role="status"></p>\n<!--/plume:status-->' in html
     (it,) = page.interactions
     assert (it.name, it.on, it.element) == ("subscribe", "submit", "signup-form")
     assert (it.effect.path, it.effect.replace, it.effect.swap) == ("/subscribe", "status", "outerHTML")
@@ -58,9 +58,14 @@ def test_form_page_status_block_takes_an_input(examples):
     assert page.render_block("status", {"message": "Thanks!"}) == '\n<p id="status" role="status">Thanks!</p>\n'
 
 
-def test_interactions_do_not_change_server_output_in_milestone_one(examples):
+def test_post_interactions_only_add_attributes_hidden_fields_and_markers(examples):
+    # form submissions (docs/design/form-submissions.md): stripping what the compile step adds gives the plain page
+    import re
+
     text = (examples / "signup.plume").read_text()
     without = text.split("@interactions")[0]
     a = Page.from_string(text, examples / "signup.plume").render()
     b = Page.from_string(without, examples / "signup.plume").render()
+    a = re.sub(r' (data-plume-[a-z]+="[^"]*"|hx-boost="false")', "", a)
+    a = re.sub(r'<input type="hidden" name="_plume_page" value="[^"]*">|<!--/?plume:[a-z_]+-->', "", a)
     assert a == b

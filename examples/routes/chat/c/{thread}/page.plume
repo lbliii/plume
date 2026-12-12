@@ -24,7 +24,13 @@ pick = "thread"
   {% end %}
   </div>
   <form method="post" action="/c/{{ thread }}" style="display:flex;gap:10px">
-    <input name="text" placeholder="Message" style="flex:1;padding:12px 14px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.75)">
+    <input id="composer" name="text" placeholder="Message" style="flex:1;padding:12px 14px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.75)">
     <button class="ico" type="submit" aria-label="Send" title="Send" style="width:44px;height:44px;cursor:pointer"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 8h11M9 4l4 4-4 4" stroke="#1c2133" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
   </form>
 </section>
+
+@keep
+# what you typed in one conversation waits there while you read the others
+[draft]
+field = "composer"
+max_age = "7d"
