@@ -58,7 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     desc.add_argument("path", type=Path, nargs="?")
     desc.add_argument("--json", action="store_true", help="emit JSON (default)")
     journey = sub.add_parser("journeys", help="map rendered controls and count navigation clicks")
-    journey.add_argument("app", type=Path)
+    journey.add_argument("app", type=Path, help="a standalone .plume file or a route folder")
+    journey.add_argument("--inputs", type=Path, help="JSON object of input values for a standalone file")
     journey.add_argument("--from", dest="start", default="/", help="entry URL path")
     journey.add_argument("--to", dest="goal", help="find a shortest page-link path")
     journey.add_argument("--sample", action="append", default=[], help="also render this concrete dynamic path (repeatable)")
@@ -96,8 +97,16 @@ def main(argv: list[str] | None = None) -> int:
             if args.cmd == "describe":
                 result = describe(args.path)
             else:
-                result = journeys(RouteTree.load(args.app), args.start, args.goal, args.limit, args.sample, args.max_clicks)
-        except (OSError, ValueError) as exc:
+                inputs = None
+                if args.inputs is not None:
+                    inputs = json.loads(args.inputs.read_text(encoding="utf-8"))
+                    if not isinstance(inputs, dict):
+                        raise ValueError("--inputs requires a JSON object of input names and values")
+                result = journeys(
+                    args.app, args.start, args.goal, args.limit, args.sample, args.max_clicks,
+                    inputs=inputs,
+                )
+        except (OSError, ValueError, PlumeError) as exc:
             result = {"version": 1, "ok": False, "error": str(exc)}
         if args.cmd == "describe" or args.json:
             print(json.dumps(result))

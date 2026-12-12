@@ -138,3 +138,24 @@ def test_click_budget_is_a_repeatable_contract(examples, capsys):
     assert over["exceeds_limit"] and over["clicks"] == 2 and not over["ok"]
     assert run(capsys, "journeys", args[1], "--to", "/", "--max-clicks", 0)["ok"]
     assert "error" in run(capsys, "journeys", args[1], "--max-clicks", 1, status=1)
+
+
+def test_standalone_snapshot_and_runtime_routes(tmp_path, capsys):
+    page = tmp_path / "profile.plume"
+    page.write_text(doc(
+        data='[items]\ntype="list[str]"\ninput=true',
+        layout="""{% for item in items %}<a href="#/{{ item }}">{{ item }}</a>{% end %}
+                  <a href="#details">More</a><form hx-get="/search"><input name="q"></form>""",
+    ))
+    fixture = tmp_path / "inputs.json"
+    fixture.write_text('{"items":["feed", "messages"]}')
+    report = run(capsys, "journeys", page, "--inputs", fixture)
+    assert report["pages"]["/"]["page"] == page.name
+    assert [(a["target"], a["status"]) for a in report["actions"]] == [
+        ("#/feed", "runtime"), ("#/messages", "runtime"), ("#details", "anchor"),
+        ("/search", "runtime"),
+    ]
+    assert run(capsys, "journeys", page, status=1)["render_failures"]
+    assert "standalone" in run(capsys, "journeys", tmp_path, "--inputs", fixture, status=1)["error"]
+    fixture.write_text("null")
+    assert "JSON object" in run(capsys, "journeys", page, "--inputs", fixture, status=1)["error"]

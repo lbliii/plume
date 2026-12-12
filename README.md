@@ -134,6 +134,12 @@ shared components, routes, layouts, blocks, actions and live subscriptions.
 These commands never import the host's Python action module. Use trusted page
 sources. Reports can contain rendered labels, URLs and diagnostic text.
 
+For a standalone file, use `plume journeys page.plume --inputs example.json`.
+The JSON object supplies typed inputs, for example `{"items": ["A", "B"]}`.
+The page is mounted at `/`. Use a different fixture for each state or role.
+Hash routes such as `#/inbox` remain runtime actions until a browser verifies
+the destination. Normal fragments such as `#details` stay on the same page.
+
 A journey is a snapshot of potential navigation. Each page lists incoming and
 outgoing action IDs. Each control has its own action, even when two controls
 lead to the same URL. Declared posts carry their handler path, target block

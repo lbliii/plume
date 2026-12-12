@@ -3,9 +3,11 @@
 from collections import deque
 from dataclasses import asdict
 from html.parser import HTMLParser
+from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-from plume.routes import RouteTree, RouteNotFound
+from plume.page import Page
+from plume.routes import Route, RouteIssue, RouteNotFound, RouteTree
 from plume.validate import json_snapshot
 
 _VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
@@ -45,6 +47,9 @@ class _Controls(HTMLParser):
             self.form = a
             if a.get("id"):
                 self.forms[a["id"]] = a
+            # Keep implicit keyboard submission when the form has no submit button.
+            self.controls.append(("form", a, [], a, True))
+            return
         if tag == "img" and self.label is not None:
             self.label.append(a.get("alt", ""))
         kind = a.get("type", "submit" if tag == "button" else "").lower()
@@ -61,15 +66,10 @@ class _Controls(HTMLParser):
             )
             or a.get("role") == "button"
         ):
-            if tag == "form":
-                return
             label = []
             if tag not in _VOID:
                 self.label = label
             self.controls.append((tag, a, label, self.form if submit else None, submit))
-        if tag == "form":
-            # Keep implicit keyboard submission when the form has no submit button.
-            self.controls.append(("form", a, [], a, True))
 
     def handle_data(self, data):
         if not self.hidden and self.label is not None:
@@ -147,6 +147,8 @@ def _destination(tree, source, action, known):
         return "external", None
     if action["effect"] != "link":
         return "runtime", None
+    if split.fragment.startswith(("/", "!/")):
+        return "runtime", None
     if target.startswith("#"):
         return "anchor", source
     path = urlsplit(urljoin(source, target)).path or "/"
@@ -162,18 +164,33 @@ def _destination(tree, source, action, known):
 
 @json_snapshot()
 def journeys(
-    tree: RouteTree,
+    tree: RouteTree | Path,
     start: str = "/",
     goal: str | None = None,
     limit: int = 500,
     samples: tuple[str, ...] | list[str] = (),
     max_clicks: int | None = None,
+    *,
+    inputs: dict[str, object] | None = None,
 ) -> dict:
     """Breadth-first distance counts manual page links in this rendered snapshot."""
     if max_clicks is not None and (goal is None or max_clicks < 0):
         raise ValueError("--max-clicks requires --to and a non-negative number")
     if limit < 1:
         raise ValueError("limit must be positive")
+    standalone = None
+    if isinstance(tree, Path) and tree.is_file():
+        path = tree
+        standalone = Page.load(path)
+        route = Route("/", (), path.name, ())
+        tree = RouteTree(path.parent, routes=[route], _pages={path.name: standalone})
+        for d in standalone.report.diagnostics:
+            tree.issues.append(RouteIssue(d.severity, d.code, path.name, d.message, d.hint, d.line))
+    else:
+        if inputs is not None:
+            raise ValueError("--inputs requires a standalone .plume file")
+        if isinstance(tree, Path):
+            tree = RouteTree.load(tree)
     urls, issues = tree.urls() if tree.ok else ([], [])
     urls = list(dict.fromkeys(urls))
     start = start.rstrip("/") or "/"
@@ -197,7 +214,7 @@ def journeys(
     for url in selected:
         route, _ = tree.match(url)
         try:
-            markup = tree.render(url)
+            markup = standalone.render(inputs, path=url) if standalone else tree.render(url)
             parser = _Controls()
             parser.feed(markup)
             parser.close()

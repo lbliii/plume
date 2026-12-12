@@ -203,11 +203,21 @@ class RouteTree:
             if r.pattern in seen:
                 self._err("BNG-518", r.page, f"route {r.pattern} is defined twice", f"also defined by {seen[r.pattern]}")
             seen.setdefault(r.pattern, r.page)
+        self._index_routes()
+        self._load_files()
+
+    def __post_init__(self) -> None:
+        if self.routes:
+            self._index_routes()
+
+    def _index_routes(self) -> None:
+        self._dynamic.clear()
+        self._exact.clear()
+        for r in self.routes:
             if r.params:
                 self._dynamic.setdefault(len(r.segments), []).append(r)
             else:
                 self._exact.setdefault(r.segments, r)
-        self._load_files()
 
     def _load_files(self) -> None:
         self.catalog = ComponentCatalog.load(self.root)
