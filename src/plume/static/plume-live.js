@@ -32,18 +32,53 @@
 
   function streamUrl(c) {
     var sep = c.url.indexOf("?") < 0 ? "?" : "&";
-    return c.url + sep + "plume-live=1&since=" + encodeURIComponent(c.lastId);
+    return c.url + sep + "plume-live=1&since=" + encodeURIComponent(c.lastId)
+      + "&generation=" + encodeURIComponent(c.generation);
   }
 
   function trim(el, keep) {
     while (keep && el.children.length > keep) el.removeChild(el.firstElementChild);
   }
 
+  // A restarted worker has a different sequence space. Recover only the live
+  // elements, keeping local drafts and the surrounding page intact.
+  function restart(c) {
+    fetch(c.url, { headers: { Accept: "text/html" }, credentials: "same-origin", cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok || r.redirected) throw new Error("Live page unavailable");
+        return r.text();
+      })
+      .then(function (text) {
+        if (cur !== c) return;
+        var doc = new DOMParser().parseFromString(text, "text/html");
+        var node = doc.querySelector("script[data-plume-live]");
+        var m = node && JSON.parse(node.textContent);
+        if (!m || m.url !== c.url) throw new Error("Missing live page");
+        Object.keys(m.subs).forEach(function (name) {
+          var sub = m.subs[name];
+          var fresh = doc.getElementById(sub.el);
+          var el = document.getElementById(sub.el);
+          if (fresh && el) { el.innerHTML = fresh.innerHTML; trim(el, sub.keep); }
+        });
+        start(m, null, c.backoff);
+      })
+      .catch(function () {
+        if (cur === c) retry(c, restart);
+      });
+  }
+
+  function retry(c, fn) {
+    var wait = Math.min(MAX_BACKOFF, c.backoff) * (0.5 + Math.random());
+    c.backoff = Math.min(MAX_BACKOFF, c.backoff * 2);
+    c.timer = setTimeout(function () { if (cur === c) fn(c); }, wait);
+  }
+
   function resync(c, sub) {
+    var revision = sub.revision;
     fetch(c.url, { headers: { Accept: "text/html" }, credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.text() : null; })
       .then(function (text) {
-        if (!text || cur !== c) return;
+        if (!text || cur !== c || revision !== sub.revision) return;
         var doc = new DOMParser().parseFromString(text, "text/html");
         var fresh = doc.getElementById(sub.el);
         var el = document.getElementById(sub.el);
@@ -53,8 +88,15 @@
   }
 
   function apply(c, msg) {
+    if (msg.m === "restart") {
+      if (c.es) c.es.close();
+      c.es = null;
+      retry(c, restart);
+      return;
+    }
     var sub = c.subs[msg.s];
     if (!sub) return;
+    sub.revision = (sub.revision || 0) + 1;
     if (msg.m === "resync") { resync(c, sub); return; }
     var el = document.getElementById(sub.el);
     if (!el) return;
@@ -68,32 +110,29 @@
     var es = new EventSource(streamUrl(c), { withCredentials: true });
     c.es = es;
     es.addEventListener("plume", function (e) {
-      if (cur !== c) return;
+      if (cur !== c || c.es !== es) return;
       if (e.lastEventId) c.lastId = e.lastEventId;
-      c.backoff = 1000;
       var msg;
       try { msg = JSON.parse(e.data); } catch (_) { return; }
+      if (msg && msg.m !== "restart") c.backoff = 1000;
       if (msg && msg.m !== "hello") apply(c, msg);
     });
     es.onerror = function () {
       // While CONNECTING the browser retries by itself (with Last-Event-ID). CLOSED means
       // it gave up (a 503 when the server is full, a 403): back off with jitter, then reopen.
-      if (cur !== c || es.readyState !== 2) return;
-      var wait = Math.min(MAX_BACKOFF, c.backoff) * (0.5 + Math.random());
-      c.backoff = Math.min(MAX_BACKOFF, c.backoff * 2);
-      c.timer = setTimeout(function () { if (cur === c) open(c); }, wait);
+      if (cur !== c || c.es !== es || es.readyState !== 2) return;
+      retry(c, open);
     };
   }
 
   // since: where to resume from. A fresh page uses the manifest's value; a resume after Back uses the
   // last event this tab already applied, so append feeds neither repeat rows nor skip any.
-  function start(m, since) {
-    var key = m.url + "|" + JSON.stringify(m.subs || {});
-    if (cur && cur.key === key) return;
+  function start(m, since, backoff) {
+    // A fresh same-URL render also replaces the starting cursor and generation.
     stop();
     if (!m.url || !m.subs || !Object.keys(m.subs).length) { last = null; return; }
     last = m;
-    cur = { key: key, url: m.url, m: m, subs: m.subs, es: null, lastId: String(since != null ? since : (m.since || 0)), backoff: 1000, timer: 0 };
+    cur = { generation: m.generation || "", url: m.url, m: m, subs: m.subs, es: null, lastId: String(since != null ? since : (m.since || 0)), backoff: backoff || 1000, timer: 0 };
     open(cur);
   }
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plume-pages"
-version = "0.1.0rc1"
+version = "0.1.0"
 description = "Single-file pages: data, layout and interactions in one .plume file, rendered by Kida"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -16,6 +16,13 @@ Repository = "https://github.com/lbliii/plume"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "hypothesis>=6.100"]
+stack-test = [
+    "bengal-chirp[forms,sessions]>=0.13.1,<0.15",
+    "bengal-pounce>=0.11.0,<0.12",
+    "patitas[syntax]>=0.4.0,<0.5",
+    "rosettes>=0.2.0,<0.3",
+    "playwright>=1.55,<2",
+]
 
 [project.scripts]
 plume = "plume.cli:main"

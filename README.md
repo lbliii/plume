@@ -4,19 +4,17 @@ Plume is the declarative single-file page format in Lawrence's stack. One
 `.plume` file holds a page's typed data, a sandboxed Kida layout, and its
 declared interactions. Kida renders the page, and Chirp serves it.
 
-Plume 0.1.0rc1 is a source candidate for pilot testing. Standalone pages support rendering and
+Plume 0.1.0 is the first packaged release. Standalone pages support rendering and
 validation. Draft route trees also support form posts with registered
 handlers, partial navigation, live updates and kept state. The checker
 warns about `set` and `toggle` effects because they do not run yet.
 
-### Candidate scope
+### Compatibility
 
-For pilot apps, use the [tested Kida revision](https://github.com/lbliii/kida/commit/af0cbf82f1cbb406793e1e88ba1ed7b9c2c35d78).
-Kida 0.14.0 remains installable for compatibility. On that version a filtered
-top-level `let` can fail when rendering an individual block or a layout with
-a content slot. Move the computation into typed data or use the candidate.
-CI exercises both versions from an installed Plume wheel. The candidate lane
-requires the entire Plume suite to run without skips or expected failures.
+Use Kida 0.15 for new projects. Kida 0.14 remains installable for compatibility.
+On 0.14 a filtered top-level `let` can fail when rendering an individual block
+or a layout with a content slot. Move the computation into typed data or upgrade.
+CI exercises both versions from an installed Plume wheel.
 
 Route trees use a trusted Chirp host. The application owns authorization,
 form handlers, live subscriptions and persistence. Keep host actions out
@@ -66,15 +64,13 @@ SPEC.md describes the format in full.
 
 ## Install
 
-Needs Python 3.14. The package is not on PyPI yet, so install from this repository:
+Use Python 3.14 or newer.
 
-```
-git clone https://github.com/lbliii/plume
-cd plume
+```sh
 uv venv --python 3.14t
-uv pip install -e ".[dev]" "kida-templates @ git+https://github.com/lbliii/kida.git@af0cbf82f1cbb406793e1e88ba1ed7b9c2c35d78"
-.venv/bin/plume --version
+uv pip install "plume-pages==0.1.0"
 source .venv/bin/activate
+plume --version
 ```
 
 ## Command line
@@ -127,11 +123,78 @@ app.mount("/", PlumePlugin("pages"))
 * `desktop/`: five desktop-style apps (file manager, code editor, chat, settings, media player).
 * `routes/`: five multi-route apps on the draft route tree (store, blog, dashboard, chat, docs). Try `plume routes examples/routes/docs`, `plume check examples/routes/docs` and `plume build examples/routes/docs out/`. See SPEC section 16.
 
+## Serving live pages
+
+```python
+from plume.chirp_plugin import route_app
+from plume.live import LiveHub
+
+hub = LiveHub()
+app = route_app("examples/live/runs", live=hub, managed_assets="bundle")
+```
+
+Publish from a handler on the same event loop as the hub.
+
+```python
+hub.publish("runs/r1/status", {"id": "r1", "status": "running"})
+```
+
+Use **one worker per in-memory hub**. A reconnect replays retained events in
+publication order. When the worker restarts, the browser refreshes the live
+elements from a new page render. Keep durable data in the application and
+include it in that render. A fresh hub cannot recover the old worker's memory.
+
+### Multiple Pounce workers on one host
+
+Use `SQLiteLiveHub` with the same persistent local file in every worker. The
+file holds recent events and a shared cursor. A browser can reconnect to any
+worker after a restart. No additional package or server is required.
+
+```python
+from pathlib import Path
+
+from plume.chirp_plugin import route_app
+from plume.live_sqlite import SQLiteLiveHub
+
+# Use a private app data directory outside the served pages.
+hub = SQLiteLiveHub(Path("runs-live.sqlite3").resolve())
+app = route_app("examples/live/runs", live=hub, managed_assets="bundle")
+
+async def publish_status(run_id: str, status: str) -> int:
+    return await hub.publish_async(
+        f"runs/{run_id}/status", {"id": run_id, "status": status}
+    )
+```
+
+Both hubs support `await hub.publish_async(...)`, so handlers can use the
+same call in development and production. Run with Pounce's async workers. Use a dedicated file per app and environment.
+The default replay window holds 64 events per topic. Save the underlying
+application state separately so a fresh page can recover older data.
+Multiple hosts and network file shares are outside this backend's scope.
+
+Protect the page URL with the same Chirp middleware for requests and streams.
+Use `live_authorize` for additional topic checks and `state_namespace` to
+separate browser drafts by account. See the [live protocol](docs/design/live-data-subscriptions.md).
+
 ## Tests
 
+The reader suite runs with `.[dev]`. For the full stack, run these commands in
+a fresh virtual environment on Python 3.14 or 3.14t.
+
+```sh
+uv pip install '.[dev,stack-test]'
+uv pip check
+.venv/bin/python -m playwright install chromium
+.venv/bin/python -m pytest -q tests/test_stack.py tests/test_live_workers.py
+.venv/bin/python -m pytest -q --ignore=tests/test_stack.py --ignore=tests/test_live_workers.py
 ```
-.venv/bin/python -m pytest
-```
+
+The stack tests serve a Plume page through Chirp and Pounce, check Kida block
+rendering alongside Patitas Markdown with Rosettes highlighting, and exercise
+reconnection and partial navigation in Chromium. The worker tests pin requests to
+separate Pounce listeners and verify fanout, worker handoff and restart replay. To check a release candidate,
+include its wheel path in the same install command. The resolver checks the
+declared version range before the tests run.
 
 ## License
 

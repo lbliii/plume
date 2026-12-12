@@ -204,3 +204,62 @@ def test_many_short_streams_leave_nothing_behind():
             assert hub.topic_count <= 8
 
     run(go())
+
+
+def test_disconnect_mid_replay_does_not_skip_an_earlier_topic():
+    hub = LiveHub()
+    app = route_app(APP, live=hub)
+
+    async def go():
+        async with TestClient(app) as client:
+            hub.publish("runs/r1/log", [{"n": 1, "text": "one"}])
+            hub.publish("runs/r1/status", {"id": "r1", "status": "running"})
+            path = "/runs/r1?plume-live=1&since=0"
+            first = await client.sse(path, max_events=2, timeout=2)
+            assert plume_events(first)[1]["s"] == "terminal_feed"
+            hub.publish("runs/r1/log", [{"n": 2, "text": "two"}])
+            resumed = await client.sse(path, headers={"Last-Event-ID": first.events[-1].id}, max_events=3, timeout=2)
+            assert [e["s"] for e in plume_events(resumed)[1:]] == ["status_feed", "terminal_feed"]
+            assert [e.id for e in resumed.events[1:]] == ["2", "3"]
+        assert hub.connection_count == 0
+
+    run(go())
+
+
+def test_eviction_replaces_all_missed_topics_before_committing_the_cursor():
+    hub = LiveHub(replay=1)
+    app = route_app(APP, live=hub)
+
+    async def go():
+        async with TestClient(app) as client:
+            hub.publish("runs/r1/log", [{"n": 1, "text": "old"}])
+            hub.publish("runs/r1/status", {"id": "r1", "status": "running"})
+            hub.publish("runs/r1/log", [{"n": 2, "text": "fresh"}])
+            result = await client.sse("/runs/r1?plume-live=1&since=0", max_events=3, timeout=2)
+            assert [m["m"] for m in plume_events(result)] == ["hello", "replace", "replace"]
+            assert not result.events[1].id
+            assert result.events[2].id == "3"
+            assert "fresh" in result.events[2].data
+
+    run(go())
+
+
+def test_stream_rechecks_authorization_before_generation_recovery():
+    hub = LiveHub()
+
+    async def authorize(request, topics):
+        return request.headers.get("x-account") == "acme" and topics == ("tenants/acme/feed",)
+
+    app = route_app(APP, live=hub, live_authorize=authorize)
+
+    async def go():
+        async with TestClient(app) as client:
+            hub.publish("tenants/acme/feed", [{"text": "private"}])
+            path = "/t/acme?plume-live=1&generation=previous&since=0"
+            denied = await client.sse(path, max_events=1, timeout=1)
+            assert denied.status == 403
+            restart = await client.sse(path, headers={"x-account": "acme"}, max_events=1, timeout=1)
+            assert plume_events(restart) == [{"m": "restart"}]
+            assert hub.connection_count == 0
+
+    run(go())
