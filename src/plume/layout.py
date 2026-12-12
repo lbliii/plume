@@ -43,12 +43,12 @@ def wrap_document(layout_source: str) -> str:
 WRAP_HEAD_LINES = WRAP_HEAD.count("\n")
 
 
-def make_environment() -> SandboxedEnvironment:
+def make_environment(loader: object | None = None) -> SandboxedEnvironment:
     """The environment Plume compiles layouts in.
 
     strict_undefined matches Chirp, so a layout that renders here renders there.
     """
-    return SandboxedEnvironment(autoescape=True, validate_calls=True, strict_undefined=True)
+    return SandboxedEnvironment(autoescape=True, validate_calls=True, strict_undefined=True, loader=loader)
 
 
 @dataclass(slots=True)
@@ -56,6 +56,7 @@ class TagScan:
     banned: list[tuple[str, int]] = field(default_factory=list)
     assigned: set[str] = field(default_factory=set)
     blocks: list[tuple[str, int]] = field(default_factory=list)
+    defs: list[tuple[str, int]] = field(default_factory=list)
 
 
 def scan_tags(source: str) -> TagScan:
@@ -76,13 +77,20 @@ def scan_tags(source: str) -> TagScan:
             scan.banned.append((tag.value, tag.lineno))
         elif tag.value in ASSIGNING_TAGS and nxt is not None and nxt.type is TokenType.NAME:
             scan.assigned.add(nxt.value)
+        elif tag.value == "def" and nxt is not None and nxt.type is TokenType.NAME:
+            scan.defs.append((nxt.value, nxt.lineno))
         elif tag.value == "block" and nxt is not None and nxt.type is TokenType.NAME:
             scan.blocks.append((nxt.value, nxt.lineno))
     return scan
 
 
 def compile_source(
-    env: SandboxedEnvironment, source: str, name: str, first_line: int, report: Report | None
+    env: SandboxedEnvironment,
+    source: str,
+    name: str,
+    first_line: int,
+    report: Report | None,
+    components: frozenset[str] = frozenset(),
 ) -> Template | None:
     """Compile Kida source. Kida's errors and warnings become diagnostics at file line numbers.
 
@@ -108,15 +116,29 @@ def compile_source(
         return None
     if report is not None:
         for w in template.warnings:
-            report.warn(
-                "BNG-302",
-                f"Kida {w.code.value}: {w.message}",
-                w.lineno + offset if w.lineno else None,
-                w.suggestion,
-            )
+            line = w.lineno + offset if w.lineno else None
+            code, severity = call_problem(w.code.value, w.message, components)
+            if severity == "error":
+                report.error(code, w.message, line, "pass every required parameter; see the component's def")
+            else:
+                report.warn(code, w.message if code != "BNG-302" else f"Kida {w.code.value}: {w.message}", line, w.suggestion)
     return template
 
 
 def reserved_names(env: SandboxedEnvironment) -> set[str]:
     """Names a data entry may not use: Plume's own and everything Kida provides."""
     return {"page", "types", "loop", "caller", "self", "true", "false", "none", *env.globals.keys()}
+
+
+def call_problem(kida_code: str, message: str, components: frozenset[str] = frozenset()) -> tuple[str, str]:
+    """Plume's code and severity for a Kida warning.
+
+    A call to a shared component that omits a required parameter would crash the render, so it is an error;
+    an unknown parameter is a warning. Calls to defs inside one file keep BNG-302.
+    """
+    if kida_code == "K-CMP-001" and any(f"Call to '{c}'" in message for c in components):
+        if "missing required" in message:
+            return "BNG-540", "error"
+        if "unknown param" in message:
+            return "BNG-541", "warning"
+    return "BNG-302", "warning"
