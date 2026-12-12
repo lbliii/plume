@@ -3,13 +3,13 @@
 A fake EventSource records the URLs the runtime opens, so no server is needed. Skipped without Playwright.
 """
 
-from pathlib import Path
+from importlib.resources import files
 
 import pytest
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
-JS = (Path(__file__).resolve().parent.parent / "src" / "plume" / "static" / "plume-live.js").read_text(encoding="utf-8")
+JS = (files("plume") / "static" / "plume-live.js").read_text(encoding="utf-8")
 
 FAKE_ES = """
 window.__es = [];

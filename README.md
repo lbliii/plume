@@ -4,10 +4,25 @@ Plume is the declarative single-file page format in Lawrence's stack. One
 `.plume` file holds a page's typed data, a sandboxed Kida layout, and its
 declared interactions. Kida renders the page, and Chirp serves it.
 
-Plume is early and unreleased. Standalone pages support rendering and
+Plume 0.1.0rc1 is a source candidate for pilot testing. Standalone pages support rendering and
 validation. Draft route trees also support form posts with registered
 handlers, partial navigation, live updates and kept state. The checker
 warns about `set` and `toggle` effects because they do not run yet.
+
+### Candidate scope
+
+For pilot apps, use the [tested Kida revision](https://github.com/lbliii/kida/commit/af0cbf82f1cbb406793e1e88ba1ed7b9c2c35d78).
+Kida 0.14.0 remains installable for compatibility. On that version a filtered
+top-level `let` can fail when rendering an individual block or a layout with
+a content slot. Move the computation into typed data or use the candidate.
+CI exercises both versions from an installed Plume wheel. The candidate lane
+requires the entire Plume suite to run without skips or expected failures.
+
+Route trees use a trusted Chirp host. The application owns authorization,
+form handlers, live subscriptions and persistence. Keep host actions out
+of static validation. Check declared effects with `plume describe`, validate
+the app with `plume check --strict --json`, and use `plume journeys` to
+inspect reachable paths. Test stateful outcomes in a browser.
 
 ## File shape
 
@@ -56,7 +71,10 @@ Needs Python 3.14. The package is not on PyPI yet, so install from this reposito
 ```
 git clone https://github.com/lbliii/plume
 cd plume
-uv venv --python 3.14 && uv pip install -e ".[dev]"
+uv venv --python 3.14t
+uv pip install -e ".[dev]" "kida-templates @ git+https://github.com/lbliii/kida.git@af0cbf82f1cbb406793e1e88ba1ed7b9c2c35d78"
+.venv/bin/plume --version
+source .venv/bin/activate
 ```
 
 ## Command line

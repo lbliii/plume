@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plume-pages"
-version = "0.0.1"
+version = "0.1.0rc1"
 description = "Single-file pages: data, layout and interactions in one .plume file, rendered by Kida"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"
-dependencies = ["kida-templates>=0.14.0,<0.15"]
+dependencies = ["kida-templates>=0.14.0,<0.16"]
 
 [project.urls]
 Repository = "https://github.com/lbliii/plume"

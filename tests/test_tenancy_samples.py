@@ -83,4 +83,18 @@ def test_swap_between_tenants_resends_the_tenant_layout():
     import leak_harness
 
     cases = leak_harness.cross_swaps()
-    assert all(not c["chrome_left_from_previous_tenant"] for c in cases if c["app"] == "community")
+    assert cases and all(c["status"] == 200 and not c["chrome_left_from_previous_tenant"] for c in cases)
+
+
+def test_tenant_harness_fails_on_incomplete_execution():
+    import leak_harness
+
+    ok = {
+        "local": {"interleaved_mismatches": [], "threaded_mismatches": []},
+        "chirp_in_process": {"mismatch_count": 0},
+        "cross_tenant_swaps": [{"status": 200, "chrome_left_from_previous_tenant": []}],
+    }
+    assert not leak_harness.failed(ok)
+    assert leak_harness.failed(dict(ok, chirp_in_process={"mount_error": "missing app"}))
+    assert leak_harness.failed(dict(ok, server={"errors": 1, "mismatch_count": 0}))
+    assert leak_harness.failed(dict(ok, cross_tenant_swaps=[{"status": 503}]))
