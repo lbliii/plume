@@ -53,7 +53,7 @@ jobs:
         run: |
           uv build --wheel
           uv venv --python 3.14t
-          uv pip install dist/*.whl "${{ matrix.kida }}" -e .ci/chirp bengal-pounce==0.11.0 itsdangerous httpx pytest hypothesis playwright==1.66.0
+          uv pip install dist/*.whl "${{ matrix.kida }}" -e .ci/chirp bengal-pounce==0.11.0 "patitas[syntax]>=0.4,<0.5" "rosettes>=0.2,<0.3" itsdangerous httpx pytest hypothesis playwright==1.66.0
           uv pip check
           .venv/bin/playwright install --with-deps chromium
       - name: Verify installed CLI and package

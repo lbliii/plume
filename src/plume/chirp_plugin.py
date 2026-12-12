@@ -178,13 +178,6 @@ class PlumeRoutes:
         app.register_contract_check(self.check)
         has_posts = tree.has_posts
 
-        def head() -> str:
-            if not has_posts:
-                return ""
-            token = _csrf_token()
-            meta = f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else ""
-            return meta + script_tag(base or "/", _csp_nonce()) + "\n"
-
         if has_posts:
             source = runtime_source()
 
@@ -199,7 +192,6 @@ class PlumeRoutes:
             self._register_posts(app, base, Response)
 
         live = self.live if self.tree.has_live else None
-        script_url = base + LIVE_SCRIPT_PATH
 
         async def handler(request: Request) -> Any:
             # one URL answers with a document, a slot or a region depending on these headers
@@ -209,13 +201,11 @@ class PlumeRoutes:
 
         async def answer(request: Request) -> Any:
             path = request.path[len(base):] or "/"
-            ns = str(self.state_namespace(request)) if self.state_namespace is not None else ""
             if "?" in request.url:
                 path += "?" + request.url.split("?", 1)[1]  # query inputs read the address
             try:
                 if live is not None and request.query.get("plume-live") is not None:
                     return await _live_stream(self, request, path, base)
-                since = live.seq if live is not None else 0  # before rendering: nothing published meanwhile is lost
                 target = request.htmx_target_id if request.is_htmx else None
                 region = region_from_target(target)
                 if region is not None:
@@ -235,18 +225,15 @@ class PlumeRoutes:
                         return Response("").with_header("HX-Redirect", request.path)
                     # never deeper than the slot the link sat in; shallower when that layout leaves
                     depth = min(asked, shared)
-                    body = tree.render(path, from_slot=depth, csrf_field=_csrf_field(), namespace=ns)
+                    since = await live.current_seq() if live is not None else 0
+                    body = tree.render(path, from_slot=depth, csrf_field=_csrf_field(), namespace=self._namespace(request))
                     if live is not None:
-                        body += _manifest(tree, path, base, since)
+                        body += _manifest(tree, path, base, since, live.generation)
                     response = Response(body)
                     if depth != asked:
                         response = response.with_header("HX-Retarget", f"#{SLOT_PREFIX}{depth}").with_header("HX-Reswap", SWAP)
                     return response
-                body = tree.render(path, head=head(), csrf_field=_csrf_field(), namespace=ns)
-                if live is not None:
-                    tail = _manifest(tree, path, base, since) + f'<script src="{html_escape(script_url)}" defer></script>\n'
-                    body = body.replace("</body>", tail + "</body>", 1)
-                return Response(body)
+                return Response(await self._document(request, path, base))
             except RouteNotFound:
                 return Response("<h1>Not found</h1>", status=404)
             except PlumeQueryError as e:
@@ -256,10 +243,33 @@ class PlumeRoutes:
             async def live_script() -> Any:
                 return Response(_runtime_js()).with_content_type("text/javascript; charset=utf-8").with_header("Cache-Control", "no-cache")
 
-            app.route(script_url, name="plume.live_script")(live_script)
+            app.route(base + LIVE_SCRIPT_PATH, name="plume.live_script")(live_script)
 
         for route in tree.routes:
             app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name=_route_name(route.pattern))(handler)
+
+    def _namespace(self, request: Any) -> str:
+        return str(self.state_namespace(request)) if self.state_namespace is not None else ""
+
+    async def _document(self, request: Any, path: str, base: str, *, inputs: dict[str, dict[str, object]] | None = None) -> str:
+        """GET and native form responses share the same request-scoped page setup."""
+        live = self.live if self.tree.has_live else None
+        since = await live.current_seq() if live is not None else 0
+        nonce = _csp_nonce()
+        head = ""
+        if self.tree.has_posts:
+            token = _csrf_token()
+            meta = f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else ""
+            head = meta + script_tag(base or "/", nonce) + "\n"
+        body = self.tree.render(
+            path, inputs=inputs, head=head, csrf_field=_csrf_field(), namespace=self._namespace(request)
+        )
+        if live is not None:
+            attr = f' nonce="{html.escape(nonce)}"' if nonce else ""
+            tail = _manifest(self.tree, path, base, since, live.generation)
+            tail += f'<script src="{html.escape(base + LIVE_SCRIPT_PATH)}" defer{attr}></script>\n'
+            body = body.replace("</body>", tail + "</body>", 1)
+        return body
 
     def _register_posts(self, app: Any, base: str, Response: Any) -> None:
         from plume.actions import ActionContext, Redirect, call, cross_origin, match_path
@@ -325,9 +335,7 @@ class PlumeRoutes:
                                 .with_header("Cache-Control", "no-store")
                                 .with_header("Vary", "X-Plume")
                             )
-                        token = _csrf_token()
-                        head = (f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else "") + script_tag(base or "/", _csp_nonce()) + "\n"
-                        body = tree.render(page, inputs={rel: result.inputs}, head=head, csrf_field=_csrf_field())
+                        body = await self._document(request, page, base, inputs={rel: result.inputs})
                         return Response(body, status=result.status)
                     except (PlumeNotFound, RouteNotFound):
                         return Response("Not found", status=404)
@@ -372,20 +380,14 @@ def _runtime_js() -> str:
     return files("plume").joinpath("static/plume-live.js").read_text(encoding="utf-8")
 
 
-def html_escape(s: str) -> str:
-    import html
-
-    return html.escape(s, quote=True)
-
-
-def _manifest(tree: Any, path: str, base: str, since: int) -> str:
+def _manifest(tree: Any, path: str, base: str, since: int, generation: str) -> str:
     """The live manifest for one render. An empty subs object tells the runtime to close its stream."""
     import json
 
     plans = tree.live_plan(path)
     subs = {p.sub.name: {"el": p.sub.element, "mode": p.sub.mode, "keep": p.sub.keep} for p in plans}
     url = (base + plans[0].url) if plans else (base + path)
-    data = json.dumps({"v": 1, "url": url, "since": since, "subs": subs}, separators=(",", ":"))
+    data = json.dumps({"v": 1, "url": url, "since": since, "generation": generation, "subs": subs}, separators=(",", ":"))
     data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return f'<script type="application/json" data-plume-live>{data}</script>'
 
@@ -421,13 +423,16 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
             ok = await ok
         if not ok:
             return Response("forbidden", status=403)
-    if hub.connection_count >= hub.max_connections:
+    if not hub.can_connect(topics):
         return Response("live updates are busy; retry soon", status=503).with_header("Retry-After", "5")
+    generation = request.query.get("generation")
     raw = request.headers.get("last-event-id") or request.query.get("since")
     try:
         since = int(raw) if raw is not None else None
     except (TypeError, ValueError):
         since = None
+    if since is None:
+        since = await hub.current_seq()
     by_topic: dict[str, list[Any]] = {}
     for p in plans:
         by_topic.setdefault(p.topic, []).append(p)
@@ -438,6 +443,10 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
     async def generate():
         from plume.live import TooManyConnections
 
+        if generation and generation != hub.generation:
+            # IDs from another process can overlap this hub's sequence.
+            yield frame({"m": "restart"}, None)
+            return
         try:
             conn = hub.connect(topics, since)
         except TooManyConnections:
@@ -453,22 +462,25 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
                 event = await conn.get(timeout=left)
                 if event is None:
                     break
-                for plan in by_topic.get(event.topic, ()):
+                targets = by_topic[event.topic]
+                for plan in targets:
+                    cursor = event.seq if event.checkpoint and plan is targets[-1] else None
                     sub = plan.sub
                     try:
                         if event.kind == "reset":
                             ring = event.payload if isinstance(event.payload, list) else []
                             if not ring:
-                                yield frame({"m": "resync", "s": sub.name}, event.seq)
+                                yield frame({"m": "resync", "s": sub.name}, cursor)
                                 continue
                             payload = _flatten_reset(ring, sub.keep) if sub.mode == "append" else ring[-1]
                             html = tree.render_live(plan, payload)
-                            yield frame({"m": "replace", "s": sub.name, "html": html}, event.seq)
+                            yield frame({"m": "replace", "s": sub.name, "html": html}, cursor)
                         else:
                             html = tree.render_live(plan, event.payload)
-                            yield frame({"m": sub.mode, "s": sub.name, "html": html}, event.seq)
+                            yield frame({"m": sub.mode, "s": sub.name, "html": html}, cursor)
                     except Exception:  # one bad render never kills the stream
                         log.exception("live entry %s on %s failed to render", sub.name, plan.url)
+                        yield frame({"m": "resync", "s": sub.name}, cursor)
         finally:
             conn.close()
 
@@ -524,7 +536,7 @@ def _csrf_token() -> str:
         from chirp.middleware.csrf import get_csrf_token
 
         return get_csrf_token()
-    except Exception:  # noqa: BLE001 - no CSRF middleware on this app
+    except LookupError:  # no CSRF middleware on this app
         return ""
 
 
@@ -533,7 +545,7 @@ def _csrf_field() -> str:
         from chirp.middleware.csrf import csrf_field
 
         return str(csrf_field())
-    except Exception:  # noqa: BLE001
+    except LookupError:
         return ""
 
 
@@ -551,7 +563,7 @@ def _csp_nonce() -> str | None:
         from chirp.middleware.csp_nonce import get_csp_nonce
 
         return get_csp_nonce()
-    except Exception:  # noqa: BLE001
+    except LookupError:
         return None
 
 

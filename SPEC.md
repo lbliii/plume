@@ -1,6 +1,6 @@
 # Plume format, version 1
 
-This draft describes the Plume 0.1 release candidate. The format version
+This draft describes the Plume 0.1 release. The format version
 stays at `@plume 1`. The [README](README.md) lists the tested dependencies
 and the limits of the Kida 0.14 compatibility path.
 
@@ -230,13 +230,13 @@ How it works, all through hooks Chirp already has:
 * It calls `app.register_contract_check`, so `chirp check` reports every Plume diagnostic (errors as errors, warnings as warnings, category `plume`) and warns when a `post` interaction has no POST route.
 * Pages with errors are left out of the loader, not raised at start-up, so one bad file does not stop an app; the check reports them.
 
-Checked against bengal-chirp 0.13.0 with a real test client (the test in `tests/test_chirp_integration.py` runs when Chirp is installed).
+Checked against bengal-chirp 0.13.1 with a real test client (the test in `tests/test_chirp_integration.py` runs when Chirp is installed).
 
 Limits to know:
 
 * Chirp compiles hosted layouts in its own Kida environment, which is not sandboxed. Treat `.plume` files as trusted code until Kida can sandbox one template in a shared environment (open decision 6).
 * A hosted page is a full document today. Putting it inside a Chirp app shell (the mounted-page `page_root` convention) is open decision 7.
-* Chirp 0.13.0 pulls Kida 0.13.1 through milo-cli's version cap. Plume needs Kida 0.14.0 (Kida 0.13.1 gets `selectattr` and `rejectattr` wrong on dictionaries). The samples avoid those filters, so they render the same on both, but real pages will want 0.14. This is the cap the other workstream is lifting.
+* The optional stack tests install Chirp with forms and sessions. The reader depends only on Kida.
 
 ## 11. Forward-compatible hooks
 
@@ -257,9 +257,9 @@ Milestone three (no runtime): Kida compiles the layout ahead of time and emits o
 
 From **Kida** (not edited here):
 
-1. **Bug, 0.14.0:** `render_block` fails with `NameError: name '_ls' is not defined` when the template has a top-level `{% let n = xs | length %}` and you render any block. It breaks Chirp's `Page(name, block)` for those pages. The test `test_render_block_with_a_top_level_let` is marked expected-fail and will tell you when it is fixed. The tasks sample avoids `let` because of this.
-2. `depends_on()` and `required_context()` list names the template assigns itself with `let`/`set`. Plume finds those with the lexer. A public way to ask for "free names only" would replace that.
-3. `{% extends %}` makes `template_metadata()` try to load the parent, so Plume must check for banned tags before asking anything else. A pure-analysis mode that never loads templates would help.
+1. Kida 0.15 fixes filtered top-level `let` expressions in standalone blocks. The reader and installed-stack tests require this behavior.
+2. Kida 0.15 reports external names in `depends_on()`. Plume still scans assignment tags for diagnostics.
+3. Kida 0.15 analyzes template metadata without loading parents by default.
 4. Types for loop variables (the template type-system work). Today `{% for t in tasks %}{{ t.titel }}` is not caught; Plume's record types are ready to feed it.
 5. Duplicate `{% block %}` names are not rejected; Plume rejects them itself.
 6. A per-template sandbox option for an environment shared with Chirp.
@@ -268,7 +268,7 @@ From **Kida** (not edited here):
 
 From **Chirp** (not edited here):
 
-1. The cap lift, so Chirp can sit on Kida 0.14.
+1. Chirp 0.13.1 and Kida 0.15 resolve together.
 2. Nothing new for milestone one. The plugin, loader, `route(template=...)` and contract-check hooks are enough.
 3. For milestone two: the Alpine ordering fix, and a documented way for generated attributes to carry a CSP nonce.
 4. Optional: a documented way to put a loader-served page inside an app shell (open decision 7).
@@ -287,7 +287,7 @@ From **Chirp** (not edited here):
 6. **Trust.** Are Plume files trusted like code, or can they come from users? If untrusted, hosting needs a sandboxed environment per template.
 7. **The app shell.** Should a hosted page render as a whole document, or inside Chirp's shared layout so navigation and chrome stay consistent?
 8. **Strictness.** The reader errors on unknown keys and unknown at-names. That helps an agent fix its own output but will break older files when keys are added. Keep, or relax at version bumps only?
-9. **Version floor.** Python 3.14 (as Kida) and Kida 0.14. Fine to require?
+9. **Version floor.** The reader now requires Python 3.14 and Kida 0.15.x.
 10. **Name and extension.** `.plume` and the package name `plume`.
 
 ## 15. Known limits
@@ -334,7 +334,7 @@ Not decided yet: loading and error pages per route, and whether this moves onto 
 
 ## 17. Live data subscriptions (DRAFT)
 
-Status: draft for Lawrence's review. A new optional last section, @live, keeps a block current: the app publishes to a topic on a LiveHub, and every open page showing that topic re-renders the block on the server and swaps it in over SSE on the page's own URL. Full design, limits, failure modes and check codes BNG-601..614: docs/design/live-data-subscriptions.md. Sample: examples/live/runs/.
+Status: draft for Lawrence's review. The optional @live section, before @keep, keeps a block current: the app publishes to a topic on a LiveHub, and every open page showing that topic re-renders the block on the server and swaps it in over SSE on the page's own URL. Full design, limits, failure modes and check codes BNG-601..614: docs/design/live-data-subscriptions.md. Sample: examples/live/runs/.
 
 ### Author checks
 

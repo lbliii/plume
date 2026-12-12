@@ -269,3 +269,67 @@ def test_close_wakes_a_waiting_reader():
         assert await task is None
 
     run(go())
+
+
+def test_every_interrupted_replay_resumes_in_publish_order():
+    async def go():
+        hub = LiveHub()
+        topics = ("t/status", "t/log", "t/log")
+        for topic in ("log", "private", "status", "log", "status"):
+            hub.publish(f"t/{topic}", topic)
+        expected = [1, 3, 4, 5]
+        for cut in range(len(expected) + 1):
+            async with hub.connect(topics, since=0) as first:
+                received = [(await first.get(timeout=1)).seq for _ in range(cut)]
+            async with hub.connect(topics, since=received[-1] if received else 0) as second:
+                received.extend([(await second.get(timeout=1)).seq for _ in expected[cut:]])
+                assert second.queued == 0
+            assert received == expected
+        assert hub.connection_count == 0
+
+    run(go())
+
+
+def test_overflow_snapshots_commit_only_after_the_last_topic():
+    async def go():
+        hub = LiveHub(queue_size=1, replay=2)
+        async with hub.connect(["t/a", "t/b", "t/c"]) as conn:
+            for name in ("b", "a", "c", "b"):
+                hub.publish("t/" + name, hub.seq)
+            first = await conn.get(timeout=1)
+            assert conn.queued <= 1
+            hub.publish("t/b", 4)
+            rest = [await conn.get(timeout=1) for _ in range(3)]
+            assert [event.checkpoint for event in [first, *rest]] == [False, False, True, True]
+            assert [event.seq for event in [first, *rest]] == [2, 3, 4, 5]
+            assert rest[-1].payload == 4
+
+    run(go())
+
+
+def test_full_topic_table_preserves_subscribers_and_releases_capacity():
+    async def go():
+        hub = LiveHub(max_topics=1)
+        async with hub.connect(["a"]) as first:
+            with pytest.raises(TooManyConnections):
+                hub.connect(["b"])
+            hub.publish("b", 1)
+            hub.publish("a", 2)
+            assert (await first.get(timeout=1)).payload == 2
+            assert hub.topic_count == hub.connection_count == 1
+        async with hub.connect(["b"], since=0) as second:
+            assert (await second.get(timeout=1)).kind == "reset"
+            hub.publish("b", 3)
+            assert (await second.get(timeout=1)).payload == 3
+
+    run(go())
+
+
+def test_async_handler_can_use_in_memory_hub():
+    async def go():
+        hub = LiveHub()
+        async with hub.connect(["a"]) as stream:
+            seq = await hub.publish_async("a", "posted")
+            assert (await stream.get(timeout=1)).seq == seq == await hub.current_seq()
+
+    run(go())

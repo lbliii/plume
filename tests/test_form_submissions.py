@@ -293,3 +293,40 @@ def _cookie_pairs(res):
         if (k.decode() if isinstance(k, bytes) else k).lower() == "set-cookie":
             out.append((v.decode() if isinstance(v, bytes) else v).split(";", 1)[0])
     return out
+
+
+def test_native_form_keeps_request_scope_and_live_updates(tmp_path):
+    from chirp.middleware.csp_nonce import CSPNonceMiddleware
+    from plume.live import LiveHub
+
+    root = tmp_path / "inbox"
+    shutil.copytree(APP, root)
+    page = root / "page.plume"
+    source, keep = page.read_text().split("@keep", 1)
+    page.write_text(source + """
+@live
+[inbox]
+topic = "inbox"
+block = "messages"
+element = "messages"
+data = "messages"
+
+@keep""" + keep)
+    hub = LiveHub()
+    app = route_app(root, live=hub, actions=make_actions([]), state_namespace=lambda req: req.headers["x-account"])
+    app.add_middleware(CSPNonceMiddleware())
+
+    async def check():
+        async with TestClient(app) as client:
+            get = await client.get("/", headers={"x-account": "one"})
+            post = await client.post("/send", data={"text": "hi", "_plume_page": "/"}, headers={"x-account": "two"})
+            for response, account in [(get, "one"), (post, "two")]:
+                assert response.status == 200
+                assert f"plume:keep:1:{account}:draft:" in response.text
+                assert hub.generation in response.text
+                nonce = re.search(r"'nonce-([^']+)'", header(response, "content-security-policy")).group(1)
+                assert f'src="/_plume/live.js" defer nonce="{nonce}"' in response.text
+            assert "<li>hi</li>" in post.text
+            assert "plume:keep:1:one:" not in post.text
+
+    asyncio.run(check())
