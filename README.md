@@ -4,12 +4,15 @@ Plume is the declarative single-file page format in Lawrence's stack. One
 `.plume` file holds a page's typed data, a sandboxed Kida layout, and its
 declared interactions. Kida renders the page, and Chirp serves it.
 
-Status: early and unreleased. This is milestone one. Interactions are read and
-checked but do not change the page yet.
+Plume is early and unreleased. Standalone pages support rendering and
+validation. Draft route trees also support form posts with registered
+handlers, partial navigation, live updates and kept state. The checker
+warns about `set` and `toggle` effects because they do not run yet.
 
 ## File shape
 
-A Plume file has up to four sections, always in this order:
+The core sections appear in this order. Route trees can also use
+`@live` and `@keep` after `@interactions` (see SPEC sections 16 and 17).
 
 ```
 @plume 1
@@ -64,7 +67,25 @@ plume render examples/tasks.plume            # render the layout
 plume render examples/signup.plume --block status --input message=Thanks
 ```
 
-From Python:
+### Checks for editors and CI
+
+Run `plume check --json --strict examples/hello.plume examples/routes/chat`.
+The command prints one JSON object on stdout. The exit status is zero when
+`ok` is true and one for failed checks. By default warnings are allowed.
+With `--strict` any warning fails the check and keeps its original severity.
+
+The version 1 object contains `version`, `ok`, `strict` and `results` in
+argument order. Each result has `path`, `ok` and `diagnostics`. Each
+diagnostic gives `code`, `severity`, `path`, `line` (one-based or null),
+`message` and `hint` (string or null). Use the code for automation. A
+missing or unreadable input produces BNG-109 and later inputs still run.
+
+A standalone check analyzes the page. Folder checks also render enumerable
+routes and check their links. A dynamic route with unknown values can only
+be checked for shape (BNG-520). A successful check does not verify a running
+server, registered actions or browser behavior.
+
+## From Python
 
 ```python
 from plume import Page
