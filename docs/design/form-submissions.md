@@ -67,7 +67,7 @@ def send(form, ctx):              # sync or async
     save(ctx.params["thread"], text)
     return Render(sent=text)      # inputs for the declaring file, block re-rendered
 
-app = route_app("examples/routes/inbox", actions=actions)
+app = route_app("my-app", actions=actions)
 ```
 
 * `form` is a plain `dict[str, str]` (last value wins); `ctx.form_all` has every value.
@@ -81,6 +81,24 @@ app = route_app("examples/routes/inbox", actions=actions)
   and you can keep writing your own Chirp POST route (the milestone-one way). The
   runtime works with any route that answers with an HTML fragment. `chirp check` still
   warns when neither exists.
+
+### 2.3 The stable handler contract, and what this gap does not own
+
+Other gaps build on this interface (desktop interactive wiring uses it for the
+Sunwell composer), so these names and meanings are the contract and only grow:
+
+* `Actions().post(path)` decorator; `Actions.get(path)`, `in`, `paths()`.
+* Handler signature `handler(form: Mapping[str, str], ctx: ActionContext)`, sync or async.
+* `ActionContext` fields: `path, params, page, interaction, js, form_all, request`. New fields may be added with defaults; none are removed or renamed.
+* Results: `Render(**inputs)`, `Invalid(**inputs)` (422), `Redirect(path)`, or `None` (same as `Render()`). Anything else is a TypeError.
+* Hosts take `actions=` (`route_app`, `PlumeRoutes`); `plume serve` reads `DIR/actions.py`.
+* The wire protocol in 3.3 (headers `X-Plume`, `X-Plume-Page`, `X-Plume-Target`, `X-Plume-Region`, `X-Plume-Redirect`) is part of the contract.
+
+Boundary: this gap owns writes (POST handlers) and the reply they render. It adds
+no read-side data API. Data for GET renders, including Python data loaders, is
+the `plume/python-data-loaders` gap. `Render(**inputs)` only passes inputs the
+page already declares; when loaders land, a handler can return `Render()` and let
+the page's loaders read fresh data.
 
 No Chirp change is needed: Plume registers ordinary POST routes, and CSRF uses
 Chirp's existing `CSRFMiddleware`. So there is no Chirp branch for this gap.
@@ -238,9 +256,9 @@ Python (pytest, every run under a timeout):
 
 Implemented and tested: everything above for route trees (`PlumeRoutes`, `route_app`, `plume serve`, `plume build`).
 Not yet: the single-page `PlumePlugin` host (pages served through Chirp's own Kida
-environment) does not register action routes or add the script. Its post
-interactions get the attributes and hidden page field, and still work with no
-JavaScript against a hand-written route. A Chirp follow-up that would help: a
+environment) does not register action routes or add the script, and its pages
+are served without the compiled attributes. Its forms still post the plain
+no-JavaScript way to a hand-written route. A Chirp follow-up that would help: a
 public way to read the CSRF field name (Plume reads a private variable today).
 
 ## 10. Decisions for Lawrence
