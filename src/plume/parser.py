@@ -34,7 +34,8 @@ SECTION_ORDER = ("plume", "data", "layout", "interactions", "live", "keep")
 RESERVED_SECTIONS = ("style", "head")
 # CSS at-rules that may start a line inside @layout (<style> blocks) without being a section.
 CSS_AT_RULES = frozenset(
-    "media supports keyframes font-face import layer container property page charset namespace scope starting-style".split()
+    "media supports keyframes font-face import layer container property page charset namespace scope starting-style "
+    "counter-style view-transition font-palette-values position-try font-feature-values".split()
 )
 _HEADER = re.compile(r"^@([A-Za-z][A-Za-z0-9_-]*)(?:[ \t]+(\S.*?))?[ \t]*$")
 _TOML_LINE = re.compile(r"\(at line (\d+)")
@@ -133,7 +134,8 @@ def _split(text: str, report: Report) -> list[_Raw]:
             if name in RESERVED_SECTIONS:
                 report.error("BNG-103", f"@{name} is reserved for a later Plume version", lineno, "remove it for now; milestone one has no @" + name)
             else:
-                hint = did_you_mean(name, SECTION_ORDER) or f"sections are {known}"
+                nearby = [s for s in SECTION_ORDER if abs(len(s) - len(name)) <= 2]
+                hint = did_you_mean(name, nearby) or f"sections are {known}"
                 if cur is not None and cur.name == "layout":
                     hint += "; if this line is literal text in the layout, indent it"
                 report.error("BNG-102", f"unknown section @{name}", lineno, hint)
@@ -174,7 +176,11 @@ def _toml(raw: _Raw, report: Report) -> dict[str, object] | None:
     except tomllib.TOMLDecodeError as e:
         m = _TOML_LINE.search(str(e))
         line = raw.first_line + int(m.group(1)) - 1 if m else raw.header_line
-        report.error("BNG-110", f"@{raw.name}: {e}", line, f"the @{raw.name} section is TOML; check quotes, brackets and commas")
+        hint = f"the @{raw.name} section is TOML; check quotes, brackets and commas"
+        fraction = re.match(r"([+-]?)(\.\d+)", raw.body[e.pos:])
+        if fraction:
+            hint = f"use a leading zero, for example {fraction[1]}0{fraction[2]}"
+        report.error("BNG-110", f"@{raw.name}: {e}", line, hint)
         return None
 
 

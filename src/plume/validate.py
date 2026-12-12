@@ -195,30 +195,15 @@ def validate_layout(
             hint = did_you_mean(root, list(data) + list(local)) or f"declare {root} under @data, or define it with {{% let {root} = ... %}}"
             report.error("BNG-311", f"layout reads {root!r} but @data does not declare it", line_of(root), hint)
             continue
-        t = decl.type
-        walked = root
-        for seg in rest:
-            if isinstance(t, OptionalOf):
-                t = t.inner
-            if not isinstance(t, RecordRef):
-                break
-            fields = records.get(t.name, {})
-            if seg not in fields:
-                report.error(
-                    "BNG-312",
-                    f"{walked} is a {t.name}, which has no field {seg!r}",
-                    line_of(seg),
-                    did_you_mean(seg, list(fields)) or "fields: " + ", ".join(fields),
-                )
-                break
-            t = fields[seg]
-            walked += f".{seg}"
+    from plume.fields import check_fields
+
+    check_fields(doc, template, report)
     referenced_by_interactions = {e.state for i in doc.interactions for e in [i.effect] if isinstance(e, SetEffect | ToggleEffect)}
     from plume.live import placeholders as _placeholders
 
     referenced_by_interactions |= {s.data for s in doc.live} | {ph for s in doc.live for ph in _placeholders(s.topic)}
     for d in doc.data:
-        if d.name not in used_roots and d.name not in referenced_by_interactions:
+        if d.name not in used_roots and d.name not in referenced_by_interactions and d.name not in reserved_names(env):
             report.warn("BNG-313", f"{d.name!r} is declared but the layout never reads it", d.line, "remove it, or use it in the layout")
 
 
