@@ -16,6 +16,7 @@ from plume.model import (
     DataDecl,
     FileSource,
     Interaction,
+    LiveSub,
     InputSource,
     Keep,
     Layout,
@@ -29,7 +30,7 @@ from plume.model import (
 )
 from plume.types import TypeSyntaxError, parse_type
 
-SECTION_ORDER = ("plume", "data", "layout", "interactions", "keep")
+SECTION_ORDER = ("plume", "data", "layout", "interactions", "live", "keep")
 RESERVED_SECTIONS = ("style", "head")
 # CSS at-rules that may start a line inside @layout (<style> blocks) without being a section.
 CSS_AT_RULES = frozenset(
@@ -40,7 +41,11 @@ _TOML_LINE = re.compile(r"\(at line (\d+)")
 
 META_KEYS = ("title", "lang", "description", "route")
 DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick")
-INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "state", "to")
+INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "reset", "state", "to")
+LIVE_KEYS = ("topic", "block", "element", "data", "mode", "keep", "doc")
+LIVE_MODES = ("replace", "append")
+DEFAULT_KEEP = 500
+MAX_KEEP = 5000
 KEEP_KEYS = ("field", "element", "by", "clear", "version", "max_age")
 _AGE = re.compile(r"^([1-9][0-9]*)([smhd])$")
 _AGE_UNITS = {"s": 1, "m": 60, "h": 3600, "d": 86400}
@@ -97,9 +102,13 @@ def parse(text: str, report: Report, path: Path | None = None) -> PlumeDocument 
     if (raw := by_name.get("keep")) is not None:
         keeps = _parse_keep(raw, report)
 
+    live: tuple[LiveSub, ...] = ()
+    if (raw := by_name.get("live")) is not None:
+        live = _parse_live(raw, report)
+
     if len(report.errors) > start_errors or meta is None or layout is None:
         return None
-    return PlumeDocument(version, meta, types, data, layout, interactions, path, keeps)
+    return PlumeDocument(version, meta, types, data, layout, interactions, path, live=live, keeps=keeps)
 
 
 # --- sections -----------------------------------------------------------
@@ -151,7 +160,7 @@ def _check_sections(sections: list[_Raw], report: Report) -> dict[str, _Raw]:
         report.error("BNG-105", "empty file", 1, "a Plume file needs @plume 1 and @layout")
     positions = [SECTION_ORDER.index(s.name) for s in sections]
     if positions != sorted(positions):
-        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions, @keep")
+        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions, @live, @keep")
     if "layout" not in by_name:
         report.error("BNG-106", "missing @layout", None, "add an @layout section with the page's Kida markup")
     elif not "".join(by_name["layout"].lines).strip():
@@ -348,7 +357,7 @@ def _parse_interactions(raw: _Raw, report: Report) -> tuple[Interaction, ...]:
 def _parse_effect(name: str, entry: dict[str, object], line: int | None, report: Report):
     do = entry["do"]
     spec = {
-        "post": (("path", "replace"), ("swap",)),
+        "post": (("path", "replace"), ("swap", "reset")),
         "set": (("state", "to"), ()),
         "toggle": (("state",), ()),
     }
@@ -377,7 +386,11 @@ def _parse_effect(name: str, entry: dict[str, object], line: int | None, report:
         if swap is not None and not isinstance(swap, str):
             report.error("BNG-407", f"interaction {name!r}: swap must be a string", line)
             return None
-        return PostEffect(entry["path"], entry["replace"], swap)  # type: ignore[arg-type]
+        reset = entry.get("reset", False)
+        if not isinstance(reset, bool):
+            report.error("BNG-407", f"interaction {name!r}: reset must be true or false", line)
+            return None
+        return PostEffect(entry["path"], entry["replace"], swap, reset)  # type: ignore[arg-type]
     if not isinstance(entry["state"], str):
         report.error("BNG-407", f"interaction {name!r}: state must be a string", line)
         return None
@@ -436,4 +449,48 @@ def _parse_keep(raw: _Raw, report: Report) -> tuple[Keep, ...]:
                 continue
             max_age = int(mm.group(1)) * _AGE_UNITS[mm.group(2)]
         out.append(Keep(name, kind, target, tuple(by) if by is not None else None, clear, version, max_age, line))
+
+    return tuple(out)
+
+
+# --- @live ----------------------------------------------------------------
+
+
+def _parse_live(raw: _Raw, report: Report) -> tuple[LiveSub, ...]:
+    table = _toml(raw, report)
+    if table is None:
+        return ()
+    out: list[LiveSub] = []
+    for name, entry in table.items():
+        line = _find_line(raw, rf"^\s*\[\s*{re.escape(name)}\s*\]")
+        if not isinstance(entry, dict):
+            report.error("BNG-601", f"live entry {name!r} must be a table", line, f"write [{name}] and then topic, block, element and data")
+            continue
+        _unknown_keys(entry, LIVE_KEYS, f"live entry {name!r}", line, report, "BNG-602")
+        missing = [k for k in ("topic", "block", "element", "data") if not isinstance(entry.get(k), str)]
+        if missing:
+            report.error(
+                "BNG-603",
+                f"live entry {name!r} is missing {', '.join(missing)}",
+                line,
+                'for example: topic = "runs/{run_id}/status", block = "status", element = "status", data = "run"',
+            )
+            continue
+        mode = entry.get("mode", "replace")
+        if mode not in LIVE_MODES:
+            report.error("BNG-604", f"live entry {name!r}: mode must be \"replace\" or \"append\"", line, did_you_mean(str(mode), LIVE_MODES))
+            continue
+        keep = entry.get("keep")
+        if keep is not None and mode != "append":
+            report.error("BNG-605", f"live entry {name!r}: keep only goes with mode = \"append\"", line, "replace mode always shows one rendering of the block")
+            continue
+        if keep is not None and (isinstance(keep, bool) or not isinstance(keep, int) or not 1 <= keep <= MAX_KEEP):
+            report.error("BNG-605", f"live entry {name!r}: keep must be a whole number from 1 to {MAX_KEEP}", line, "the browser drops the oldest rows past keep, so memory stays bounded")
+            continue
+        if mode == "append" and keep is None:
+            keep = DEFAULT_KEEP
+        doc = entry.get("doc")
+        if doc is not None and not isinstance(doc, str):
+            report.error("BNG-602", f"live entry {name!r}: doc must be a string", line)
+        out.append(LiveSub(name, entry["topic"], entry["block"], entry["element"], entry["data"], mode, keep, line))  # type: ignore[arg-type]
     return tuple(out)

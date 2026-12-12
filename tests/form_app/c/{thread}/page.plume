@@ -1,0 +1,24 @@
+@plume 1
+title = "Thread"
+
+@data
+[thread]
+type = "str"
+input = true
+
+[sent]
+type = "str?"
+input = true
+
+@layout
+<h1>{{ thread }}</h1>
+<form id="reply" method="post" action="/c/{{ thread }}/send"><input name="text"><button>Reply</button></form>
+{% block log %}<p id="log">{% if sent %}{{ thread }}: {{ sent }}{% end %}</p>{% end %}
+
+@interactions
+[reply_send]
+on = "submit"
+element = "reply"
+do = "post"
+path = "/c/{thread}/send"
+replace = "log"

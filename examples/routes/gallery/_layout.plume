@@ -1,0 +1,14 @@
+@plume 1
+title = "Gallery"
+
+@data
+[site]
+type = "str"
+value = "Gallery"
+
+@layout
+<div class="chrome" style="font-family:system-ui;padding:20px;background:linear-gradient(135deg,#f4f1ff,#eaf6ff)">
+  {% block nav %}<nav><a href="/">Home</a> <a href="/stats">Stats</a></nav>{% end %}
+  <header>{% call card(title=site) %}Components come from _components/, with no import.{% end %}</header>
+  {% block content %}{% end %}
+</div>
