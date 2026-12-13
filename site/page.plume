@@ -111,7 +111,7 @@ plume migrate tests/fixtures/gilded/website.plume</pre>
 <p>Try a page change and a shared change on a two-route journal. Both start from the same source.</p></section>
 <section class="guide" id="start">
   <h2>01 &nbsp; Set up</h2>
-  <p>Use Python 3.14 and a Plume 0.2 development checkout. From its root run the commands below. The examples use the preview CLI.</p>
+  <p>Use Python 3.14 and the <a href="https://github.com/lbliii/plume/tree/codex/plume-roundtrip-02">Plume 0.2 development checkout</a>. From its root run the commands below. The examples use the preview CLI.</p>
   <pre>uv sync
 uv run plume check site/fieldnotes
 uv run plume assemble site/fieldnotes local.plume-edit

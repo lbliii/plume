@@ -241,6 +241,9 @@ def main(out, gilded=None):
     if out.exists() and any(out.iterdir()):
         raise ValueError("Choose an empty output directory")
     out.mkdir(parents=True, exist_ok=True)
+    # GitHub Pages must serve _site assets and other literal paths.
+    (out / ".nojekyll").touch()
+    shutil.copyfile(HERE.parent / "LICENSE", out / "LICENSE")
     inputs = dict(inventory())
     inputs["fieldnotes"] = HERE / "fieldnotes"
     if gilded:
