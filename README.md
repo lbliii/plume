@@ -8,7 +8,9 @@ data, Kida templates and interactions. As the project grows, give pages real URL
 and move common pieces into components. Assemble that project into one editable
 document whenever you need the full context again.
 
-**0.2 is a development preview.** From a checkout with Python 3.14 and uv, try
+**0.2.0rc1 is a release candidate.** [Website](https://lbliii.github.io/plume/) · [Gallery](https://lbliii.github.io/plume/gallery.html)
+
+Install the candidate with `python -m pip install plume-pages==0.2.0rc1`.  From a checkout with Python 3.14 and uv, try
 a two-route example. Use a fresh path for each output.
 
 ```sh
@@ -28,9 +30,9 @@ when you stage a candidate.
 
 The earlier 0.1 package supports page rendering and validation. Route trees
 provide partial navigation, kept state, live updates and registered form handlers
-with a compatible host. Standalone `set` and `toggle` effects are still unsupported.
+with a compatible host. [Local state](docs/local.md) supports explicitly bound `set` and `toggle` effects without a host.
 
-### Plume 0.2 development preview
+### Plume 0.2 release candidate
 
 [Round-trip editing](docs/roundtrip.md) maps a standalone Plume page to shared
 components, assembles one editable file, and checks which sources and rendered
@@ -103,9 +105,9 @@ SPEC.md describes the format in full.
 
 ## Install
 
-For the development preview, use Python 3.14 or newer and run `uv sync` in this checkout. Prefix the CLI examples below with `uv run` or activate the virtual environment.
+For a source checkout, use Python 3.14 or newer and run `uv sync` in this checkout. Prefix the CLI examples below with `uv run` or activate the virtual environment.
 
-To reproduce the earlier 0.1 package in a separate environment, run the following commands. The preview commands require the 0.2 source.
+To reproduce the earlier 0.1 package in a separate environment, run the following commands. Use the candidate for the 0.2 commands.
 
 ```sh
 uv venv --python 3.14t
@@ -160,7 +162,7 @@ app.mount("/", PlumePlugin("pages"))
 Run `uv run python site/build.py build/gallery` with a new output folder and open
 `build/gallery/index.html`. Each gallery entry links to its preview, source,
 ownership evidence and delivery measurements. The [site guide](site/README.md)
-explains the optional Gilded case study and the local browser adapters.
+explains the Gilded case study and the local browser adapters.
 
 | Start here | Explore |
 | --- | --- |

@@ -32,7 +32,7 @@ def check(browser, out):
         pages.extend("preview/" + row["id"] + "/" + file for file in row["files"].values())
         for report in row["links"].values():
             assert (out / report).is_file(), report
-    for width in (390, 1440):
+    for width in (320, 390, 768, 1440):
         page.set_viewport_size({"width": width, "height": 900})
         for file in pages:
             visit(file)
@@ -54,6 +54,10 @@ def check(browser, out):
         page.frame_locator("#frame").locator("body").evaluate("el=>el.ownerDocument.defaultView.innerWidth")
         == 390
     )
+    profile = page.frame_locator("#frame").locator("#profile")
+    profile.click()
+    assert profile.get_attribute("aria-pressed") == "false"
+    assert not page.frame_locator("#frame").locator(".elevation").is_visible()
     page.frame_locator("#frame").locator("header a").first.click()
     page.wait_for_function("document.querySelector('#route').value==='/'")
     page.click('[data-tab="source"]')

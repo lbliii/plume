@@ -1,0 +1,16 @@
+@plume 1
+title = "shell_header"
+lang = "en"
+
+@layout
+{% def shell_header(stories) %}<header class="top"><div class="wrap bar">
+{{ brand() }}
+{{ shell_links(stories) }}
+<div class="tools">
+<button data-search class="lens" aria-label="Search" title="Search  ⌘ K">{{ icon("search") }}</button>
+<button class="finish" aria-label="Appearance and design system" title="Compare finishes">{{ icon("finish") }}<span>Gilded</span></button>
+<button class="switch" aria-label="Switch appearance">{{ icon("sun") }}{{ icon("moon") }}</button>
+<a class="btn mini" href="/start">Get started {{ icon("arrow") }}</a>
+<button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu">{{ icon("menu") }}</button>
+</div>
+</div></header>{% end %}

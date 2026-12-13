@@ -1,0 +1,8 @@
+@plume 1
+title = "shell_finder"
+lang = "en"
+
+@layout
+{% def shell_finder() %}<dialog id="finder" aria-label="Search the preview"><div class="searchrow">{{ icon("search") }}<input type="search" autocomplete="off" autofocus aria-label="Search documentation and website" placeholder="Search guides, products and use cases"><button data-close>Esc</button></div>
+<div class="filters">{% for scope in ["All","Docs","Product","Use cases"] %}<button data-scope="{{ scope }}">{{ scope }}</button>{% end %}</div>
+<div class="hits"></div><div class="help"><span role="status"></span><span>↑ ↓ &nbsp; Navigate &nbsp; ↵ &nbsp; Open</span></div></dialog>{% end %}

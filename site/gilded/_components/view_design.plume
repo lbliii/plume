@@ -1,0 +1,21 @@
+@plume 1
+title = "view_design"
+lang = "en"
+
+@layout
+{% def view_design() %}<article data-page="design" data-title="Design system">
+<div class="wrap design">
+<div class="label">{{ icon("spark") }} Design system</div><h1>Valley <em>in detail.</em></h1>
+<p class="lead">Compare the finishes across the site. Switch the light with the sun or moon in the header.</p>
+<div class="looks">{% for t in ["Valley","Gilded","Engraved"] %}<button data-look="{{ t }}"><i></i><strong>{{ t }}</strong></button>{% end %}</div>
+<div class="inventory">
+<div><h2>Color</h2><p>Gold marks a selection or draws the eye along a path. Green carries actions and positive results. Coral signals issues.</p></div>
+<div class="chips">{% for color in ["ink","quiet","accent","gold","issue","card"] %}<div><i style="background:var(--{{ color }})"></i>{{ color }}<small data-token="{{ color }}"></small></div>{% end %}</div>
+<div><h2>Controls</h2><p>The active edge stays visible in both themes. Try the tabs, keyboard focus and copy action.</p></div>
+<div class="frame example" data-tabs><div class="tabs"><button>Found</button><button>Missed</button><button>Empty</button></div>
+<section data-panel><div class="result"><span class="ok">{{ icon("check") }} Source found</span></div><h3>Verify the install</h3><div class="code"><code>uv run fura --help</code><button aria-label="Copy command">{{ icon("copy") }}</button></div><a href="/docs/installation#verify" class="source">Read the guide {{ icon("arrow") }}</a></section>
+<section data-panel><div class="result"><span class="warning">{{ icon("alert") }} Source missed</span></div><h3>Release history</h3><p>The expected page didn’t appear in the first three results.</p><a href="/#example" class="source">Compare runs {{ icon("arrow") }}</a></section>
+<section data-panel><div class="result"><span>{{ icon("search") }} No matches</span></div><h3>Try a broader search</h3><p>Start with a command or a task.</p><button class="source" data-search>Search this preview {{ icon("arrow") }}</button></section></div>
+<div><h2>Follow a task</h2><p>Each route is a working prototype. The report uses recorded examples and the reader contains three condensed guides.</p></div>
+<div class="list"><a href="/#example">{{ icon("agents") }}Compare retrieval results {{ icon("arrow") }}</a><a href="/product/publishing">{{ icon("publishing") }}Trace a guide to its outputs {{ icon("arrow") }}</a><a href="/docs/installation">{{ icon("reader") }}Read the installation guide {{ icon("arrow") }}</a><a href="/enterprise">{{ icon("editions") }}Compare two teams’ releases {{ icon("arrow") }}</a><a href="/start">{{ icon("onboarding") }}Try the setup flow {{ icon("arrow") }}</a></div>
+</div></div></article>{% end %}

@@ -247,6 +247,8 @@ def main(out, gilded=None):
     inputs = dict(inventory())
     inputs["fieldnotes"] = HERE / "fieldnotes"
     if gilded:
+        for license_file in HERE.glob("*-OFL.txt"):
+            shutil.copyfile(license_file, out / license_file.name)
         inputs["gilded"] = gilded
     order = [key for key in PICKS if key in inputs]
     rows = [entry(key, inputs[key], out) for key in dict.fromkeys(order + list(inputs))]

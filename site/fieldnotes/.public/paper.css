@@ -5,3 +5,5 @@ main { margin:6vh 0; max-width:36rem }
 small { text-transform:uppercase; letter-spacing:.14em }
 h1 { font:normal clamp(3rem,9vw,6rem)/1 Georgia; margin:.3em 0 }
 p { margin-bottom:2rem }
+button { border:1px solid currentColor; border-radius:2em; color:inherit; background:transparent; padding:.45em 1em; font:inherit; cursor:pointer; margin-bottom:1em }
+button[aria-pressed=true] { background:#173c35; color:#fff }

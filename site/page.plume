@@ -30,7 +30,7 @@ default = "index"
 <section class="intro">
   <div class="veil" aria-hidden="true"></div>
   <div class="opening">
-    <div class="kicker"><i></i> Plume 0.2 &nbsp; / &nbsp; Development preview</div>
+    <div class="kicker"><i></i> Plume 0.2 &nbsp; / &nbsp; Release candidate 1</div>
     <h1>One edit.<br><em>Every affected page.</em></h1>
     <p>Bring a modular Python site into one editable file. Make a change with your coding agent and see which sources and pages it touches before you write it back.</p>
     <div class="actions"><a class="btn" href="docs.html#start">Try two edits &nbsp; →</a><a href="gallery.html">Explore the gallery ↗</a></div>
@@ -107,16 +107,16 @@ plume migrate tests/fixtures/gilded/website.plume</pre>
   <a href="gallery.html#fieldnotes/owners">See a chart stylesheet traced to one component →</a>
 </section>
 {% else %}
-<section class="lead"><div class="kicker">Docs / Plume 0.2 preview</div><h1>Make your <em>first edit.</em></h1>
+<section class="lead"><div class="kicker">Docs / Plume 0.2 RC1</div><h1>Make your <em>first edit.</em></h1>
 <p>Try a page change and a shared change on a two-route journal. Both start from the same source.</p></section>
 <section class="guide" id="start">
   <h2>01 &nbsp; Set up</h2>
-  <p>Use Python 3.14 and the <a href="https://github.com/lbliii/plume/tree/codex/plume-roundtrip-02">Plume 0.2 development checkout</a>. From its root run the commands below. The examples use the preview CLI.</p>
+  <p>Use Python 3.14 and the <a href="https://github.com/lbliii/plume/tree/master">Plume 0.2 source</a>. From its root run the commands below. For the installed CLI, use <code>python -m pip install plume-pages==0.2.0rc1</code>.</p>
   <pre>uv sync
 uv run plume check site/fieldnotes
 uv run plume assemble site/fieldnotes local.plume-edit
 uv run plume assemble site/fieldnotes shared.plume-edit</pre>
-  <p>Already have the preview installed? <a href="fieldnotes.zip">Download the journal</a>, unpack it and use <code>fieldnotes</code> in place of <code>site/fieldnotes</code>. Run <code>plume</code> directly.</p>
+  <p>Already have the candidate installed? <a href="fieldnotes.zip">Download the journal</a>, unpack it and use <code>fieldnotes</code> in place of <code>site/fieldnotes</code>. Run <code>plume</code> directly.</p>
   <h2>02 &nbsp; Change one page</h2>
   <p>Replace <code>First light.</code> with <code>Daybreak.</code> in <code>local.plume-edit</code>. Leave the markers and typed declarations intact.</p>
   <pre>uv run plume review site/fieldnotes local.plume-edit</pre>
@@ -134,8 +134,8 @@ uv run plume build suggested public --optimize</pre>
   <p>The chart uses <code>elevation.css</code> on <code>/field</code>. The paper style stays shared. Review the report and inspect the candidate diff before integrating. Host code and private files stay outside this projection.</p>
   <a href="gallery.html#fieldnotes">Explore the journal →</a>
   <h2>Reference guides</h2>
-  <p>Download the Markdown guides for <a href="guides/roundtrip.md">editing</a>, <a href="guides/migration.md">migration</a>, <a href="guides/ownership.md">ownership</a> and <a href="guides/analysis.md">delivery analysis</a>.</p>
+  <p>Download the Markdown guides for <a href="guides/roundtrip.md">editing</a>, <a href="guides/migration.md">migration</a>, <a href="guides/local.md">local state</a>, <a href="guides/ownership.md">ownership</a> and <a href="guides/analysis.md">delivery analysis</a>.</p>
 </section>
 {% end %}
 </main>
-<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.2 preview</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a></footer>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.2 RC1</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a></footer>

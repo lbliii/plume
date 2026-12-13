@@ -26,7 +26,7 @@ from difflib import get_close_matches
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from plume import enhance
+from plume import enhance, local
 from plume.components import COMPONENTS_DIR, ComponentCatalog, TypeMode
 from plume.diagnostics import PlumeError, PlumeNotFound, PlumeQueryError
 from plume.model import FileSource, InputSource, Interaction, PostEffect, SharedSource
@@ -460,6 +460,7 @@ class RouteTree:
         page = self.page(route.page)
         extra = inputs or {}
         body = _render_with_regions(page, page.context(_inputs(page, params) | extra.get(route.page, {}), path=url, query=query), address)
+        body = local.wrap(body, page.local_config)
         start = 0 if from_slot is None else from_slot + 1
         oob = ""
         if from_slot is not None:
@@ -485,6 +486,7 @@ class RouteTree:
             for name in layout.document.meta.regions:
                 blocks[name] = _region_block(layout, name, ctx, address)
             inner = layout.render_with(blocks, ctx)  # keeps the CSRF placeholder; filled once below
+            inner = local.wrap(inner, layout.local_config)
             if f'id="{SLOT_PREFIX}{depth}"' not in inner:
                 raise PlumeRenderError(f"{route.layouts[depth]} did not render its content slot for {url}; is the block inside an if?")
             body = (
@@ -502,6 +504,10 @@ class RouteTree:
             return enhance.fill_csrf(body, csrf_field)
         meta = page.document.meta
         site_head, body = self.site.document_parts(url, body)
+        if any(p.local_config for p in self._pages.values()):
+            # Ordinary route trees can navigate into a stateful page via partial swaps.
+            if not self.site.document or any(self.page(rel).local_config for rel in (*route.layouts, route.page)):
+                head += local.runtime_tag()
         desc = f'<meta name="description" content="{html.escape(meta.description)}">\n' if meta.description else ""
         return enhance.fill_csrf(
             f'<!doctype html>\n<html lang="{html.escape(meta.lang)}">\n<head>\n<meta charset="utf-8">\n'

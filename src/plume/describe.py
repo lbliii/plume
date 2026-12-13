@@ -83,8 +83,8 @@ def describe(path: Path | None = None) -> dict:
         "swaps": SWAPS,
         "effects": {
             "post": "requires a route tree and a host handler",
-            "set": "not compiled",
-            "toggle": "not compiled",
+            "set": "local scalar state with explicit data-plume bindings",
+            "toggle": "local scalar state with explicit data-plume bindings",
         },
         "scope": "declarations only",
         "diagnostics": [],

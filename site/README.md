@@ -1,6 +1,6 @@
 # Plume website and gallery
 
-Use Python 3.14 and a trusted 0.2 development checkout. From the project root run these commands.
+Use Python 3.14 and a trusted 0.2 checkout. From the project root run these commands.
 
 ```sh
 uv sync
@@ -11,7 +11,9 @@ Open `build/preview/index.html` directly or serve that directory locally. The bu
 
 ## Gilded
 
-The default build is self-contained and uses [Field notes](fieldnotes) on the home page. For the full case study, pass `--gilded PATH` pointing to the trusted, converted Gilded document app with no declared asset owners. This is the blind input from the ownership study. The original brand kit, artwork, fonts and behavior are external to this repository. Preserve licenses and obtain rights before distributing them. The [fixture](../tests/fixtures/gilded) alone supports the mapping exercise.
+Use `--gilded site/gilded` for the complete public build. The checked-in Gilded document app starts with no declared owners. Inter and Outfit notices are copied into the output. Treat edits to the artwork and adapters as reviewed source changes. The [fixture](../tests/fixtures/gilded) also supports the original mapping exercise.
+
+GitHub Actions checks the full gallery on pull requests and master. After a successful master push, the Pages workflow publishes the verified artifact for that revision. A newer head prevents a stale deployment. For a retry, run Verify Plume on master. The gh-pages branch retains the last manual snapshot.
 
 The builder infers stylesheet owners and, for this reviewed Gilded fixture, script owners. It measures the plain and optimized build before converting paths for offline browsing. Source panels show template files and selected assets. A standalone map identifies boundaries, a route chain identifies layout files, and only eligible document apps get inferred asset ownership. File counts and byte totals describe generated output, not network savings.
 
