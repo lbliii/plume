@@ -1,0 +1,12 @@
+{
+  "name": "Plume documentation",
+  "short_name": "Plume",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

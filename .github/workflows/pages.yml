@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+
+      - name: Check out the Furatena publisher
+        uses: actions/checkout@v4
+        with:
+          repository: lbliii/furatena
+          ref: 997df9da28d7d1a9ecdd2da175551753bc0786dc
+          path: .publisher
+          persist-credentials: false
+
+      - name: Check and export the public guide
+        env:
+          PYTHON_GIL: "0"
+        run: |
+          uv sync --project .publisher --python 3.14t --locked --no-dev
+          fura=.publisher/.venv/bin/fura
+          "$fura" --app-root site check --content-only --warnings-as-errors
+          "$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
+          touch site/public/.nojekyll
+
+      - name: Verify and stage Pages
+        run: .publisher/.venv/bin/python site/verify_pages.py
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/pages
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

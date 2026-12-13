@@ -1,0 +1,6 @@
+mounts:
+  - id: plume
+    label: Plume
+    content_root: content
+    default: true
+    extensions: [".md"]
