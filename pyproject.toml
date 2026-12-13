@@ -15,6 +15,7 @@ dependencies = ["kida-templates>=0.14.0,<0.16", "tinycss2>=1.4,<2"]
 Repository = "https://github.com/lbliii/plume"
 
 [project.optional-dependencies]
+browser = ["playwright>=1.55,<2"]
 dev = ["pytest>=8", "hypothesis>=6.100"]
 stack-test = [
     "bengal-chirp[forms,sessions]>=0.13.1,<0.15",

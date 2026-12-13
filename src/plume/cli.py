@@ -63,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument("--html", action="store_true")
     an.add_argument("--route", help="focus the report on a concrete URL")
     an.add_argument("--why", help="explain a source path or published URL")
+    an.add_argument("--browser", action="store_true", help="execute trusted static pages in local Chromium")
+    an.add_argument("--mobile", action="store_true", help="use a phone viewport with --browser")
+    an.add_argument("--samples", type=int, default=1, help="cold samples per build with --browser (1 to 9)")
     an.add_argument("--compare", type=Path, help="prior analysis JSON")
     an.add_argument("--budget", type=Path, help="TOML byte limits")
     mapping = sub.add_parser("map", help="identify component boundaries and keyed views in a standalone page")
@@ -124,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--document", action="store_true", help="wrap in a minimal HTML document")
     r.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="string input for an input = true entry")
     for parser in (b, sv):
-        parser.add_argument("--optimize", action="store_true", help="share repeated public WOFF2 in document apps")
+        parser.add_argument("--optimize", action="store_true", help="apply asset sharing and declared document delivery rules")
     args = ap.parse_args(argv)
 
     if args.cmd == "analyze":

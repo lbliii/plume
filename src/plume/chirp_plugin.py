@@ -159,6 +159,7 @@ class PlumeRoutes:
         from plume.routes import RouteTree
 
         self.tree = RouteTree.load(directory)
+        self.optimizing = optimize
         self.generated: set[str] = set()
         if optimize:
             from plume.delivery import optimized
@@ -181,7 +182,7 @@ class PlumeRoutes:
         from plume.routes import SLOT_PREFIX, SWAP, RouteNotFound
 
         base = prefix.rstrip("/")
-        if base and self.generated:
+        if base and self.optimizing:
             raise ValueError("Optimized document apps require the site root")
         tree = self.tree
         app.register_contract_check(self.check)
@@ -196,6 +197,8 @@ class PlumeRoutes:
                     response = Response(tree.site.assets[url], content_type=mime)
                     if url in self.generated:
                         response = response.with_header("Cache-Control", "public, max-age=31536000, immutable")
+                        if url.endswith(".svg"):
+                            response = response.with_header("Content-Security-Policy", "default-src 'none'; sandbox")
                     return response.with_header("X-Content-Type-Options", "nosniff")
                 return asset
 

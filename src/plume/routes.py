@@ -501,13 +501,14 @@ class RouteTree:
         if not document:
             return enhance.fill_csrf(body, csrf_field)
         meta = page.document.meta
+        site_head, body = self.site.document_parts(url, body)
         desc = f'<meta name="description" content="{html.escape(meta.description)}">\n' if meta.description else ""
         return enhance.fill_csrf(
             f'<!doctype html>\n<html lang="{html.escape(meta.lang)}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>{title}</title>\n{desc}"
             f"<style>{transitions}{_TRANSITION_CSS}</style>\n"
-            f"{self.site.head}{head}{keep_mod.runtime_tag() if self.keeps_fields else ''}</head>\n<body>\n{body}\n</body>\n</html>\n",
+            f"{site_head}{head}{keep_mod.runtime_tag() if self.keeps_fields else ''}</head>\n<body>\n{body}\n</body>\n</html>\n",
             csrf_field,
         )
 

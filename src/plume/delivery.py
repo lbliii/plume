@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 import tinycss2
 
 from plume import enhance, validate
+from plume.modules import apply_modules, reviewed_svg
 from plume.roundtrip import separate_output, snapshot
 from plume.routes import RouteTree
 from plume.site import PUBLIC, Site
@@ -74,10 +75,13 @@ def _refs(text: str) -> list[Reference]:
         if value is not None:
             line, col = token.source_line, token.source_column
             span = None
-            if (line, col) in eligible and value.startswith("data:font/woff2;base64,"):
+            if ((line, col) in eligible and value.startswith("data:font/woff2;base64,")) or value.startswith(
+                "data:image/svg+xml;base64,"
+            ):
                 offset = lines[line - 1] + col - 1
                 match = re.compile(
-                    r"""url\(\s*(["']?)(data:font/woff2;base64,[A-Za-z0-9+/=]+)\1\s*\)""", re.IGNORECASE
+                    r"""url\(\s*(["']?)(data:(?:font/woff2|image/svg\+xml);base64,[A-Za-z0-9+/=]+)\1\s*\)""",
+                    re.IGNORECASE,
                 ).match(text, offset)
                 if match and match[2] == value:
                     span = match.span(2)
@@ -158,15 +162,20 @@ def plan(site: Site) -> Plan:
                 "action": "keep",
             }
             records.append(entry)
-            target = PUBLIC + key + ".woff2"
-            if mime != "font/woff2":
+            svg = mime == "image/svg+xml"
+            target = PUBLIC + key + (".svg" if svg else ".woff2")
+            if svg and key not in site.delivery.get("reviewed_svg", []):
                 entry["reason"] = "svg-delivery-review"
+            elif svg and not reviewed_svg(raw):
+                entry["reason"] = "unsupported-svg"
+            elif target in site.assets and site.assets[target] != raw:
+                entry["reason"] = "public-name-conflict"
             elif b"sourceMappingURL" in assets[url] or Path(url).name.encode() in assets[url]:
                 entry["reason"] = "stylesheet-reference"
-            elif not _font(raw):
+            elif not svg and not _font(raw):
                 entry["reason"] = "invalid-woff2"
             elif any(r.span is None for r in occurrences) or b"\r" in assets[url] or b"\f" in assets[url]:
-                entry["reason"] = "unsupported-font-context"
+                entry["reason"] = "unsupported-svg-context" if svg else "unsupported-font-context"
             elif any(Path(url).name.encode() in b for u, b in site.assets.items() if u != url):
                 entry["reason"] = "other-public-reference"
             else:
@@ -188,7 +197,7 @@ def plan(site: Site) -> Plan:
         updated = ("".join(parts) + text[pos:]).encode()
         target_css = PUBLIC + digest(updated) + ".css"
         cost = encoded(target_css, updated) + sum(
-            len(data) for u, data in additions.items() if u not in assets
+            encoded(u, data) for u, data in additions.items() if u not in assets
         )
         if cost >= encoded(url, original):
             continue
@@ -197,7 +206,11 @@ def plan(site: Site) -> Plan:
                 entry["reason"] = "public-name-conflict"
             continue
         for entry, target in candidates:
-            entry.update(action="share", reason="identical-woff2", output=target)
+            entry.update(
+                action="share",
+                reason="reviewed-svg" if target.endswith(".svg") else "identical-woff2",
+                output=target,
+            )
         assets.update(additions)
         assets[target_css] = updated
         del assets[url]
@@ -235,14 +248,14 @@ def optimized(tree: RouteTree) -> RouteTree:
 
 def plan_tree(tree: RouteTree) -> Plan:
     result = plan(tree.site)
-    if not result.styles:
+    if not result.styles and not tree.site.delivery:
         return result
 
     def retain(reason: str) -> Plan:
         for decision in result.decisions:
-            if decision["action"] == "share":
+            if decision["action"] != "keep":
                 decision.update(action="keep", reason=reason)
-                decision.pop("output")
+                decision.pop("output", None)
         return Plan(tree.site, result.decisions, {}, result.references)
 
     urls, issues = tree.urls()
@@ -250,18 +263,26 @@ def plan_tree(tree: RouteTree) -> Plan:
         raise ValueError("Cannot safely enumerate this app")
     # Charge longer hash URLs in every document. A per-sheet win can still
     # become a regression on apps with many small pages.
+    bodies = {url: tree.render(url, document=False) for url in urls}
+    if tree.site.delivery:
+        if not tree.site.document or tree.has_posts or tree.has_live or any(r.params for r in tree.routes):
+            raise ValueError("Delivery modules require a public document app with fixed routes")
+        apply_modules(tree, result, bodies)
     candidate = replace(tree, site=result.site)
     delta = sum(encoded(k, v) for k, v in result.site.assets.items() if k not in tree.site.assets)
-    delta -= sum(encoded(k, tree.site.assets[k]) for k in result.styles)
+    delta -= sum(encoded(k, v) for k, v in tree.site.assets.items() if k not in result.site.assets)
     head = enhance.script_tag() + "\n" if tree.has_posts else ""
-    for url in urls:
-        body = tree.render(url, document=False)
-        if any(Path(path).name in body for path in result.styles):
+    for url, body in bodies.items():
+        if any(Path(path).name in body for path in tree.site.assets.keys() - result.site.assets.keys()):
             return retain("markup-reference")
         if re.search(r"<base\b|content-security-policy", body, re.IGNORECASE):
             return retain("document-policy")
         delta += encoded(url, candidate.render(url, head=head).encode())
         delta -= encoded(url, tree.render(url, head=head).encode())
+    # Prefetch is a separately requested latency tradeoff. Do not use it to
+    # justify a losing payload rewrite.
+    if delta >= 0 and not result.styles and not result.site.search and tree.site.delivery.get("prefetch"):
+        return result
     return result if delta < 0 else retain("no-build-gain")
 
 

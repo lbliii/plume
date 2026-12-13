@@ -17,6 +17,7 @@ from plume import __version__, enhance, validate
 from plume.delivery import digest, encoded, plan_tree
 from plume.diagnostics import PlumeError
 from plume.model import FileSource, SharedSource
+from plume.modules import component_graph
 from plume.roundtrip import snapshot
 from plume.routes import PlumeRenderError, RouteTree
 from plume.site import MIME, PUBLIC, SITE
@@ -72,19 +73,7 @@ class References(HTMLParser):
                 self.templates.append((digest(raw), len(raw)))
 
 
-def _components(tree):
-    catalog = tree.catalog
-    deps = {}
-    if catalog:
-        for c in catalog.components.values():
-            # Conservatively keep all calls in a multi-definition owner together.
-            deps[c.file] = sorted(
-                {catalog.components[n].file for n in catalog.referenced(catalog.sources[c.module])} - {c.file}
-            )
-    return deps
-
-
-def _measure(tree, public):
+def _measure(tree, public, bodies=None):
     result = {}
     fragments = defaultdict(list)
     head = enhance.script_tag() + "\n" if tree.has_posts else ""
@@ -94,6 +83,8 @@ def _measure(tree, public):
     for url in sorted(urls):
         text = tree.render(url, head=head)
         raw = text.encode()
+        if bodies is not None:
+            bodies[url] = raw
         refs = References(text, public)
         for key, size in refs.templates:
             fragments[key].append((url, size))
@@ -142,7 +133,7 @@ def _graph(tree, routes, assets, refs):
     def edge(a, b, kind):
         edges.add((a, b, kind))
 
-    deps = _components(tree)
+    deps = component_graph(tree)
     for f, children in deps.items():
         node(f, "component")
         for child in children:
@@ -206,10 +197,12 @@ def _reachable(edges, route):
 
 
 @validate.json_snapshot()
-def analyze_app(root: Path, route=None, why=None):
+def analyze_app(root: Path, route=None, why=None, *, browser=False, mobile=False, samples=1):
     root = Path(root)
     if not root.is_dir():
         raise ValueError("Expected a Plume route folder")
+    if not browser and (mobile or samples != 1):
+        raise ValueError("Use --browser with viewport or sample options")
     before = snapshot(root)
     tree = RouteTree.load(root)
     errors = sorted({i.code for i in tree.check() if i.severity == "error"})
@@ -219,23 +212,28 @@ def analyze_app(root: Path, route=None, why=None):
     assets = tree.site.assets.copy()
     if tree.has_posts:
         assets[enhance.RUNTIME_PATH] = enhance.runtime_source().encode()
-    routes, fragments = _measure(tree, assets)
+    current_bodies = assets.copy() if browser else None
+    routes, fragments = _measure(tree, assets, current_bodies)
     nodes, edges = _graph(tree, routes, assets, candidate.references)
     compiled = candidate.site.assets.copy()
     if tree.has_posts:
         compiled[enhance.RUNTIME_PATH] = assets[enhance.RUNTIME_PATH]
     after = routes
-    if candidate.styles:
-        after, _ = _measure(replace(tree, site=candidate.site), compiled)
+    optimized_bodies = current_bodies
+    if candidate.site != tree.site:
+        optimized_bodies = compiled.copy() if browser else None
+        after, _ = _measure(replace(tree, site=candidate.site), compiled, optimized_bodies)
     public = _inventory(assets)
     projected = _inventory(compiled)
     styles = {PUBLIC + s for s in tree.site.styles}
-    new_styles = {candidate.styles.get(k, k) for k in styles} | (
-        set(compiled) - set(assets) - set(candidate.styles.values())
-    )
+    new_styles = {PUBLIC + s for s in candidate.site.styles} | {
+        d["output"] for d in candidate.decisions if d["reason"] in ("reviewed-svg", "identical-woff2")
+    }
     decisions = list(candidate.decisions)
     for key, occ in sorted(fragments.items()):
-        if len(occ) > 1:
+        if len(occ) > 1 and not any(
+            d.get("digest") == key and d["reason"] == "public-search" for d in decisions
+        ):
             decisions.append(
                 {
                     "action": "keep",
@@ -265,9 +263,22 @@ def analyze_app(root: Path, route=None, why=None):
         raise ValueError("Unknown route. Choose an enumerated URL.")
     if why and not any(n["id"] == why for n in nodes):
         raise ValueError("Unknown graph node. Use a source path or published URL.")
+    evidence = {}
+    if browser:
+        from plume.benchmark import measure
+
+        evidence["browser"] = measure(
+            current_bodies,
+            optimized_bodies,
+            [route] if route else sorted(routes),
+            routes=routes,
+            mobile=mobile,
+            samples=samples,
+        )
     if before != snapshot(root):
         raise ValueError("Sources changed during analysis. Retry with a stable snapshot.")
     return {
+        **evidence,
         "version": 1,
         "ok": True,
         "profile": "static-gzip6-v1",
@@ -292,7 +303,7 @@ def analyze_app(root: Path, route=None, why=None):
         "selection": {"route": route, "why": why, "paths": explanations},
         "coverage": {
             "enumerated": len(routes),
-            "browser": "unmeasured",
+            "browser": "local Chromium" if browser else "unmeasured",
             "scripts": "opaque",
             "css": "declared stylesheets only",
         },
@@ -332,7 +343,7 @@ def summary(r):
     lines = [
         f"{len(r['routes'])} routes, {len(r['resources'])} public assets",
         f"Build: {t['build_bytes']:,} bytes, {t['build_encoded']:,} encoded",
-        f"Styles and extracted fonts: {t['style_encoded']:,} → {c['style_encoded']:,} encoded bytes",
+        f"Styles and extracted assets: {t['style_encoded']:,} → {c['style_encoded']:,} encoded bytes",
         f"Projected build saving: {t['build_encoded'] - c['build_encoded']:,} bytes (gzip 6, WOFF2 as served)",
     ]
     s = r["selection"]
@@ -346,9 +357,17 @@ def summary(r):
         if not s["paths"]:
             lines.append("No reference found in the selected route scope. Retained.")
     for d in r["decisions"]:
-        lines.append(
-            f"{d['action']} {d.get('owner', 'HTML')} · {d['reason']} · {d.get('uses', 1)} occurrences"
-        )
+        detail = f" · {d['uses']} occurrences" if "uses" in d else ""
+        if "routes" in d and "uses" not in d:
+            detail = f" · {len(d['routes'])} routes"
+        lines.append(f"{d['action']} {d.get('owner', 'HTML')} · {d['reason']}{detail}")
+    if "browser" in r:
+        lines.append("Cold Chromium, local gzip · median current → optimized")
+        for path, run in r["browser"]["routes"].items():
+            a, b = run["current"]["median"], run["optimized"]["median"]
+            lines.append(
+                f"{path} · {a['encoded_bytes']} → {b['encoded_bytes']} B · first paint {a['fcp_ms']} → {b['fcp_ms']} ms · load {a['load_ms']} → {b['load_ms']} ms"
+            )
     if "delta" in r:
         lines.append(f"Encoded build change: {r['delta']['build_encoded']:+,} bytes")
     return "\n".join(lines + r["diagnostics"])
@@ -368,7 +387,9 @@ def html_report(result):
 
 def run(args):
     try:
-        result = analyze_app(args.app, args.route, args.why)
+        result = analyze_app(
+            args.app, args.route, args.why, browser=args.browser, mobile=args.mobile, samples=args.samples
+        )
         if args.compare:
             compare(result, json.loads(args.compare.read_text(encoding="utf-8")))
         if args.budget:

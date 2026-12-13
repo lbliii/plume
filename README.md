@@ -18,7 +18,9 @@ this checkout. [Multi-page migration](docs/migration.md) converts hash views to 
 
 [Delivery analysis](docs/analysis.md) explains what ships on each route and
 checks byte budgets. Try `plume analyze app --html > delivery.html`.
-Migrated sites can opt into shared WOFF2 files with `plume build app dist-opt --optimize`
+Use `--browser` to compare cold loads of trusted pages in local Chromium.
+Migrated sites can opt into shared fonts, reviewed artwork, public search,
+component-owned CSS and JavaScript, and navigation hints with `plume build app dist-opt --optimize`
 or `plume serve app --optimize`.
 
 ### Compatibility
