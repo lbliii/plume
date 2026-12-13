@@ -4,7 +4,7 @@ description: Keep the data, layout and interactions together. Validate the file 
 layout: home
 ---
 
-**0.1 · Python 3.14+**
+**Python 3.14+**
 
 ```bash
 pip install plume-pages

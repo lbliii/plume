@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "routes": {
+    "home": "/",
+    "publishing": "/product/publishing",
+    "agents": "/product/agents",
+    "editions": "/product/editions",
+    "studio": "/product/studio",
+    "onboarding": "/use-cases/onboarding",
+    "api": "/use-cases/api",
+    "support": "/use-cases/support",
+    "migration": "/use-cases/migration",
+    "enterprise": "/enterprise",
+    "start": "/start",
+    "installation": "/docs/installation",
+    "quickstart": "/docs/quickstart",
+    "check": "/docs/check",
+    "design": "/design"
+  },
+  "files": [
+    "routes.js",
+    "day.svg",
+    "dusk.svg",
+    "night.svg",
+    "Valley.html",
+    "theme.css",
+    "motion.js",
+    "navigation.js",
+    "reader.css",
+    "reader.js"
+  ],
+  "styles": [
+    "reader.css",
+    "theme.css"
+  ],
+  "scripts": [
+    "routes.js",
+    "motion.js",
+    "navigation.js",
+    "reader.js"
+  ],
+  "delivery": {
+    "public_search": true,
+    "reviewed_svg": [
+      "b8123854d810446004cfa429042a177b3cb90b56275a1b46cbc97ac901aff3bd",
+      "575657add611bc303bafbfd8f1007f782ce13eed8131b95d9a06ff711ec783c1",
+      "1d2af3685834cfc431ff9cb6b0cc62e681a6877148c6bbdd8f5848c75ae47bfc",
+      "3cfe3e880feb78e177e919d0aa4368466b4dac696dd0773ff00801e8b9cce5e2"
+    ],
+    "prefetch": [
+      "/docs/quickstart",
+      "/product/publishing"
+    ]
+  }
+}

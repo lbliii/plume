@@ -1,0 +1,6 @@
+@plume 1
+title = "Design system"
+lang = "en"
+
+@layout
+{{ view_design() }}

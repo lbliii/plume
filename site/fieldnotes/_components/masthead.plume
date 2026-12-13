@@ -1,0 +1,5 @@
+@plume 1
+title = "Masthead"
+
+@layout
+{% def masthead() %}<header><a href="/">Ridge journal</a><a href="/field">Field log ↗</a></header>{% end %}

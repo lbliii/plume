@@ -76,7 +76,7 @@
   }
 
   const Plume = {
-    version: "0.1.0",
+    version: "0.2.0.dev0",
     region, swap, request, on, emit,
     init(fn) { inits.push(fn); if (d.readyState !== "loading") fn(d.body); },
     use(name, plugin) {

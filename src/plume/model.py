@@ -90,7 +90,7 @@ class PostEffect:
 
 @dataclass(frozen=True, slots=True)
 class SetEffect:
-    """Change a page-state value in the browser. Compiled in milestone two."""
+    """Change a page-state value in the browser."""
 
     state: str
     to: object
@@ -98,7 +98,7 @@ class SetEffect:
 
 @dataclass(frozen=True, slots=True)
 class ToggleEffect:
-    """Flip a page-state bool in the browser. Compiled in milestone two."""
+    """Flip a page-state bool in the browser."""
 
     state: str
 

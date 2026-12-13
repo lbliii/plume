@@ -1,0 +1,13 @@
+<template id="search-index">
+{% for guide in guides %}
+<span data-group="Docs" data-slug="{{ guide.id }}" data-label="{{ guide.title }}" data-detail="{{ guide.lead }}"></span>
+{% for section in guide.sections %}
+<span data-group="Docs" data-slug="{{ guide.id }}/{{ section.slug }}" data-label="{{ section.title }}" data-detail="{{ guide.title }}">{{ section.text }} {{ section.code }}</span>
+{% end %}{% end %}
+{% for item in stories %}
+<span data-group="{% if item.group == "Use cases" %}Use cases{% else %}Product{% end %}" data-slug="{{ item.id }}" data-label="{{ item.name }}" data-detail="{{ item.summary }}">{{ item.intro }} {{ item.detail }} {% for sample in item.samples %}{{ sample.title }} {{ sample.copy }} {{ sample.snippet }}{% end %}</span>
+{% end %}
+<span data-group="Product" data-slug="start" data-label="Get started" data-detail="Setup, serve and evaluate the example catalog."></span>
+<span data-group="Product" data-slug="home/example" data-label="Sample report" data-detail="Compare retrieval results before and after a change."></span>
+<span data-group="Product" data-slug="design" data-label="Design system" data-detail="Compare Valley, Gilded and Engraved styles."></span>
+</template>

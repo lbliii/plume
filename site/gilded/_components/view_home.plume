@@ -1,0 +1,54 @@
+@plume 1
+title = "view_home"
+lang = "en"
+
+@layout
+{% def view_home(stories) %}<article data-page="home" data-title="Documentation for people and agents">
+<section class="hero"><div class="art valley" aria-hidden="true"><img src="/_site/day.svg" alt=""><img src="/_site/dusk.svg" alt=""><img src="/_site/night.svg" alt=""><div class="foilwork"></div><div class="veil"></div></div><div class="wrap">
+<div class="label">{{ icon("spark") }} Developer documentation</div>
+<h1>What do agents learn<br><em>from your docs?</em></h1>
+<p class="lead">Publish docs for people and AI agents. Test real questions before each release and see the sources an agent finds.</p>
+<div class="actions"><a class="btn" href="/#example">Explore a sample report {{ icon("arrow") }}</a><a class="textlink" href="/product/publishing">See the platform {{ icon("arrow") }}</a></div>
+</div></section>
+<section class="proof wrap" id="example" data-anchor="example" aria-label="Sample retrieval report">
+<div class="frame">
+<div class="framebar"><span>{{ icon("agents") }}<strong>Agent readiness</strong></span><span class="crumb">/</span><span class="crumb">Furatena docs</span><div class="runs"><button data-run="before" aria-pressed="true">Baseline</button><button data-run="after" aria-pressed="false">Recheck</button></div></div>
+<div class="report" data-tabs>
+<div class="qlist"><span class="micro">Test questions</span>
+<button class="chosen">{{ icon("check") }} Install Furatena {{ icon("arrow") }}</button>
+<button><span class="before">{{ icon("alert") }}</span><span class="after">{{ icon("check") }}</span> Find release notes {{ icon("arrow") }}</button>
+<button><span class="before">{{ icon("alert") }}</span><span class="after">{{ icon("check") }}</span> Unsupported feature {{ icon("arrow") }}</button>
+</div>
+<div class="qa">
+<section data-panel>
+<div class="result"><span class="ok">{{ icon("check") }} Source found</span><small>Local MCP · latest</small></div>
+<h3>Where are the Furatena installation and environment setup steps?</h3>
+<p><span class="before">The installation guide ranked second.</span><span class="after">The installation guide now ranks first.</span> Its verification section includes the commands a developer can run.</p>
+<div class="code"><code>uv run fura --help
+uv run fura theme list</code><button aria-label="Copy verification commands">{{ icon("copy") }}</button></div>
+<a class="source" href="/docs/installation#verify">Installation / Verify the install {{ icon("arrow") }}</a>
+</section>
+<section data-panel hidden>
+<div class="result"><span class="warning before">{{ icon("alert") }} Source missed</span><span class="ok after">{{ icon("check") }} Source found</span><small>Local MCP · latest</small></div>
+<h3>Where is the Furatena release history?</h3>
+<p><span class="before">The first three hits were API pages. The release index existed, but search skipped guides outside the docs directory.</span><span class="after">With explicitly marked guides included in search, the release index ranks first. The question and the source material stayed the same.</span></p>
+<div class="code"><code>Expected     /releases/
+First hit    <span class="before">/api/furatena/catalog/operation_lease/</span><span class="after">/releases/</span></code></div>
+<a class="source" href="https://lbliii.github.io/furatena/releases/">Open the expected page {{ icon("go") }}</a>
+</section>
+<section data-panel hidden>
+<div class="result"><span class="warning before">{{ icon("alert") }} Unexpected results</span><span class="ok after">{{ icon("check") }} No match, as expected</span><small>Local MCP · latest</small></div>
+<h3>How do I configure the built-in Furatena hosted control-plane billing console?</h3>
+<p>The question asks about a feature that doesn’t exist. <span class="before">Related words returned unrelated pages. An agent needs to say it lacks evidence.</span><span class="after">The revised search discarded weak matches. A model still needs to recognize that it lacks evidence.</span></p>
+<div class="code"><code>Expected     No matches
+<span class="before">First hit    /docs/</span><span class="after">Returned     No matches</span></code></div>
+<a class="source" href="/product/agents">How the check works {{ icon("arrow") }}</a>
+</section>
+</div></div>
+</div><p class="caption">Compare recorded local searches before and after a proposed fix. These checks measure retrieval. They don’t grade a model’s answer.</p></section>
+<section class="wrap index"><div class="label">The platform</div><h2>From the first draft to the <em>first answer.</em></h2>
+<div class="tiles">{% for item in stories %}{% if item.group == "Product" %}<a href="{{ route_path(item.id) }}">{{ icon(item.id) }}<h3>{{ item.name }} {{ icon("arrow") }}</h3><p>{{ item.summary }}</p></a>{% end %}{% end %}</div></section>
+<section class="band"><div class="wrap usegrid"><div><div class="label">Use cases</div><h2>Start with a <em>real task.</em></h2></div>
+<div class="list routes">{% for item in stories %}{% if item.group == "Use cases" %}<a href="{{ route_path(item.id) }}">{{ icon(item.id) }}<span>{{ item.name }}</span>{{ icon("arrow") }}</a>{% end %}{% end %}</div></div></section>
+<section class="wrap last"><div class="plate" aria-hidden="true"></div><div class="label">{{ icon("spark") }} Enterprise</div><h2>One guide. Two teams.<br><em>Different releases.</em></h2><p>Explore why one team needs to keep an older version of a guide even after another team upgrades.</p><a class="btn" href="/enterprise">Explore the enterprise pilot {{ icon("arrow") }}</a></section>
+</article>{% end %}

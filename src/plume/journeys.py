@@ -153,6 +153,8 @@ def _destination(tree, source, action, known):
         return "anchor", source
     path = urlsplit(urljoin(source, target)).path or "/"
     path = path.rstrip("/") or "/"
+    if path in tree.site.assets:
+        return "asset", None
     if path in known:
         return ("query" if split.query else "page"), path
     try:

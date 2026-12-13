@@ -1,62 +1,49 @@
-name: Deploy to GitHub Pages
+name: Publish verified Plume website
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Verify Plume"]
+    types: [completed]
     branches: [master]
-  workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
-  group: pages
+  group: plume-pages
   cancel-in-progress: false
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          python-version: "3.14t"
-
-      - name: Check out the Furatena publisher
-        uses: actions/checkout@v4
-        with:
-          repository: lbliii/furatena
-          ref: 997df9da28d7d1a9ecdd2da175551753bc0786dc
-          path: .publisher
-          persist-credentials: false
-
-      - name: Check and export the public guide
-        env:
-          PYTHON_GIL: "0"
-        run: |
-          uv sync --project .publisher --python 3.14t --locked --no-dev
-          fura=.publisher/.venv/bin/fura
-          "$fura" --app-root site check --content-only --warnings-as-errors
-          "$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
-          touch site/public/.nojekyll
-
-      - name: Verify and stage Pages
-        run: .publisher/.venv/bin/python site/verify_pages.py
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: site/pages
-
   deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') &&
+      github.event.workflow_run.head_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    needs: build
-    runs-on: ubuntu-latest
+      url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v5
+      - name: Download exactly the build tested by Verify Plume
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: verified-site
+          path: public
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: public
+          include-hidden-files: true
+      - name: Confirm the tested commit is still current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/commits/master" --jq .sha)" = "$GITHUB_SHA"
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

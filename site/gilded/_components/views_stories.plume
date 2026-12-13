@@ -1,0 +1,45 @@
+@plume 1
+title = "views_stories"
+lang = "en"
+
+@layout
+{% def views_stories(stories, route_key) %}{% for item in stories %}{% if item.id == route_key %}
+<article class="{% if item.group == "Product" %}product{% elif item.group == "Use cases" %}case{% end %}" data-page="{{ item.id }}" data-title="{{ item.name }}">
+<section class="subhero"><div class="art valley" aria-hidden="true"><img src="/_site/day.svg" alt=""><img src="/_site/dusk.svg" alt=""><img src="/_site/night.svg" alt=""><div class="foilwork"></div><div class="veil"></div></div><div class="wrap"><div class="headline">
+<div class="label">{{ icon(item.id) }} {{ item.group }} {% if item.id != "enterprise" %} / {{ item.name }}{% else %} / Planning pilot{% end %}</div>
+<h1>{{ item.line }}<br><em>{{ item.accent }}</em></h1>
+<p class="lead">{{ item.summary }}</p>
+<div class="actions"><a class="btn" href="{{ route_path(item.id) }}#example">{{ item.action }} {{ icon("arrow") }}</a><a class="textlink" href="{{ item.doc }}">{% if item.id == "enterprise" %}Read the strategy{% else %}Read the guide{% end %} {{ icon("go") }}</a></div>
+</div>{% if item.group == "Product" %}<div class="figure" aria-hidden="true">
+{% if item.id == "publishing" %}
+<svg viewBox="0 0 480 320">
+<path class="trunk" d="M149 160H211Q235 160 235 136V76Q235 52 259 52H305M149 160H305M149 160H211Q235 160 235 184V244Q235 268 259 268H305"/>
+<path class="dash" d="M82 68V34M82 286V252M16 160H1"/>
+<circle cx="235" cy="160" r="6"/><circle cx="235" cy="160" r="13" class="ring"/></svg>
+<div class="origin">{{ icon("studio") }}<span>guide.md</span></div>
+<div class="targets"><span>{{ icon("reader") }}Reader</span><span>{{ icon("api") }}Catalog</span><span>{{ icon("agents") }}MCP</span></div>
+{% elif item.id == "agents" %}
+<svg viewBox="0 0 480 320"><path d="M66 73V262H126"/><path class="dash" d="M66 162H126M66 74H126"/><circle cx="66" cy="162" r="6"/><circle cx="66" cy="262" r="6"/></svg>
+<div class="query">{{ icon("agents") }} Where is the release history?</div>
+<div class="find hit1"><small>01</small>{{ icon("check") }}<strong>Releases</strong><code>/releases/</code></div>
+<div class="find hit2"><small>02</small>{{ icon("api") }}<strong>Operation lease</strong><code>/api/…</code></div>
+{% elif item.id == "editions" %}
+<svg viewBox="0 0 480 320"><path d="M36 66H435M127 66C195 66 147 160 216 160H435M40 66C115 66 58 254 137 254H435"/>
+<circle cx="127" cy="66" r="6"/><circle cx="40" cy="66" r="6"/><circle cx="209" cy="66" r="6"/><circle cx="219" cy="160" r="6"/><circle cx="151" cy="254" r="6"/><circle cx="235" cy="254" r="6"/>
+<path class="dash" d="M40 66H0M219 160V290"/></svg>
+<div class="tracks"><span>{{ icon("editions") }} main <small>Latest</small></span><span>{{ icon("check") }} v3.1 <small>Stable</small></span><span>{{ icon("reader") }} v2.8 <small>Legacy</small></span></div>
+{% elif item.id == "studio" %}
+<div class="paper"><div>{{ icon("studio") }} Quickstart.md <small>Draft</small></div><h3>Start the app</h3><div class="add">+ &nbsp; From the repository root, run</div><code>uv run fura serve</code></div>
+<span class="note">{{ icon("check") }} Saved for review</span>
+{% end %}</div>{% end %}</div></section>
+<section class="wrap study" id="example" data-anchor="example">
+<div><div class="label">{{ icon("spark") }} {{ item.tag }}</div><h2>{{ item.detail }}</h2><p>{{ item.intro }}</p></div>
+<div class="frame example" data-tabs><div class="tabs">{% for sample in item.samples %}<button>{{ sample.label }}</button>{% end %}</div>
+{% for sample in item.samples %}<section data-panel>
+<div class="path">{{ icon(item.id) }} {{ sample.path }}</div><h3>{{ sample.title }}</h3><p>{{ sample.copy }}</p>
+<div class="code"><code>{{ sample.snippet }}</code><button aria-label="Copy example">{{ icon("copy") }}</button></div></section>{% end %}</div>
+</section>
+<section class="band"><div class="wrap steps">{% for step in item.steps %}<div><span class="micro">0{{ loop.index }} /</span><h3>{{ step.title }}</h3><p>{{ step.text }}</p></div>{% end %}</div></section>
+<section class="next wrap"><div><div class="label">Explore next</div><h2><a href="{{ route_path(item.next) }}">{{ item.related }} {{ icon("arrow") }}</a></h2></div><a href="/start" class="btn">Get started {{ icon("arrow") }}</a></section>
+</article>
+{% end %}{% end %}{% end %}

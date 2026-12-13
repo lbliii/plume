@@ -1,0 +1,10 @@
+@plume 1
+title = "Ridge journal"
+
+@layout
+<main data-page="home">
+  <small>Andes &nbsp; / &nbsp; 01</small>
+  <h1>Above the clouds.</h1>
+  <p>A notebook from the eastern slopes. Follow the trail from the tree line to the ridge.</p>
+  <a href="/field">Read the entry →</a>
+</main>

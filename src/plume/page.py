@@ -9,7 +9,7 @@ from pathlib import Path
 
 from kida import SandboxedEnvironment, Template, TemplateError
 
-from plume import enhance
+from plume import enhance, local
 from plume import components as components_mod
 from plume import layout as layout_mod
 from plume import regions as regions_mod
@@ -108,6 +108,7 @@ class Page:
         shared: SharedData | None = None,
     ) -> None:
         self.document = document
+        self.local_config = local.manifest(document)
         self._layout_source = layout_source if layout_source is not None else document.layout.source
         self._shared = shared
         self.report = report
@@ -324,7 +325,8 @@ class Page:
 
     def template_source(self) -> str:
         """The standalone page as plain Kida source, for hosts that own a Kida environment."""
-        return layout_mod.wrap_document(self._layout_source)
+        body = local.wrap(self._layout_source, self.local_config)
+        return layout_mod.wrap_document(body + (local.runtime_tag() if self.local_config else ""))
 
     def document_template(self) -> Template:
         if self._doc_template is None:

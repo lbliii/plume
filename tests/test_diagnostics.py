@@ -267,7 +267,7 @@ STATE = '[open]\ntype = "bool"\nvalue = false\nstate = true\n\n[tab]\ntype = "st
 BTN = '<button id="b">{{ open }}</button><p>{{ tab }}</p>'
 
 
-def test_set_and_toggle_are_checked_and_flagged_as_not_yet_compiled():
+def test_unbound_set_and_toggle_are_checked_and_flagged():
     inter = '[flip]\non = "click"\nelement = "b"\ndo = "toggle"\nstate = "open"\n\n[pick]\non = "click"\nelement = "b"\ndo = "set"\nstate = "tab"\nto = "done"'
     result = analyze(doc(data=STATE, layout=BTN, interactions=inter))
     assert [d.code for d in result.report.errors] == ["BNG-420"]  # same element and event twice

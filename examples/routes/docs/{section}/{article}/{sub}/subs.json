@@ -3,17 +3,17 @@
     "install": {
       "macos": {
         "title": "On macOS",
-        "body": "On macOS for install. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+        "body": "From the Plume 0.2 checkout, use uv sync and run uv run plume --version. Prefix commands with uv run to use the project environment in a fresh Terminal session."
       },
       "linux": {
         "title": "On Linux",
-        "body": "On Linux for install. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+        "body": "Run uv sync from the project root, then uv run plume render examples/hello.plume. For a plain static build, use uv run plume build examples/routes/docs public with a new output directory."
       }
     },
     "first-page": {
       "data": {
         "title": "Declaring data",
-        "body": "Declaring data for your first page. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+        "body": "Define a field in @data with a type and a value or JSON file. The journal binds altitude to an integer. Edit typed declarations in the source before assembling a fresh draft."
       }
     }
   },
@@ -21,17 +21,17 @@
     "route-tree": {
       "parameters": {
         "title": "Parameters",
-        "body": "Parameters for the route tree. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+        "body": "A folder named {section} matches a section name in the URL. This handbook uses {section}/{article}/{sub} for its deepest pages. Use plume routes examples/routes/docs to inspect the patterns."
       },
       "checking": {
         "title": "Checking links",
-        "body": "Checking links for the route tree. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+        "body": "Run plume check examples/routes/docs to find invalid references, then use plume journeys examples/routes/docs --to /routing/layouts/nesting to inspect a path through the handbook."
       }
     },
     "layouts": {
       "nesting": {
         "title": "Nesting",
-        "body": "Nesting for layouts. This is a nested subpage three folders deep, inside two layouts plus the site layout."
+        "body": "This nested subpage inherits the site layout, section navigation and article navigation. Change a shared layout in an assembled draft and plume review will show which rendered pages changed."
       }
     }
   }

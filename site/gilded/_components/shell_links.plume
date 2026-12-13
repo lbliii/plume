@@ -1,0 +1,13 @@
+@plume 1
+title = "shell_links"
+lang = "en"
+
+@layout
+{% def shell_links(stories) %}<nav id="links" aria-label="Site">
+{% for group in ["Product", "Use cases"] %}
+<details><summary>{{ group }}{{ icon("down") }}</summary><div class="drop">
+{% for item in stories %}{% if item.group == group %}<a href="{{ route_path(item.id) }}">{{ icon(item.id) }}<span><strong>{{ item.name }}</strong><small>{{ item.tag }}</small></span></a>{% end %}{% end %}
+</div></details>
+{% end %}
+<a href="/enterprise">Enterprise</a><a href="/docs/installation">Docs</a><a class="smallStart" href="/start">Get started {{ icon("arrow") }}</a><a class="smallDesign" href="/design">Design system</a>
+</nav>{% end %}

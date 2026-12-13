@@ -66,6 +66,44 @@ jobs:
           .venv/bin/plume build examples/routes/dashboard "$RUNNER_TEMP/dashboard"
       - name: Run deterministic fuzz, browser, rendering and host contracts
         run: .venv/bin/python -m pytest -q -rsx --junitxml=results.xml
+      - name: Build and exercise the offline gallery
+        if: matrix.job == 'wheel-kida-candidate'
+        run: |
+          .venv/bin/python site/build.py "$RUNNER_TEMP/plume-gallery" --gilded site/gilded
+          .venv/bin/python site/check.py "$RUNNER_TEMP/plume-gallery"
+      - name: Check out the Furatena publisher
+        if: matrix.job == 'wheel-kida-candidate'
+        uses: actions/checkout@v7
+        with:
+          repository: lbliii/furatena
+          ref: faac009c8b26e36430a5088f0b94fa3d2df12e26
+          path: .publisher
+          persist-credentials: false
+      - name: Build and check the guide alongside the gallery
+        if: matrix.job == 'wheel-kida-candidate'
+        env:
+          PYTHON_GIL: "0"
+        run: |
+          uv sync --project .publisher --python 3.14t --locked --no-dev
+          fura=.publisher/.venv/bin/fura
+          "$fura" --app-root site check --content-only --warnings-as-errors
+          "$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
+          .publisher/.venv/bin/python site/verify_pages.py
+          for item in site/pages/*; do
+            case "${item##*/}" in index.html) continue ;; esac
+            test ! -e "$RUNNER_TEMP/plume-gallery/${item##*/}"
+            cp -R "$item" "$RUNNER_TEMP/plume-gallery/"
+          done
+          test -s "$RUNNER_TEMP/plume-gallery/docs/get-started/index.html"
+      - name: Save the tested public site
+        if: matrix.job == 'wheel-kida-candidate' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-site
+          path: ${{ runner.temp }}/plume-gallery
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
       - name: Exercise tenant isolation over a real socket
         if: matrix.job == 'wheel-kida-candidate'
         env:
