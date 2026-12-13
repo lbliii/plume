@@ -16,6 +16,10 @@ components, assembles one editable file, and checks which sources and rendered
 views an edit affects. Try `plume map tests/fixtures/gilded/website.plume` in
 this checkout. [Multi-page migration](docs/migration.md) converts hash views to standalone URLs for Chirp and static builds. The page format stays at `@plume 1`.
 
+[Component ownership](docs/ownership.md) infers which routes need a stylesheet
+or script. Run `plume owners app --html > owners.html` to inspect evidence,
+then stage a separate projection with `plume owners app --out suggested`.
+
 [Delivery analysis](docs/analysis.md) explains what ships on each route and
 checks byte budgets. Try `plume analyze app --html > delivery.html`.
 Use `--browser` to compare cold loads of trusted pages in local Chromium.

@@ -9,7 +9,7 @@ description = "Single-file pages: data, layout and interactions in one .plume fi
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"
-dependencies = ["kida-templates>=0.14.0,<0.16", "tinycss2>=1.4,<2"]
+dependencies = ["kida-templates>=0.14.0,<0.16", "tinycss2>=1.4,<2", "esprima2>=6,<7"]
 
 [project.urls]
 Repository = "https://github.com/lbliii/plume"
@@ -32,7 +32,7 @@ plume = "plume.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-plume = ["py.typed", "journeys.html", "analysis.html", "keep.js", "runtime/*.js", "static/*.js"]
+plume = ["py.typed", "journeys.html", "analysis.html", "ownership.html", "keep.js", "runtime/*.js", "static/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -105,7 +105,7 @@ def component_graph(tree):
     return deps
 
 
-def _owners(tree, url, graph):
+def route_components(tree, url, graph):
     seen = set()
     for f in tree.chain(url):
         refs = tree.catalog.referenced(tree.page(f).document.layout.source)
@@ -268,7 +268,7 @@ def apply_modules(tree, result, bodies):
     if not policy.get("owners"):
         return
     graph = component_graph(tree)
-    by_route = {url: _owners(tree, url, graph) for url in urls}
+    by_route = {url: route_components(tree, url, graph) for url in urls}
     heads = dict.fromkeys(urls, site.head)
     for name, owners in sorted(policy["owners"].items()):
         if set(owners) - graph.keys():

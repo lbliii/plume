@@ -68,6 +68,13 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--samples", type=int, default=1, help="cold samples per build with --browser (1 to 9)")
     an.add_argument("--compare", type=Path, help="prior analysis JSON")
     an.add_argument("--budget", type=Path, help="TOML byte limits")
+    own = sub.add_parser("owners", help="infer CSS and script owners for a public document app")
+    own.add_argument("app", type=Path)
+    own.add_argument("--out", type=Path, help="stage an editable projection with inferred owners in a fresh directory")
+    own.add_argument("--include-scripts", action="store_true", help="include script suggestions in the staged policy")
+    view = own.add_mutually_exclusive_group()
+    view.add_argument("--json", action="store_true")
+    view.add_argument("--html", action="store_true")
     mapping = sub.add_parser("map", help="identify component boundaries and keyed views in a standalone page")
     mapping.add_argument("file", type=Path)
     migrate = sub.add_parser("migrate", help="plan a multi-page app or generate it in a fresh directory")
@@ -129,6 +136,16 @@ def main(argv: list[str] | None = None) -> int:
     for parser in (b, sv):
         parser.add_argument("--optimize", action="store_true", help="apply asset sharing and declared document delivery rules")
     args = ap.parse_args(argv)
+
+    if args.cmd == "owners":
+        from plume.ownership import infer, html_report, summary
+
+        try:
+            result = infer(args.app, out=args.out, include_scripts=args.include_scripts)
+        except (ValueError, OSError, PlumeError, PlumeRenderError) as exc:
+            result = {"version": 1, "ok": False, "error": str(exc)}
+        print(json.dumps(result, sort_keys=True) if args.json else html_report(result) if args.html else summary(result))
+        return 0 if result["ok"] else 1
 
     if args.cmd == "analyze":
         from plume.analysis import run
