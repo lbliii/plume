@@ -282,7 +282,7 @@ From **Chirp** (not edited here):
    * A sensible split later: format, reader and checker stay in Plume; the milestone-three compile target moves to Kida behind a small public API; the Chirp plugin moves to Chirp's `ext` folder once stable.
 2. **TOML or a custom compact syntax** for @data and @interactions. TOML is built in, strictly parsed and well known to models, but wordier than the roadmap's one-line sketch. A custom syntax reads shorter but needs its own parser, error messages and editor support.
 3. **Interactions in their own block, or inline on elements** (for example an attribute on the form). A separate block is easier to validate and to compile and keeps the layout plain Kida; inline is closer to the element it affects.
-4. **Components.** Keep files fully self-contained, or allow imports from a fixed, closed catalog (the chirp-ui set) so agents pick from known names. This is roadmap step 2.
+4. **Components.** Keep component markup and styles local to each page. Shared components, when needed, belong to the host application.
 5. **Data sources beyond file and input.** Chirp's database layer or an API call. This decides how much logic leaks into the file and who runs it.
 6. **Trust.** Are Plume files trusted like code, or can they come from users? If untrusted, hosting needs a sandboxed environment per template.
 7. **The app shell.** Should a hosted page render as a whole document, or inside Chirp's shared layout so navigation and chrome stay consistent?
