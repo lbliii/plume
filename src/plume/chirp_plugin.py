@@ -148,7 +148,7 @@ class PlumeRoutes:
     shared, no current URL, or a history restore: a full load.
     """
 
-    def __init__(self, directory: str | Path, *, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None) -> None:
+    def __init__(self, directory: str | Path, *, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None, optimize: bool = False) -> None:
         """actions: plume.actions.Actions for post interactions.
 
         live: a plume.live.LiveHub; turns on @live subscriptions (SSE on each page's own URL).
@@ -159,6 +159,13 @@ class PlumeRoutes:
         from plume.routes import RouteTree
 
         self.tree = RouteTree.load(directory)
+        self.generated: set[str] = set()
+        if optimize:
+            from plume.delivery import optimized
+
+            original = self.tree.site.assets
+            self.tree = optimized(self.tree)
+            self.generated = self.tree.site.assets.keys() - original.keys()
         self.actions = actions  # plume.actions.Actions: handlers for post interactions
         self.state_namespace = state_namespace
         self.live = live
@@ -174,6 +181,8 @@ class PlumeRoutes:
         from plume.routes import SLOT_PREFIX, SWAP, RouteNotFound
 
         base = prefix.rstrip("/")
+        if base and self.generated:
+            raise ValueError("Optimized document apps require the site root")
         tree = self.tree
         app.register_contract_check(self.check)
         has_posts = tree.has_posts
@@ -183,7 +192,11 @@ class PlumeRoutes:
 
             def public_file(url: str):
                 async def asset() -> Any:
-                    return Response(tree.site.assets[url], content_type=MIME[Path(url).suffix]).with_header("X-Content-Type-Options", "nosniff")
+                    mime = "font/woff2" if url.endswith(".woff2") else MIME[Path(url).suffix]
+                    response = Response(tree.site.assets[url], content_type=mime)
+                    if url in self.generated:
+                        response = response.with_header("Cache-Control", "public, max-age=31536000, immutable")
+                    return response.with_header("X-Content-Type-Options", "nosniff")
                 return asset
 
             for index, url in enumerate(tree.site.assets):
@@ -506,6 +519,7 @@ def route_app(
     state_namespace: Any = None,
     live: Any = None,
     live_authorize: Any = None,
+    optimize: bool = False,
     csrf: bool = False,
     secret_key: str | None = None,
     **config: Any,
@@ -537,7 +551,7 @@ def route_app(
         # a per-process key when none is given: fine for the desktop host, sessions reset on restart
         app.add_middleware(SessionMiddleware(SessionConfig(secret_key=secret_key or secrets.token_hex(32))))
         app.add_middleware(CSRFMiddleware())
-    app.mount(prefix, PlumeRoutes(directory, actions=actions, live=live, live_authorize=live_authorize, state_namespace=state_namespace))
+    app.mount(prefix, PlumeRoutes(directory, actions=actions, live=live, live_authorize=live_authorize, state_namespace=state_namespace, optimize=optimize))
     return app
 
 

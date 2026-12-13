@@ -56,6 +56,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="plume")
     ap.add_argument("--version", action="version", version=f"plume {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    an = sub.add_parser("analyze", help="explain delivery cost and preview optimizations")
+    an.add_argument("app", type=Path)
+    output = an.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--html", action="store_true")
+    an.add_argument("--route", help="focus the report on a concrete URL")
+    an.add_argument("--why", help="explain a source path or published URL")
+    an.add_argument("--compare", type=Path, help="prior analysis JSON")
+    an.add_argument("--budget", type=Path, help="TOML byte limits")
     mapping = sub.add_parser("map", help="identify component boundaries and keyed views in a standalone page")
     mapping.add_argument("file", type=Path)
     migrate = sub.add_parser("migrate", help="plan a multi-page app or generate it in a fresh directory")
@@ -114,7 +123,14 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--block", help="render only this named block")
     r.add_argument("--document", action="store_true", help="wrap in a minimal HTML document")
     r.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="string input for an input = true entry")
+    for parser in (b, sv):
+        parser.add_argument("--optimize", action="store_true", help="share repeated public WOFF2 in document apps")
     args = ap.parse_args(argv)
+
+    if args.cmd == "analyze":
+        from plume.analysis import run
+
+        return run(args)
 
     if args.cmd in ("map", "migrate", "split", "fold", "assemble", "review"):
         from plume.edit import run
@@ -166,7 +182,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from plume.chirp_plugin import route_app
 
-            app = route_app(args.app, actions=_load_actions(args.app))
+            app = route_app(args.app, actions=_load_actions(args.app), optimize=args.optimize)
+        except (ValueError, OSError, PlumeError, PlumeRenderError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
         except ImportError as e:
             print(f"plume serve needs Chirp: pip install bengal-chirp ({e})", file=sys.stderr)
             return 1
@@ -183,7 +202,17 @@ def main(argv: list[str] | None = None) -> int:
             for r in tree.routes:
                 print(f"{r.pattern:32} {r.page}" + (f"   in {' > '.join(r.layouts)}" if r.layouts else ""))
             return 0
-        for url in tree.build(args.out):
+        try:
+            if args.optimize:
+                from plume.delivery import build_optimized
+
+                urls = build_optimized(tree, args.out)
+            else:
+                urls = tree.build(args.out)
+        except (ValueError, OSError, PlumeError, PlumeRenderError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        for url in urls:
             print(url)
         return 0
 

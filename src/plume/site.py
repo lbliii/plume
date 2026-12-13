@@ -45,6 +45,8 @@ class Site:
     head: str = ""
     document: bool = False
     routes: dict[str, str] = field(default_factory=dict)
+    styles: tuple[str, ...] = ()
+    scripts: tuple[str, ...] = ()
 
     @classmethod
     def load(cls, root: Path):
@@ -75,7 +77,7 @@ class Site:
             if PUBLIC + asset_name(name) not in assets or not name.endswith(".js"):
                 raise ValueError(f"Unknown script {name}")
             tags.append(f'<script defer src="{PUBLIC}{name}"></script>')
-        return cls(assets, "\n".join(tags), True, config["routes"])
+        return cls(assets, "\n".join(tags), True, config["routes"], tuple(config["styles"]), tuple(config["scripts"]))
 
     def build(self, out: Path):
         if self.assets:
