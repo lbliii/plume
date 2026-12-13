@@ -352,3 +352,14 @@ expressions remain subject to runtime checks.
 Page rendering rejects JavaScript, VBScript and data schemes in link and
 form destinations. These checks cover specific mistakes in trusted page
 templates. They do not sanitize arbitrary HTML or evaluate JavaScript.
+
+## Experimental document sites in 0.2
+
+[Migration](docs/migration.md) generates a native route tree with a version 1
+`.plume-site.json` manifest. Its `routes` object maps stable view keys to
+root-relative URL paths. Its `files`, `scripts` and `styles` arrays declare
+public text files and ordered document resources. The manifest selects full
+document loads for that tree. Existing trees without a manifest keep their
+prior navigation behavior. BNG-570 reports invalid public asset declarations.
+BNG-571 reports route, view or fragment drift. The page grammar stays at
+`@plume 1`.

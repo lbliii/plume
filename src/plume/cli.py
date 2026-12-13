@@ -58,6 +58,10 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     mapping = sub.add_parser("map", help="identify component boundaries and keyed views in a standalone page")
     mapping.add_argument("file", type=Path)
+    migrate = sub.add_parser("migrate", help="plan a multi-page app or generate it in a fresh directory")
+    migrate.add_argument("file", type=Path)
+    migrate.add_argument("--policy", type=Path, help="JSON route overrides, tab bindings and public asset list")
+    migrate.add_argument("--out", type=Path, help="new native app directory (default is a dry run)")
     split = sub.add_parser("split", help="extract a standalone page into native Plume components")
     split.add_argument("file", type=Path)
     split.add_argument("out", type=Path, help="new app directory")
@@ -75,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("--view", action="append", default=[], help="approved view key or URL (repeatable)")
     for cmd in (split, assemble, review):
         cmd.add_argument("--asset", action="append", default=[], help="relative CSS or JS file to include (repeatable)")
-    for cmd in (mapping, split, fold, assemble, review):
+    for cmd in (mapping, migrate, split, fold, assemble, review):
         cmd.add_argument("--json", action="store_true", help="emit JSON (default)")
     desc = sub.add_parser("describe", help="show the language or a page/app contract as JSON")
     desc.add_argument("path", type=Path, nargs="?")
@@ -112,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="string input for an input = true entry")
     args = ap.parse_args(argv)
 
-    if args.cmd in ("map", "split", "fold", "assemble", "review"):
+    if args.cmd in ("map", "migrate", "split", "fold", "assemble", "review"):
         from plume.edit import run
         from kida.lexer import LexerError
 

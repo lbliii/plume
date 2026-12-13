@@ -43,9 +43,11 @@ def test_gilded_real_component_map_and_lossless_cli(tmp_path, capsys):
     assert run(capsys, "review", app, edit, "--out", out)["owners"] == []
     assert snapshot(out) == snapshot(app)
     run(capsys, "fold", out, restored)
-    for path in GILDED.parent.iterdir():
-        if path.suffix in (".plume", ".json"):
-            assert (restored / path.name).read_bytes() == path.read_bytes()
+    expected = {"website.plume", "pages.json", "guides.json"}
+    # The host policy is a sibling JSON file, never a declared data source.
+    assert {path.name for path in restored.iterdir()} == expected
+    for name in expected:
+        assert (restored / name).read_bytes() == (GILDED.parent / name).read_bytes()
 
 
 def test_gilded_review_scope_and_repeat(tmp_path):

@@ -31,6 +31,7 @@ from plume.components import COMPONENTS_DIR, ComponentCatalog, TypeMode
 from plume.diagnostics import PlumeError, PlumeNotFound, PlumeQueryError
 from plume.model import FileSource, InputSource, Interaction, PostEffect, SharedSource
 from plume.shared import DATA_DIR, SharedData
+from plume.site import Site
 from plume.page import Analysis, Page, analyze
 from plume import validate
 from plume.regions import RegionNotOnRoute, UnknownRegion, wrap as wrap_region
@@ -123,11 +124,17 @@ class RouteTree:
     catalog: ComponentCatalog | None = None
     shared: SharedData = field(default_factory=SharedData.empty)
 
+    site: Site = field(default_factory=Site)
+
     # -- loading ---------------------------------------------------------
 
     @classmethod
     def load(cls, root: str | Path, *, component_types: TypeMode = "error") -> "RouteTree":
         tree = cls(Path(root), component_types=component_types)
+        try:
+            tree.site = Site.load(tree.root)
+        except (OSError, ValueError) as exc:
+            tree._err("BNG-570", ".plume-site.json", str(exc))
         tree._discover()
         return tree
 
@@ -466,6 +473,7 @@ class RouteTree:
                     ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query)
                     for name in layout.document.meta.regions:
                         oob += wrap_region(name, address, _region_inner(layout, name, ctx), oob=True)
+        boost = "false" if self.site.document else "true"
         for depth in range(len(route.layouts) - 1, start - 1, -1):
             layout = self.page(route.layouts[depth])
             ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query)
@@ -480,12 +488,13 @@ class RouteTree:
             if f'id="{SLOT_PREFIX}{depth}"' not in inner:
                 raise PlumeRenderError(f"{route.layouts[depth]} did not render its content slot for {url}; is the block inside an if?")
             body = (
-                f'<div class="plume-layout" hx-boost="true" hx-target="#{SLOT_PREFIX}{depth}" '
+                f'<div class="plume-layout" hx-boost="{boost}" hx-target="#{SLOT_PREFIX}{depth}" '
                 f'hx-swap="{SWAP}" style="display:contents">{inner}</div>'
             )
         body = self._apply_keeps(body, route, params, namespace)
         if oob:
             oob = self._apply_keeps(oob, route, params, namespace)
+        transitions = "" if self.site.document else "@view-transition{navigation:auto}"
         title = html.escape(page.title)
         if from_slot is not None:
             return enhance.fill_csrf(f"<title>{title}</title>{body}{oob}", csrf_field)
@@ -497,8 +506,8 @@ class RouteTree:
             f'<!doctype html>\n<html lang="{html.escape(meta.lang)}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>{title}</title>\n{desc}"
-            f"<style>@view-transition{{navigation:auto}}{_TRANSITION_CSS}</style>\n"
-            f"{head}{keep_mod.runtime_tag() if self.keeps_fields else ''}</head>\n<body>\n{body}\n</body>\n</html>\n",
+            f"<style>{transitions}{_TRANSITION_CSS}</style>\n"
+            f"{self.site.head}{head}{keep_mod.runtime_tag() if self.keeps_fields else ''}</head>\n<body>\n{body}\n</body>\n</html>\n",
             csrf_field,
         )
 
@@ -653,6 +662,7 @@ class RouteTree:
         urls, enum_issues = self.urls()
         issues.extend(enum_issues)
         known = set(urls)
+        documents: dict[str, str] = {}
         unlisted = {i.file for i in enum_issues if i.code == "BNG-520"}
         enumerable = {r.pattern for r in self.routes if r.page not in unlisted}
         for url in urls:
@@ -671,10 +681,19 @@ class RouteTree:
                 message = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
                 issues.append(RouteIssue("error", "BNG-522", route.page, f"{url} does not render: {type(e).__name__}: {message}"))
                 continue
+            if self.site.document:
+                documents[url] = text
             for href in sorted(set(_HREF.findall(text))):
                 problem = self._link_problem(url, href, known, enumerable, urls)
                 if problem:
                     issues.append(RouteIssue("error", "BNG-523", route.page, f"{url} links to {href}: {problem[0]}", problem[1]))
+        if self.site.document and not issues:
+            from plume.migrate import check_documents
+
+            try:
+                check_documents(self.site.routes, documents)
+            except ValueError as exc:
+                issues.append(RouteIssue("error", "BNG-571", ".plume-site.json", str(exc)))
         return issues
 
     def _link_problem(self, url: str, href: str, known: set[str], enumerable: set[str], urls: list[str]) -> tuple[str, str | None] | None:
@@ -682,6 +701,8 @@ class RouteTree:
         if not href or href.startswith(("#", "mailto:", "tel:", "javascript:")) or re.match(r"^[a-z][a-z0-9+.-]*://", href) or href.startswith("//"):
             return None
         target = href.split("#", 1)[0].split("?", 1)[0]
+        if target in self.site.assets:
+            return None
         if not target.startswith("/"):
             return ("relative link", "write links as absolute paths, such as /cart")
         if target != "/" and target.endswith("/"):
@@ -722,6 +743,7 @@ class RouteTree:
     def build(self, out_dir: str | Path) -> list[str]:
         """Write every listed URL as out_dir/<url>/index.html. Returns the URLs written."""
         out = Path(out_dir)
+        self.site.build(out)
         urls, _ = self.urls()
         head = ""
         if self.has_posts:

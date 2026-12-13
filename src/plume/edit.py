@@ -49,6 +49,8 @@ def _decode(raw, base):
             raise ValueError("Invalid boundary: " + name)
         content = raw[start:end]
         content.decode()
+        if content != original and (name == ".plume-site.json" or name == ".public/routes.js"):
+            raise ValueError("Generated routing metadata changed")
         # Check bindings before validation can read a newly named file.
         if (
             name.endswith(".plume")
@@ -147,7 +149,7 @@ def review(root: Path, edit: Path, out: Path | None = None, owners=(), allowed=(
         if issue not in diagnostics:
             raise ValueError(issue)
     changed = sorted(n for n in base if n != MAP and candidate[n] != base[n])
-    global_assets = any(n.endswith((".css", ".js")) for n in changed)
+    global_assets = any(n.startswith(".public/") or n.endswith((".css", ".js")) for n in changed)
     affected = sorted(k for k in before if global_assets or before[k] != after[k])
     if out is not None:
         separate_output(root, out)
@@ -172,6 +174,10 @@ def review(root: Path, edit: Path, out: Path | None = None, owners=(), allowed=(
 def run(args):
     from plume.roundtrip import fold, split
 
+    if args.cmd == "migrate":
+        from plume.migrate import migrate
+        policy = json.loads(args.policy.read_text(encoding="utf-8")) if args.policy else {}
+        return migrate(args.file, args.out, policy)
     if args.cmd == "map":
         return split(args.file)
     if args.cmd == "split":

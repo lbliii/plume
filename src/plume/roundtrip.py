@@ -12,23 +12,11 @@ from plume.model import FileSource, SharedSource
 from plume.page import Page
 from plume.parser import parse
 from plume.routes import RouteTree
+from plume.site import SITE, Site, read
 
 
 def digest(raw: bytes) -> str:
     return sha256(raw).hexdigest()
-
-
-def read(root: Path, name: str) -> bytes:
-    if not name or "\\" in name or any(part in ("", ".", "..") for part in name.split("/")):
-        raise ValueError(f"Expected a relative path inside the project: {name}")
-    path = root
-    for part in name.split("/"):
-        path = path / part
-        if path.is_symlink():
-            raise ValueError(f"Symlink not allowed: {name}")
-    raw = path.read_bytes()
-    raw.decode()
-    return raw
 
 
 def files(root: Path, name: str, raw: bytes) -> dict[str, bytes]:
@@ -157,6 +145,10 @@ def snapshot(root: Path, assets=()):
                 key = path.relative_to(root).as_posix()
                 data[key] = read(root, key)
                 data.update(files(root, key, data[key]))
+    if (root / SITE).exists():
+        data[SITE] = read(root, SITE)
+        for url, raw in Site.load(root).assets.items():
+            data[".public/" + Path(url).name] = raw
     if (root / MAP).exists():
         if assets:
             raise ValueError("Include assets at split time for mapped projects")

@@ -14,7 +14,7 @@ warns about `set` and `toggle` effects because they do not run yet.
 [Round-trip editing](docs/roundtrip.md) maps a standalone Plume page to shared
 components, assembles one editable file, and checks which sources and rendered
 views an edit affects. Try `plume map tests/fixtures/gilded/website.plume` in
-this checkout. The page format stays at `@plume 1`.
+this checkout. [Multi-page migration](docs/migration.md) converts hash views to standalone URLs for Chirp and static builds. The page format stays at `@plume 1`.
 
 ### Compatibility
 

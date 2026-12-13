@@ -178,6 +178,17 @@ class PlumeRoutes:
         app.register_contract_check(self.check)
         has_posts = tree.has_posts
 
+        if tree.site.assets:
+            from plume.site import MIME
+
+            def public_file(url: str):
+                async def asset() -> Any:
+                    return Response(tree.site.assets[url], content_type=MIME[Path(url).suffix]).with_header("X-Content-Type-Options", "nosniff")
+                return asset
+
+            for index, url in enumerate(tree.site.assets):
+                app.route(base + url, name=f"plume.asset.{index}")(public_file(url))
+
         if has_posts:
             source = runtime_source()
 
@@ -512,7 +523,9 @@ def route_app(
     """
     from chirp import App, AppConfig
 
-    settings: dict[str, Any] = {"htmx": True, "view_transitions": "full"}
+    from plume.site import SITE
+    document = (Path(directory) / SITE).exists()
+    settings: dict[str, Any] = {"htmx": not document, "view_transitions": False if document else "full"}
     settings.update(config)
     app = App(config=AppConfig(**settings))
     if csrf:

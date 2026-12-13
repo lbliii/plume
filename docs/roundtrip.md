@@ -62,7 +62,7 @@ the collection when a conditional selects a different branch.
   To change topology, edit that source and split into a fresh app.
 * Gilded keeps one root URL and 15 hash views. Choosing new server routes,
   converting hash anchors or adapting the client router needs an explicit
-  migration. The host-relative `Valley.html` link remains visible as BNG-523
+  [migration](migration.md) with `plume migrate`. The host-relative `Valley.html` link remains visible as BNG-523
   in the route checker. The host provides that file beside its packaged HTML.
   Plume checks hash roots and ordinary IDs. Host-defined subfragments and
   interactions require browser tests.
@@ -92,8 +92,7 @@ bundle includes actual data values. Treat it as private source.
 The envelope binds to the source snapshot. Review regenerates source paths
 from the current project and rejects stale snapshots, altered markers, changed
 declarations, identity drift and new route diagnostics. It stages separate
-sources and never merges conflicts or writes over an app. The digest is a
-freshness check, not an authentication mechanism.
+sources and never merges conflicts or writes over an app. The digest checks freshness. Authenticate edits separately.
 
 Impact means observed HTML differences for the current inputs. Shared shell
 changes count against every mapped view. Alternate runtime state, hidden
