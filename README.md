@@ -9,6 +9,13 @@ validation. Draft route trees also support form posts with registered
 handlers, partial navigation, live updates and kept state. The checker
 warns about `set` and `toggle` effects because they do not run yet.
 
+### Plume 0.2 development preview
+
+[Round-trip editing](docs/roundtrip.md) maps a standalone Plume page to shared
+components, assembles one editable file, and checks which sources and rendered
+views an edit affects. Try `plume map tests/fixtures/gilded/website.plume` in
+this checkout. The page format stays at `@plume 1`.
+
 ### Compatibility
 
 Use Kida 0.15 for new projects. Kida 0.14 remains installable for compatibility.

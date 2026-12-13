@@ -8,7 +8,7 @@ from pathlib import Path
 from plume import __version__
 from plume.diagnostics import Diagnostic, PlumeError, PlumeInputError
 from plume.page import Page, analyze
-from plume.routes import RouteIssue, RouteTree
+from plume.routes import PlumeRenderError, RouteIssue, RouteTree
 
 
 def _check_path(path: Path, component_types: str) -> list[RouteIssue | Diagnostic]:
@@ -56,6 +56,27 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="plume")
     ap.add_argument("--version", action="version", version=f"plume {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    mapping = sub.add_parser("map", help="identify component boundaries and keyed views in a standalone page")
+    mapping.add_argument("file", type=Path)
+    split = sub.add_parser("split", help="extract a standalone page into native Plume components")
+    split.add_argument("file", type=Path)
+    split.add_argument("out", type=Path, help="new app directory")
+    fold = sub.add_parser("fold", help="restore the editable standalone page and data from a split app")
+    fold.add_argument("app", type=Path)
+    fold.add_argument("out", type=Path, help="new source directory")
+    assemble = sub.add_parser("assemble", help="collect editable sources into one .plume-edit file")
+    assemble.add_argument("app", type=Path)
+    assemble.add_argument("out", type=Path, help="new edit file")
+    review = sub.add_parser("review", help="preview edit impact or stage approved changes in a new directory")
+    review.add_argument("app", type=Path)
+    review.add_argument("edit", type=Path)
+    review.add_argument("--out", type=Path, help="new directory for validated sources")
+    review.add_argument("--owner", action="append", default=[], help="approved source path (repeatable)")
+    review.add_argument("--view", action="append", default=[], help="approved view key or URL (repeatable)")
+    for cmd in (split, assemble, review):
+        cmd.add_argument("--asset", action="append", default=[], help="relative CSS or JS file to include (repeatable)")
+    for cmd in (mapping, split, fold, assemble, review):
+        cmd.add_argument("--json", action="store_true", help="emit JSON (default)")
     desc = sub.add_parser("describe", help="show the language or a page/app contract as JSON")
     desc.add_argument("path", type=Path, nargs="?")
     desc.add_argument("--json", action="store_true", help="emit JSON (default)")
@@ -90,6 +111,17 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--document", action="store_true", help="wrap in a minimal HTML document")
     r.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="string input for an input = true entry")
     args = ap.parse_args(argv)
+
+    if args.cmd in ("map", "split", "fold", "assemble", "review"):
+        from plume.edit import run
+        from kida.lexer import LexerError
+
+        try:
+            result = run(args)
+        except (OSError, ValueError, PlumeError, PlumeRenderError, LexerError, KeyError, TypeError) as exc:
+            result = {"version": 1, "ok": False, "error": str(exc)}
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
 
     if args.cmd in ("describe", "journeys"):
         from plume.describe import describe
