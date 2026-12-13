@@ -1,0 +1,127 @@
+{
+  "suggestions": [
+    {
+      "selector": "button.ib",
+      "locations": [
+        {
+          "line": 162,
+          "owner": "shell_header"
+        },
+        {
+          "line": 163,
+          "owner": "shell_header"
+        },
+        {
+          "line": 167,
+          "owner": "shell_header"
+        },
+        {
+          "line": 168,
+          "owner": "shell_header"
+        },
+        {
+          "line": 207,
+          "owner": null
+        },
+        {
+          "line": 207,
+          "owner": null
+        },
+        {
+          "line": 207,
+          "owner": null
+        },
+        {
+          "line": 207,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "input.vstate",
+      "locations": [
+        {
+          "line": 156,
+          "owner": null
+        },
+        {
+          "line": 157,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "span.c",
+      "locations": [
+        {
+          "line": 191,
+          "owner": null
+        },
+        {
+          "line": 191,
+          "owner": null
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "files.plume",
+  "sha256": "90b9d96b48554a02bc0e11740f14ebc019e40a0213788f1b256b4e5537e0c607",
+  "components": [
+    {
+      "name": "art",
+      "parent": null,
+      "kind": "definition",
+      "start": 11627,
+      "end": 14522,
+      "line": 117,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "glyph",
+      "parent": null,
+      "kind": "definition",
+      "start": 14524,
+      "end": 14640,
+      "line": 152,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_header",
+      "parent": null,
+      "kind": "landmark",
+      "start": 14941,
+      "end": 15886,
+      "line": 160,
+      "props": [
+        "current",
+        "files"
+      ],
+      "views": []
+    },
+    {
+      "name": "shell_nav",
+      "parent": null,
+      "kind": "landmark",
+      "start": 15917,
+      "end": 16385,
+      "line": 173,
+      "props": [
+        "current",
+        "sidebar"
+      ],
+      "views": []
+    }
+  ],
+  "data": [
+    "desktop-assets.json",
+    "files.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

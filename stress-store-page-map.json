@@ -1,0 +1,60 @@
+{
+  "suggestions": [],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "store.plume",
+  "sha256": "f2be76cf7117a404653282068ebdfcd834d02ac4e51f09dfba8f4a95748a65fd",
+  "components": [
+    {
+      "name": "money",
+      "parent": null,
+      "kind": "definition",
+      "start": 5644,
+      "end": 5723,
+      "line": 102,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "icon",
+      "parent": null,
+      "kind": "definition",
+      "start": 5725,
+      "end": 6438,
+      "line": 104,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "art",
+      "parent": null,
+      "kind": "definition",
+      "start": 6440,
+      "end": 9034,
+      "line": 111,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_header",
+      "parent": null,
+      "kind": "landmark",
+      "start": 9057,
+      "end": 9498,
+      "line": 147,
+      "props": [
+        "cart_cents",
+        "cart_count"
+      ],
+      "views": []
+    }
+  ],
+  "data": [
+    "products.json",
+    "store-assets.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

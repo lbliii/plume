@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pebble | Home feed</title>
+<meta name="description" content="Social feed: posts, avatars and icon-only actions, with a like and reply toggle on the pinned post.">
+</head>
+<body>
+<style>
+:root {
+  --bg: #f4f6f8; --card: #ffffff; --ink: #0f1419; --muted: #5b6b7a; --line: #e3e8ee;
+  --brand: #4f46e5; --brand-soft: #eef0ff; --like: #e0245e; --radius: 16px;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0b0f14; --card: #131a22; --ink: #e8edf2; --muted: #8b9aab; --line: #232d38; --brand: #8b93ff; --brand-soft: #1b2040; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font); }
+.shell { display: grid; grid-template-columns: 4.5rem minmax(0, 38rem) 19rem; gap: 1.25rem; justify-content: center; max-width: 66rem; margin: 0 auto; padding: 1rem; }
+.rail { position: sticky; top: 1rem; align-self: start; display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .6rem 0; background: var(--card); border: 1px solid var(--line); border-radius: 999px; }
+.rail a, .rail .logo { width: 2.8rem; height: 2.8rem; border-radius: 50%; display: grid; place-items: center; color: var(--muted); text-decoration: none; }
+.rail a:hover { background: var(--brand-soft); color: var(--brand); }
+.rail a[aria-current] { background: var(--brand-soft); color: var(--brand); }
+.rail .logo { background: var(--brand); color: #fff; font-weight: 800; margin-bottom: .4rem; }
+.rail svg { width: 1.4rem; height: 1.4rem; }
+.feed { display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+.composer { display: flex; gap: .8rem; align-items: center; padding: .8rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); }
+.composer .fake { flex: 1; padding: .6rem 1rem; border-radius: 999px; background: var(--bg); }
+.post { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); gap: .8rem; padding: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.post.pinned { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.pin { grid-column: 1 / -1; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--brand); font-weight: 700; margin-bottom: -.3rem; }
+.avatar { width: 2.9rem; height: 2.9rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .95rem; letter-spacing: .02em; flex: none; }
+.avatar.sm { width: 2.3rem; height: 2.3rem; font-size: .8rem; }
+.who { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; }
+.who strong { font-weight: 700; }
+.who .v { width: .95rem; height: .95rem; color: var(--brand); align-self: center; }
+.who span { color: var(--muted); }
+.text { margin: .25rem 0 .6rem; overflow-wrap: anywhere; }
+.media { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); margin-bottom: .6rem; }
+.actions { display: flex; align-items: center; gap: .25rem; margin-left: -.5rem; }
+.act { width: 2.4rem; height: 2.4rem; border: 0; background: transparent; border-radius: 50%; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.act:hover { background: var(--brand-soft); color: var(--brand); }
+.act svg { width: 1.2rem; height: 1.2rem; }
+.act.like.on { color: var(--like); }
+.act.like.on svg path { fill: currentColor; }
+.act.like:hover { background: rgba(224, 36, 94, .1); color: var(--like); }
+.counts { color: var(--muted); font-size: .82rem; margin-top: .1rem; }
+.reply-box { grid-column: 2; display: flex; gap: .6rem; align-items: center; margin-top: .2rem; padding: .6rem; border-radius: 12px; background: var(--bg); color: var(--muted); }
+.reply-box[hidden] { display: none; }
+.reply-box .fake { flex: 1; }
+.side { display: flex; flex-direction: column; gap: .8rem; position: sticky; top: 1rem; align-self: start; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+.panel h2 { margin: 0 0 .6rem; font-size: 1.05rem; }
+.panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .7rem; }
+.topic strong { display: block; }
+.topic span { color: var(--muted); font-size: .82rem; }
+.person { display: flex; align-items: center; gap: .7rem; }
+.person div { flex: 1; min-width: 0; line-height: 1.25; }
+.person small { color: var(--muted); display: block; }
+.follow { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); display: grid; place-items: center; }
+.follow svg { width: 1.1rem; height: 1.1rem; }
+@media (max-width: 1020px) { .shell { grid-template-columns: 4.5rem minmax(0, 38rem); } .side { display: none; } }
+@media (max-width: 640px) {
+  .shell { grid-template-columns: minmax(0, 1fr); padding: .6rem; gap: .6rem; }
+  .rail { position: sticky; top: .4rem; z-index: 2; flex-direction: row; justify-content: space-around; border-radius: 999px; padding: .3rem .6rem; }
+  .rail .logo { margin: 0; }
+  .post { padding: .8rem; gap: .6rem; grid-template-columns: 2.4rem minmax(0, 1fr); }
+  .avatar { width: 2.4rem; height: 2.4rem; font-size: .8rem; }
+}
+.post[hidden] { display: none; }
+.feed input { background: var(--bg); color: inherit; min-width: 0; border: 0; font: inherit; }
+#find { width: 100%; padding: 1rem; }
+.feed form button { background: var(--brand); color: white; border: none; border-radius: 2rem; padding: .6rem; }
+.post .local { grid-column: 2; overflow-wrap: anywhere; }
+dialog { max-width: min(90vw, 26rem); background: var(--bg); color: var(--ink); border: none; border-radius: 1rem; }
+</style>
+
+
+
+
+
+
+
+<div class="shell">
+  <nav class="rail" aria-label="Main">
+    <span class="logo" aria-hidden="true">P</span>
+    <a href="#posts" aria-current="page" aria-label="Home">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>
+
+</svg>
+</a>
+    <a href="#find" aria-label="Search">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>
+
+</svg>
+</a>
+  </nav>
+
+  <main id="posts" class="feed">
+    <input type="search" id="find" placeholder="Search posts" aria-label="Search posts">
+    <form class="composer"><span class="avatar sm" style="background: linear-gradient(135deg, hsl(230 70% 55%), hsl(270 70% 42%))" aria-hidden="true">YK</span><input required class="fake" placeholder="Post locally…" aria-label="New post"><button>Post</button></form>
+
+    <article class="post pinned">
+      <div class="pin">Pinned</div>
+      <span class="avatar" style="background: linear-gradient(135deg, hsl(250 70% 55%), hsl(290 70% 42%))" aria-hidden="true">PT</span>
+      <div>
+        <div class="who"><strong>Pebble Team</strong><svg class="v" viewBox="0 0 24 24" aria-label="Verified"><path fill="currentColor" d="M12 1.5l2.6 2 3.3-.2 1 3.1 2.8 1.8-1 3.1 1 3.1-2.8 1.8-1 3.1-3.3-.2-2.6 2-2.6-2-3.3.2-1-3.1-2.8-1.8 1-3.1-1-3.1 2.8-1.8 1-3.1 3.3.2z"/><path d="m8 12.2 2.8 2.8L16.4 9.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>@pebble</span><span>2d</span></div>
+        <p class="text">Welcome to the new home feed. Faster scrolling, calmer colors, and a dark theme that follows your device.</p>
+        <div class="actions">
+          <button id="like-pinned" class="act like on" type="button" aria-pressed="true" aria-label="Like">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+
+</svg>
+</button>
+          <button id="reply-pinned" class="act" type="button" aria-label="Reply">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 5h16v11H9l-5 4z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Share">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+
+</svg>
+</button>
+        </div>
+        <div class="counts">2,048 likes &middot; 112 replies &middot; 260 shares</div>
+      </div>
+      <form class="reply-box"><span class="avatar sm" style="background: linear-gradient(135deg, hsl(230 70% 55%), hsl(270 70% 42%))" aria-hidden="true">YK</span><input required class="fake" placeholder="Reply locally…" aria-label="Your reply"><button>Reply</button></form>
+    </article>
+
+    
+    <article class="post">
+      <span class="avatar" style="background: linear-gradient(135deg, hsl(262 70% 55%), hsl(302 70% 42%))" aria-hidden="true">MO</span>
+      <div>
+        <div class="who"><strong>Mira Okafor</strong><svg class="v" viewBox="0 0 24 24" aria-label="Verified"><path fill="currentColor" d="M12 1.5l2.6 2 3.3-.2 1 3.1 2.8 1.8-1 3.1 1 3.1-2.8 1.8-1 3.1-3.3-.2-2.6 2-2.6-2-3.3.2-1-3.1-2.8-1.8 1-3.1-1-3.1 2.8-1.8 1-3.1 3.3.2z"/><path d="m8 12.2 2.8 2.8L16.4 9.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>@mira.codes</span><span>12m</span></div>
+        <p class="text">Shipped the tile-flip puzzle prototype tonight. It plays in under a minute and my cat already beat my best time. Back to level design tomorrow.</p>
+        
+<svg class="media" viewBox="0 0 640 300" role="img" aria-label="Attached image: dusk">
+
+  <defs><linearGradient id="g-dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a8f"/><stop offset=".6" stop-color="#d9648a"/><stop offset="1" stop-color="#ffb26b"/></linearGradient></defs>
+  <rect width="640" height="300" fill="url(#g-dusk)"/><circle cx="470" cy="190" r="48" fill="#ffd78a"/>
+  <path d="M0 230l90-50 80 40 110-70 120 80 100-50 140 70v50H0z" fill="#2a1b5e"/><path d="M0 260l120-30 140 30 160-40 220 40v40H0z" fill="#1b1040"/>
+
+</svg>
+
+        <div class="actions">
+          <button class="act like on" type="button" aria-pressed="true" aria-label="Like">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Reply">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 5h16v11H9l-5 4z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Share">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+
+</svg>
+</button>
+        </div>
+        <div class="counts">482 likes &middot; 37 replies &middot; 21 shares</div>
+      </div>
+    </article>
+    
+    <article class="post">
+      <span class="avatar" style="background: linear-gradient(135deg, hsl(24 70% 55%), hsl(64 70% 42%))" aria-hidden="true">OB</span>
+      <div>
+        <div class="who"><strong>Olu Bankole</strong><span>@olu.draws</span><span>41m</span></div>
+        <p class="text">Palette study for the harbor level. Warm lamps against a teal sea, and nothing in the foreground brighter than the lanterns.</p>
+        
+<svg class="media" viewBox="0 0 640 300" role="img" aria-label="Attached image: tiles">
+
+  <rect width="640" height="300" fill="#12263a"/>
+  <rect x="24" y="24" width="64" height="76" rx="10" fill="hsl(170 55% 40%)"/><rect x="100" y="24" width="64" height="76" rx="10" fill="hsl(179 55% 48%)"/><rect x="176" y="24" width="64" height="76" rx="10" fill="hsl(188 55% 56%)"/><rect x="252" y="24" width="64" height="76" rx="10" fill="hsl(197 55% 40%)"/><rect x="328" y="24" width="64" height="76" rx="10" fill="hsl(206 55% 48%)"/><rect x="404" y="24" width="64" height="76" rx="10" fill="hsl(215 55% 56%)"/><rect x="480" y="24" width="64" height="76" rx="10" fill="hsl(224 55% 40%)"/><rect x="556" y="24" width="64" height="76" rx="10" fill="hsl(233 55% 48%)"/><rect x="24" y="112" width="64" height="76" rx="10" fill="hsl(242 55% 40%)"/><rect x="100" y="112" width="64" height="76" rx="10" fill="hsl(251 55% 48%)"/><rect x="176" y="112" width="64" height="76" rx="10" fill="hsl(260 55% 56%)"/><rect x="252" y="112" width="64" height="76" rx="10" fill="hsl(269 55% 40%)"/><rect x="328" y="112" width="64" height="76" rx="10" fill="hsl(278 55% 48%)"/><rect x="404" y="112" width="64" height="76" rx="10" fill="hsl(287 55% 56%)"/><rect x="480" y="112" width="64" height="76" rx="10" fill="hsl(296 55% 40%)"/><rect x="556" y="112" width="64" height="76" rx="10" fill="hsl(305 55% 48%)"/><rect x="24" y="200" width="64" height="76" rx="10" fill="hsl(314 55% 40%)"/><rect x="100" y="200" width="64" height="76" rx="10" fill="hsl(323 55% 48%)"/><rect x="176" y="200" width="64" height="76" rx="10" fill="hsl(332 55% 56%)"/><rect x="252" y="200" width="64" height="76" rx="10" fill="hsl(341 55% 40%)"/><rect x="328" y="200" width="64" height="76" rx="10" fill="hsl(350 55% 48%)"/><rect x="404" y="200" width="64" height="76" rx="10" fill="hsl(359 55% 56%)"/><rect x="480" y="200" width="64" height="76" rx="10" fill="hsl(368 55% 40%)"/><rect x="556" y="200" width="64" height="76" rx="10" fill="hsl(377 55% 48%)"/>
+
+</svg>
+
+        <div class="actions">
+          <button class="act like" type="button" aria-pressed="false" aria-label="Like">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Reply">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 5h16v11H9l-5 4z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Share">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+
+</svg>
+</button>
+        </div>
+        <div class="counts">1,290 likes &middot; 84 replies &middot; 140 shares</div>
+      </div>
+    </article>
+    
+    <article class="post">
+      <span class="avatar" style="background: linear-gradient(135deg, hsl(190 70% 55%), hsl(230 70% 42%))" aria-hidden="true">K</span>
+      <div>
+        <div class="who"><strong>Kestrel</strong><svg class="v" viewBox="0 0 24 24" aria-label="Verified"><path fill="currentColor" d="M12 1.5l2.6 2 3.3-.2 1 3.1 2.8 1.8-1 3.1 1 3.1-2.8 1.8-1 3.1-3.3-.2-2.6 2-2.6-2-3.3.2-1-3.1-2.8-1.8 1-3.1-1-3.1 2.8-1.8 1-3.1 3.3.2z"/><path d="m8 12.2 2.8 2.8L16.4 9.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>@kestrel.fm</span><span>1h</span></div>
+        <p class="text">Three small sound tricks that made our menu feel alive: pitch-shift every click a little, duck the music on hover, and let silence do some of the work.</p>
+        
+        <div class="actions">
+          <button class="act like" type="button" aria-pressed="false" aria-label="Like">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Reply">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 5h16v11H9l-5 4z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Share">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+
+</svg>
+</button>
+        </div>
+        <div class="counts">356 likes &middot; 19 replies &middot; 48 shares</div>
+      </div>
+    </article>
+    
+    <article class="post">
+      <span class="avatar" style="background: linear-gradient(135deg, hsl(340 70% 55%), hsl(380 70% 42%))" aria-hidden="true">JP</span>
+      <div>
+        <div class="who"><strong>Juno Park</strong><span>@juno</span><span>2h</span></div>
+        <p class="text">Reminder that a bug report with a screen recording is worth ten paragraphs. Thank you to everyone who sent one this week.</p>
+        
+        <div class="actions">
+          <button class="act like on" type="button" aria-pressed="true" aria-label="Like">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Reply">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 5h16v11H9l-5 4z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Share">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+
+</svg>
+</button>
+        </div>
+        <div class="counts">2,210 likes &middot; 156 replies &middot; 312 shares</div>
+      </div>
+    </article>
+    
+    <article class="post">
+      <span class="avatar" style="background: linear-gradient(135deg, hsl(140 70% 55%), hsl(180 70% 42%))" aria-hidden="true">PNW</span>
+      <div>
+        <div class="who"><strong>Patch Notes Weekly</strong><span>@patch_notes</span><span>3h</span></div>
+        <p class="text">This week: smoother camera on small screens, a fix for the save slot that vanished on rename, and a quieter title screen.</p>
+        
+<svg class="media" viewBox="0 0 640 300" role="img" aria-label="Attached image: wave">
+
+  <rect width="640" height="300" fill="#e8f5ee"/>
+  <path d="M0 120 Q 80 80 160 120 T 320 120 T 480 120 T 640 120" fill="none" stroke="hsl(150 45% 62%)" stroke-width="14" stroke-linecap="round"/><path d="M0 146 Q 80 106 160 146 T 320 146 T 480 146 T 640 146" fill="none" stroke="hsl(164 45% 56%)" stroke-width="14" stroke-linecap="round"/><path d="M0 172 Q 80 132 160 172 T 320 172 T 480 172 T 640 172" fill="none" stroke="hsl(178 45% 50%)" stroke-width="14" stroke-linecap="round"/><path d="M0 198 Q 80 158 160 198 T 320 198 T 480 198 T 640 198" fill="none" stroke="hsl(192 45% 44%)" stroke-width="14" stroke-linecap="round"/><path d="M0 224 Q 80 184 160 224 T 320 224 T 480 224 T 640 224" fill="none" stroke="hsl(206 45% 38%)" stroke-width="14" stroke-linecap="round"/>
+
+</svg>
+
+        <div class="actions">
+          <button class="act like" type="button" aria-pressed="false" aria-label="Like">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Reply">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 5h16v11H9l-5 4z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Share">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+
+</svg>
+</button>
+        </div>
+        <div class="counts">97 likes &middot; 6 replies &middot; 9 shares</div>
+      </div>
+    </article>
+    
+    <article class="post">
+      <span class="avatar" style="background: linear-gradient(135deg, hsl(48 70% 55%), hsl(88 70% 42%))" aria-hidden="true">TA</span>
+      <div>
+        <div class="who"><strong>Tobi Adeyemi</strong><span>@tobi.dev</span><span>5h</span></div>
+        <p class="text">Hot take: your first ten playtesters should be people who have never heard of your game. Everyone else is too kind.</p>
+        
+        <div class="actions">
+          <button class="act like" type="button" aria-pressed="false" aria-label="Like">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 6.8 4.5 4.5 0 0 1 20 9.5c0 6.1-8 11-8 11z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Reply">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M4 5h16v11H9l-5 4z"/>
+
+</svg>
+</button>
+          <button class="act" type="button" aria-label="Share">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
+
+</svg>
+</button>
+        </div>
+        <div class="counts">640 likes &middot; 92 replies &middot; 57 shares</div>
+      </div>
+    </article>
+    
+  </main>
+
+  <aside class="side" aria-label="Suggestions">
+    <section class="panel">
+      <h2>Trending</h2>
+      <ul><li class="topic"><strong>#devlog</strong><span>12.4K posts</span></li><li class="topic"><strong>#pixelart</strong><span>8,902 posts</span></li><li class="topic"><strong>#playtest</strong><span>3,117 posts</span></li><li class="topic"><strong>#gamejam</strong><span>2,640 posts</span></li></ul>
+    </section>
+    <section class="panel">
+      <h2>Who to follow</h2>
+      <ul><li class="person"><span class="avatar sm" style="background: linear-gradient(135deg, hsl(300 70% 55%), hsl(340 70% 42%))" aria-hidden="true">ID</span><div><strong>Ines Duarte</strong><small>@ines.makes</small></div><button class="follow" type="button" aria-label="Follow Ines Duarte">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 5v14M5 12h14"/>
+
+</svg>
+</button></li><li class="person"><span class="avatar sm" style="background: linear-gradient(135deg, hsl(210 70% 55%), hsl(250 70% 42%))" aria-hidden="true">SW</span><div><strong>Sam Whitaker</strong><small>@samw</small></div><button class="follow" type="button" aria-label="Follow Sam Whitaker">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 5v14M5 12h14"/>
+
+</svg>
+</button></li><li class="person"><span class="avatar sm" style="background: linear-gradient(135deg, hsl(90 70% 55%), hsl(130 70% 42%))" aria-hidden="true">RA</span><div><strong>Rin Aoki</strong><small>@rin.aoki</small></div><button class="follow" type="button" aria-label="Follow Rin Aoki">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 5v14M5 12h14"/>
+
+</svg>
+</button></li></ul>
+    </section>
+  </aside>
+</div>
+
+
+<dialog><p></p><form method="dialog"><button>Close</button></form></dialog>
+<script>
+  const feed = document.querySelector('.feed');
+  const find = document.querySelector('#find');
+  find.addEventListener('input', () => {
+    for (const post of feed.querySelectorAll('article'))
+      post.hidden = !post.textContent.toLowerCase().includes(find.value.toLowerCase());
+  });
+  const replyForm = feed.querySelector('.reply-box').cloneNode(true);
+  feed.addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.target;
+    const input = form.querySelector('input');
+    if (!input.value.trim()) return;
+    const reply = form.matches('.reply-box');
+    const item = document.createElement(reply ? 'p' : 'article');
+    item.className = reply ? 'local' : 'post';
+    const message = document.createElement('span');
+    message.className = 'local';
+    message.textContent = 'You · ' + input.value;
+    item.append(message);
+    if (!reply) {
+      find.value = '';
+      find.dispatchEvent(new Event('input'));
+    }
+    form.insertAdjacentElement(reply ? 'beforebegin' : 'afterend', item);
+    input.value = '';
+  });
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button[type=button]');
+    if (!button) return;
+    const post = button.closest('article');
+    if (button.matches('.like,.follow')) {
+      const on = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('on', on);
+      if (!post) {
+        button.textContent = on ? '✓' : '+';
+        return;
+      }
+      const counts = post.querySelector('.counts');
+      counts.textContent = counts.textContent.replace(/[0-9,]+/, n =>
+        Math.max(0, Number(n.replaceAll(',', '')) + (on ? 1 : -1)).toLocaleString('en-US'));
+    } else if (button.getAttribute('aria-label') === 'Reply') {
+      let form = post.querySelector('form');
+      if (!form) {
+        form = replyForm.cloneNode(true);
+        form.hidden = true;
+        post.append(form);
+      }
+      form.hidden = !form.hidden;
+      button.setAttribute('aria-expanded', String(!form.hidden));
+      if (!form.hidden) form.querySelector('input').focus();
+    } else if (button.getAttribute('aria-label') === 'Share') {
+      const dialog = document.querySelector('dialog');
+      dialog.querySelector('p').textContent = 'Copy to share · ' + post.innerText.split('likes')[0];
+      dialog.showModal();
+    }
+  });
+</script>
+<script>if(parent!==window) parent.postMessage({"gallery": "stress-feed", "route": "/"}, '*')</script></body>
+</html>

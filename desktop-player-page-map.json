@@ -1,0 +1,142 @@
+{
+  "suggestions": [
+    {
+      "selector": "button.ib",
+      "locations": [
+        {
+          "line": 122,
+          "owner": "shell_header"
+        },
+        {
+          "line": 122,
+          "owner": "shell_header"
+        },
+        {
+          "line": 126,
+          "owner": "shell_header"
+        },
+        {
+          "line": 127,
+          "owner": "shell_header"
+        },
+        {
+          "line": 148,
+          "owner": null
+        },
+        {
+          "line": 149,
+          "owner": null
+        },
+        {
+          "line": 151,
+          "owner": null
+        },
+        {
+          "line": 152,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "div.grow",
+      "locations": [
+        {
+          "line": 123,
+          "owner": "shell_header"
+        },
+        {
+          "line": 125,
+          "owner": "shell_header"
+        }
+      ]
+    },
+    {
+      "selector": "i.bl",
+      "locations": [
+        {
+          "line": 115,
+          "owner": null
+        },
+        {
+          "line": 115,
+          "owner": null
+        },
+        {
+          "line": 115,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "input.st",
+      "locations": [
+        {
+          "line": 116,
+          "owner": null
+        },
+        {
+          "line": 117,
+          "owner": null
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "player.plume",
+  "sha256": "1d51f738fe386e58ec9011f661c03b4bc4c7048bd0a0e657503e44aeab741290",
+  "components": [
+    {
+      "name": "glyph",
+      "parent": null,
+      "kind": "definition",
+      "start": 12645,
+      "end": 12761,
+      "line": 98,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "cover",
+      "parent": null,
+      "kind": "definition",
+      "start": 12762,
+      "end": 14188,
+      "line": 99,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_header",
+      "parent": null,
+      "kind": "landmark",
+      "start": 14536,
+      "end": 15395,
+      "line": 120,
+      "props": [
+        "albums"
+      ],
+      "views": []
+    },
+    {
+      "name": "shell_nav",
+      "parent": null,
+      "kind": "landmark",
+      "start": 15425,
+      "end": 15730,
+      "line": 132,
+      "props": [
+        "library"
+      ],
+      "views": []
+    }
+  ],
+  "data": [
+    "albums.json",
+    "desktop-assets.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

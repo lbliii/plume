@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery cost · Plume</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f5f7f4;--panel:#fff;--fg:#122d2b;--muted:#506964;--line:#d7e2dc;--soft:#eef3ef;--green:#006e5d;--warn:#875512;--track:#e5ede8;--css:#117b6d;--font:#dda645}
+:root[data-theme=night]{color-scheme:dark;--bg:#091b1b;--panel:#0f2726;--fg:#eff7ef;--muted:#a6beba;--line:#29423f;--soft:#163331;--green:#87ebc4;--warn:#ffd18c;--track:#203c3b;--css:#52caa3;--font:#e9b564}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main,header>div{max-width:1140px;padding:0 32px;margin:auto}
+header{background:#092522;color:#f1faf5;border-bottom:2px solid #63c7aa}
+header>div,.line,.brand,.key,summary{display:flex;gap:12px;align-items:center}
+header>div{height:62px}.brand{font-weight:650;font-size:18px}.brand small{font-weight:450;color:#bfdbd2;border-left:1px solid #446661;padding-left:14px}
+button,select{border:1px solid var(--line);border-radius:7px;font:inherit;background:var(--panel);color:inherit;padding:7px 10px;max-width:100%;cursor:pointer}
+button{margin-left:auto;background:none;border-color:#446661;color:#dcf6ea;font-size:13px}
+button:hover{background:#19433d}h1,h2,p{margin:0}h1{font-size:clamp(30px,4vw,43px);line-height:1.18;letter-spacing:-.045em;margin:34px 0 9px}h2{font-size:18px;letter-spacing:-.02em;margin-bottom:10px}
+p,.key,small,footer{color:var(--muted)}.meta{margin-bottom:24px}
+.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin:18px 0}
+section{min-width:0;padding:24px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.line{justify-content:space-between;flex-wrap:wrap}
+strong{color:var(--green)}.big{font-size:26px;letter-spacing:-.035em;line-height:1.1}
+.key{font-size:12px;flex-wrap:wrap}.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.bar{height:17px;display:flex;background:var(--track);border-radius:5px;overflow:hidden;margin:6px 0 14px}
+.css{background:var(--css)}.font{background:var(--font)}
+#bars{margin:20px 0 0}#note{margin-top:14px;font-size:13px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:none}.row b{white-space:nowrap;font-weight:550}
+details{border-top:1px solid var(--line)}summary{list-style:none;cursor:pointer;padding:14px 0;font-weight:550}
+summary::-webkit-details-marker{display:none}summary:before{content:"+";color:var(--green);font:18px monospace}details[open] summary:before{content:"−"}
+summary:hover{color:var(--green)}
+summary span{flex:1}summary small{font-weight:400;text-align:right}summary em{font:600 12px system-ui;color:var(--muted);min-width:42px}summary em.share,summary em.scope,summary em.hint,summary em.omit{color:var(--green)}
+details>div{background:var(--soft);border-radius:6px;padding:12px 14px;margin-bottom:15px}
+code,select{font:13px/1.6 ui-monospace,monospace}code{display:block;margin:4px 0}
+#route{width:100%;margin-bottom:8px}#why{margin:12px 0 0}#why:empty,#alert:empty{display:none}#alert{color:var(--warn);margin:15px 0}footer{font-size:12px;margin:22px 0 35px}
+@media(max-width:800px){.grid{grid-template-columns:1fr;gap:12px}main,header>div{padding:0 15px}section{padding:17px}summary{gap:7px;font-size:13px}summary small{max-width:32%}h1{margin-top:24px}.brand small{font-size:14px}.row{font-size:13px}}
+</style>
+<header><div><div class="brand"><svg width="26" height="29" viewBox="0 0 28 30" fill="none" stroke="#85e5c6" stroke-width="1.7" aria-hidden="true"><path d="M4 24Q2 6 25 2Q26 22 12 23L7 24M2 28L20 9M11 18L10 12M15 14H21" stroke-linecap="round" stroke-linejoin="round"/></svg>Plume <small>Analyze</small></div><button id="theme">Dark mode</button></div></header>
+<main>
+<h1>Delivery cost</h1>
+<p id="alert" role="alert"></p>
+<div id="report" hidden>
+<p id="meta" class="meta"></p>
+<div class="grid">
+<section><div class="line"><h2>Styles and assets</h2><strong class="big" id="gain"></strong></div>
+<div id="bars"></div>
+<div class="key"><span><i class="css"></i>Stylesheets</span><span><i class="font"></i>Shared assets</span></div>
+<p id="note"></p></section>
+<section><h2>Whole build</h2><div id="totals"></div><p id="delta"></p></section>
+</div>
+<div class="grid">
+<section><h2>Build decisions</h2><p class="meta">Expand a finding for its source and the reason behind it.</p><div id="findings"></div></section>
+<section><h2><label for="route">Route details</label></h2><select id="route"></select><div id="why"></div><div id="routeInfo"></div></section>
+</div>
+<footer>Build totals are static estimates. Each output counts once. Text uses gzip level 6 and WOFF2 keeps its original size. The browser can skip, cache or request other assets. Scripts are opaque. Browser timings, when present, are local samples.</footer>
+</div></main>
+<script>
+const data={"candidate": {"resources": {}, "styles": {}, "totals": {"build_bytes": 74754, "build_encoded": 27106, "html_bytes": 74754, "html_encoded": 27106, "max_html_encoded": 2173, "style_encoded": 0}}, "coverage": {"browser": "unmeasured", "css": "declared stylesheets only", "enumerated": 13, "scripts": "opaque"}, "decisions": [], "diagnostics": [], "edges": [{"from": "/", "kind": "renders", "to": "_layout.plume"}, {"from": "/", "kind": "renders", "to": "page.plume"}, {"from": "/getting-started", "kind": "renders", "to": "_layout.plume"}, {"from": "/getting-started", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/getting-started", "kind": "renders", "to": "{section}/page.plume"}, {"from": "/getting-started/first-page", "kind": "renders", "to": "_layout.plume"}, {"from": "/getting-started/first-page", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/getting-started/first-page", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/getting-started/first-page", "kind": "renders", "to": "{section}/{article}/page.plume"}, {"from": "/getting-started/first-page/data", "kind": "renders", "to": "_layout.plume"}, {"from": "/getting-started/first-page/data", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/getting-started/first-page/data", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/getting-started/first-page/data", "kind": "renders", "to": "{section}/{article}/{sub}/page.plume"}, {"from": "/getting-started/install", "kind": "renders", "to": "_layout.plume"}, {"from": "/getting-started/install", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/getting-started/install", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/getting-started/install", "kind": "renders", "to": "{section}/{article}/page.plume"}, {"from": "/getting-started/install/linux", "kind": "renders", "to": "_layout.plume"}, {"from": "/getting-started/install/linux", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/getting-started/install/linux", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/getting-started/install/linux", "kind": "renders", "to": "{section}/{article}/{sub}/page.plume"}, {"from": "/getting-started/install/macos", "kind": "renders", "to": "_layout.plume"}, {"from": "/getting-started/install/macos", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/getting-started/install/macos", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/getting-started/install/macos", "kind": "renders", "to": "{section}/{article}/{sub}/page.plume"}, {"from": "/routing", "kind": "renders", "to": "_layout.plume"}, {"from": "/routing", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/routing", "kind": "renders", "to": "{section}/page.plume"}, {"from": "/routing/layouts", "kind": "renders", "to": "_layout.plume"}, {"from": "/routing/layouts", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/routing/layouts", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/routing/layouts", "kind": "renders", "to": "{section}/{article}/page.plume"}, {"from": "/routing/layouts/nesting", "kind": "renders", "to": "_layout.plume"}, {"from": "/routing/layouts/nesting", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/routing/layouts/nesting", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/routing/layouts/nesting", "kind": "renders", "to": "{section}/{article}/{sub}/page.plume"}, {"from": "/routing/route-tree", "kind": "renders", "to": "_layout.plume"}, {"from": "/routing/route-tree", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/routing/route-tree", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/routing/route-tree", "kind": "renders", "to": "{section}/{article}/page.plume"}, {"from": "/routing/route-tree/checking", "kind": "renders", "to": "_layout.plume"}, {"from": "/routing/route-tree/checking", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/routing/route-tree/checking", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/routing/route-tree/checking", "kind": "renders", "to": "{section}/{article}/{sub}/page.plume"}, {"from": "/routing/route-tree/parameters", "kind": "renders", "to": "_layout.plume"}, {"from": "/routing/route-tree/parameters", "kind": "renders", "to": "{section}/_layout.plume"}, {"from": "/routing/route-tree/parameters", "kind": "renders", "to": "{section}/{article}/_layout.plume"}, {"from": "/routing/route-tree/parameters", "kind": "renders", "to": "{section}/{article}/{sub}/page.plume"}, {"from": "page.plume", "kind": "binding catalog", "to": "sections.json"}, {"from": "{section}/_layout.plume", "kind": "binding sec", "to": "{section}/sections.json"}, {"from": "{section}/page.plume", "kind": "binding sec", "to": "{section}/sections.json"}, {"from": "{section}/{article}/_layout.plume", "kind": "binding art", "to": "{section}/{article}/articles.json"}, {"from": "{section}/{article}/page.plume", "kind": "binding art", "to": "{section}/{article}/articles.json"}, {"from": "{section}/{article}/{sub}/page.plume", "kind": "binding entry", "to": "{section}/{article}/{sub}/subs.json"}], "nodes": [{"id": "/", "kind": "route"}, {"id": "/getting-started", "kind": "route"}, {"id": "/getting-started/first-page", "kind": "route"}, {"id": "/getting-started/first-page/data", "kind": "route"}, {"id": "/getting-started/install", "kind": "route"}, {"id": "/getting-started/install/linux", "kind": "route"}, {"id": "/getting-started/install/macos", "kind": "route"}, {"id": "/routing", "kind": "route"}, {"id": "/routing/layouts", "kind": "route"}, {"id": "/routing/layouts/nesting", "kind": "route"}, {"id": "/routing/route-tree", "kind": "route"}, {"id": "/routing/route-tree/checking", "kind": "route"}, {"id": "/routing/route-tree/parameters", "kind": "route"}, {"id": "_layout.plume", "kind": "layout"}, {"id": "page.plume", "kind": "page"}, {"id": "sections.json", "kind": "data"}, {"id": "{section}/_layout.plume", "kind": "layout"}, {"id": "{section}/page.plume", "kind": "page"}, {"id": "{section}/sections.json", "kind": "data"}, {"id": "{section}/{article}/_layout.plume", "kind": "layout"}, {"id": "{section}/{article}/articles.json", "kind": "data"}, {"id": "{section}/{article}/page.plume", "kind": "page"}, {"id": "{section}/{article}/{sub}/page.plume", "kind": "page"}, {"id": "{section}/{article}/{sub}/subs.json", "kind": "data"}], "ok": true, "profile": "static-gzip6-v1", "resources": {}, "routes": {"/": {"candidate_direct": [], "candidate_html_encoded": 1915, "chain": ["_layout.plume", "page.plume"], "direct": [], "html_bytes": 4801, "html_encoded": 1915, "links": [], "owners": ["_layout.plume", "page.plume", "sections.json"]}, "/getting-started": {"candidate_direct": [], "candidate_html_encoded": 1948, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/page.plume"], "direct": [], "html_bytes": 5203, "html_encoded": 1948, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/page.plume", "{section}/sections.json"]}, "/getting-started/first-page": {"candidate_direct": [], "candidate_html_encoded": 2061, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/page.plume"], "direct": [], "html_bytes": 5834, "html_encoded": 2061, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/page.plume"]}, "/getting-started/first-page/data": {"candidate_direct": [], "candidate_html_encoded": 2160, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/{sub}/page.plume"], "direct": [], "html_bytes": 6025, "html_encoded": 2160, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/{sub}/page.plume", "{section}/{article}/{sub}/subs.json"]}, "/getting-started/install": {"candidate_direct": [], "candidate_html_encoded": 2134, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/page.plume"], "direct": [], "html_bytes": 6006, "html_encoded": 2134, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/page.plume"]}, "/getting-started/install/linux": {"candidate_direct": [], "candidate_html_encoded": 2169, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/{sub}/page.plume"], "direct": [], "html_bytes": 6070, "html_encoded": 2169, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/{sub}/page.plume", "{section}/{article}/{sub}/subs.json"]}, "/getting-started/install/macos": {"candidate_direct": [], "candidate_html_encoded": 2164, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/{sub}/page.plume"], "direct": [], "html_bytes": 6043, "html_encoded": 2164, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/{sub}/page.plume", "{section}/{article}/{sub}/subs.json"]}, "/routing": {"candidate_direct": [], "candidate_html_encoded": 1945, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/page.plume"], "direct": [], "html_bytes": 5140, "html_encoded": 1945, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/page.plume", "{section}/sections.json"]}, "/routing/layouts": {"candidate_direct": [], "candidate_html_encoded": 2065, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/page.plume"], "direct": [], "html_bytes": 5746, "html_encoded": 2065, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/page.plume"]}, "/routing/layouts/nesting": {"candidate_direct": [], "candidate_html_encoded": 2133, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/{sub}/page.plume"], "direct": [], "html_bytes": 5932, "html_encoded": 2133, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/{sub}/page.plume", "{section}/{article}/{sub}/subs.json"]}, "/routing/route-tree": {"candidate_direct": [], "candidate_html_encoded": 2089, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/page.plume"], "direct": [], "html_bytes": 5905, "html_encoded": 2089, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/page.plume"]}, "/routing/route-tree/checking": {"candidate_direct": [], "candidate_html_encoded": 2150, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/{sub}/page.plume"], "direct": [], "html_bytes": 6020, "html_encoded": 2150, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/{sub}/page.plume", "{section}/{article}/{sub}/subs.json"]}, "/routing/route-tree/parameters": {"candidate_direct": [], "candidate_html_encoded": 2173, "chain": ["_layout.plume", "{section}/_layout.plume", "{section}/{article}/_layout.plume", "{section}/{article}/{sub}/page.plume"], "direct": [], "html_bytes": 6029, "html_encoded": 2173, "links": [], "owners": ["_layout.plume", "{section}/_layout.plume", "{section}/sections.json", "{section}/{article}/_layout.plume", "{section}/{article}/articles.json", "{section}/{article}/{sub}/page.plume", "{section}/{article}/{sub}/subs.json"]}}, "selection": {"paths": {}, "route": null, "why": null}, "source_digest": "0ce510623c6efdf61f85c05e26d967b56c15117827d2308e7cb801f523a26f4d", "toolchain": {"kida": "0.15.0", "plume": "0.2.0.dev0", "python": "3.14.8", "tinycss2": "1.5.1"}, "totals": {"build_bytes": 74754, "build_encoded": 27106, "html_bytes": 74754, "html_encoded": 27106, "max_html_encoded": 2173, "style_encoded": 0}, "version": 1};
+const el=id=>document.getElementById(id);
+const make=(parent,tag,label,cls)=>{
+  const node=document.createElement(tag);
+  if(label!==undefined)node.textContent=label;
+  if(cls)node.className=cls;
+  parent.append(node);
+  return node;
+};
+const bytes=n=>n.toLocaleString("en-US")+" B";
+function row(parent,label,value){
+  const r=make(parent,"div",undefined,"row");
+  make(r,"span",label);make(r,"b",value);
+}
+function mode(dark){
+  document.documentElement.dataset.theme=dark?"night":"day";
+  el("theme").textContent=dark?"Light mode":"Dark mode";
+}
+mode(matchMedia("(prefers-color-scheme:dark)").matches);
+el("theme").onclick=()=>mode(document.documentElement.dataset.theme!=="night");
+const reasons={
+ "reviewed-svg":"This exact illustration was approved for separate delivery. Its local references and drawing elements passed validation.",
+ "public-search":"A single public index restores the same search entries before the application starts.",
+ "component-owner":"Only routes referencing these components load the module. Conditional references count.",
+ "public-intent":"A sustained hover or keyboard focus can request one approved page. The browser can decline the hint.",
+ "unused-component-asset":"No route reaches the declared owner. Omit its private build module from the optimized output.",
+ "unsupported-svg":"The file is outside the supported SVG subset. Keep it embedded.",
+ "identical-woff2":"The same font bytes occur in multiple declarations. One file can serve all of them while preserving the weight and style rules.",
+ "svg-delivery-review":"A separate SVG could be opened as a document. Keep it embedded pending a safe delivery policy and visual checks.",
+ "repeated-template":"The same template is embedded more than once. Changing when it loads can affect the first interaction.",
+ "no-encoded-gain":"Moving these bytes out of the stylesheet would cost at least as much after compression.",
+ "no-static-reference":"No static call was resolved. This does not prove the source is unused.",
+ "markup-reference":"Rendered markup may need the original stylesheet URL.",
+ "no-build-gain":"The longer references in the new HTML outweigh the stylesheet savings.",
+ "document-policy":"A base URL or content policy needs review.",
+ "public-name-conflict":"The generated name is already in the public file list.",
+ "other-public-reference":"Another public file may need the original stylesheet URL.",
+ "unsupported-font-context":"The exact URL span or declaration could not be verified.",
+ "opaque-css":"The stylesheet exceeded analysis limits or could not be parsed safely."
+};
+function show(){
+  if(data.error){el("alert").textContent=data.error;return}
+  el("report").hidden=false;
+  const t=data.totals,c=data.candidate.totals,paths=Object.keys(data.routes);
+  el("alert").textContent=data.diagnostics.join(" · ");
+  el("meta").textContent=paths.length+" routes · "+Object.keys(data.resources).length+" public files · Static build · Plume "+data.toolchain.plume;
+  const saved=t.style_encoded-c.style_encoded;
+  el("gain").textContent=saved?(100*saved/t.style_encoded).toFixed(1)+"% smaller":"Unchanged";
+  const fonts=Object.entries(data.candidate.resources).filter(([u])=>data.decisions.some(d=>d.output===u && d.mime));
+  const fontBytes=fonts.reduce((s,[,v])=>s+v.encoded,0);
+  for(const [label,total,font] of [["Current",t.style_encoded,0],["With --optimize",c.style_encoded,fontBytes]]){
+    const line=make(el("bars"),"div",undefined,"line");
+    make(line,"span",label);make(line,"b",bytes(total));
+    const track=make(el("bars"),"div",undefined,"bar");
+    for(const [cls,n] of [["css",total-font],["font",font]]){
+      const seg=make(track,"div",undefined,cls);
+      seg.style.width=(100*n/(t.style_encoded||1))+"%";seg.title=bytes(n);
+    }
+  }
+  el("note").textContent=saved?bytes(saved)+" saved including "+bytes(fontBytes)+" in "+fonts.length+" shared file"+(fonts.length===1?".":"s."):"No verified stylesheet savings for this build.";
+  for(const [key,n] of [["Current raw",t.build_bytes],["Current encoded",t.build_encoded],["Optimized encoded",c.build_encoded],["Net saving",t.build_encoded-c.build_encoded]])row(el("totals"),key,bytes(n));
+  if(data.delta)el("delta").textContent="Current vs previous · "+bytes(data.delta.build_encoded);
+  if(!data.decisions.length)el("findings").textContent="No candidates found in the analyzed sources.";
+  for(const d of data.decisions){
+    const details=make(el("findings"),"details"), summary=make(details,"summary");
+    const title=({"font/woff2":"WOFF2 font","image/svg+xml":"SVG image"})[d.mime]||(d.reason==="repeated-template"?"HTML template":d.owner);
+    make(summary,"em",d.action[0].toUpperCase()+d.action.slice(1),d.action);
+    make(summary,"span",title+(d.digest?" · "+d.digest.slice(0,7):""));
+    if(d.uses)make(summary,"small",d.uses+" copies");
+    const box=make(details,"div");
+    make(box,"p",reasons[d.reason]||d.reason.replaceAll("-"," "));
+    if(d.owner)make(box,"code",d.owner);
+    if(d.positions)make(box,"code","Line and column · "+d.positions.map(p=>p.join(":")).join(", "));
+    if(d.output)make(box,"code",d.output);
+    if(d.components)make(box,"code",d.components.join(" · "));
+    if(d.routes)make(box,"code",d.routes.join(" · "));
+    if(d.duplicate_bytes)make(box,"p",bytes(d.duplicate_bytes)+" raw duplication before compression.");
+  }
+  const select=el("route");
+  for(const path of paths)make(select,"option",path);
+  select.value=data.selection.route||(data.browser?.routes["/"]?"/":null)||Object.keys(data.selection.paths)[0]||paths.slice().sort((a,b)=>data.routes[b].html_encoded-data.routes[a].html_encoded)[0]||"";
+  select.onchange=()=>{
+    const path=select.value, r=data.routes[path], dest=el("routeInfo");
+    dest.replaceChildren();if(!r)return;
+    const why=data.selection.why;
+    if(why){
+      const trace=data.selection.paths[path];
+      el("why").replaceChildren();
+      make(el("why"),"b","Why "+why+"?");
+      make(el("why"),"code",trace?[path,...trace.map(e=>e.to)].join(" → "):"No trace in this selection.");
+    }
+    const sample=data.browser?.routes[path];
+    if(sample){
+      const a=sample.current.median,b=sample.optimized.median;
+      make(dest,"strong","Cold load · "+data.browser.viewport.join(" × "));
+      make(dest,"p","Current → optimized · median of "+sample.current.samples.length+" local Chromium run(s) per build");
+      row(dest,"Encoded bodies",bytes(a.encoded_bytes)+" → "+bytes(b.encoded_bytes));
+      row(dest,"Requests",a.requests+" → "+b.requests);
+      const fmt=v=>v===null?"—":Math.round(v)+" ms";
+      for(const [key,label] of [["fcp_ms","First contentful paint"],["lcp_ms","Largest paint sampled"],["load_ms","Load event"]])
+        row(dest,label,fmt(a[key])+" → "+fmt(b[key]));
+      row(dest,"Layout shift sum",a.layout_shift+" → "+b.layout_shift);
+      make(dest,"p","Local gzip server, empty cache, reduced motion. Paint and shift values stop shortly after fonts load. Small timing differences can be noise.","meta");
+    }
+    row(dest,"HTML encoded",bytes(r.html_encoded));
+    row(dest,"Optimized HTML",bytes(r.candidate_html_encoded));
+    const group=(title,items,open)=>{
+      const detail=make(dest,"details");detail.open=open;
+      make(detail,"summary",title+" · "+items.length);
+      const box=make(detail,"div");
+      for(const item of items)make(box,"code",item);
+    };
+    group("Source files",r.owners,true);
+    group("Optimized references",r.candidate_direct.map(u=>u+" · "+bytes(data.candidate.resources[u].encoded)),false);
+    group("Markup references",r.direct.map(u=>u+" · "+bytes(data.resources[u].encoded)),false);
+    if(r.links.length)group("Linked files",r.links,false);
+  };
+  select.onchange();
+}
+show();
+</script>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Component ownership · Plume</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#f5f7f4;--panel:#fff;--fg:#122d2b;--muted:#506964;--line:#d7e2dc;--soft:#eef3ef;--green:#006e5d;--warn:#875512;--track:#e5ede8;--css:#117b6d;--font:#dda645}
+:root[data-theme=night]{color-scheme:dark;--bg:#091b1b;--panel:#0f2726;--fg:#eff7ef;--muted:#a6beba;--line:#29423f;--soft:#163331;--green:#87ebc4;--warn:#ffd18c;--track:#203c3b;--css:#52caa3;--font:#e9b564}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main,header>div{max-width:1140px;padding:0 32px;margin:auto}
+header{background:#092522;color:#f1faf5;border-bottom:2px solid #63c7aa}
+header>div,.line,.brand,.key,summary{display:flex;gap:12px;align-items:center}
+header>div{height:62px}.brand{font-weight:650;font-size:18px}.brand small{font-weight:450;color:#bfdbd2;border-left:1px solid #446661;padding-left:14px}
+button,select{border:1px solid var(--line);border-radius:7px;font:inherit;background:var(--panel);color:inherit;padding:7px 10px;max-width:100%;cursor:pointer}
+button{margin-left:auto;background:none;border-color:#446661;color:#dcf6ea;font-size:13px}
+button:hover{background:#19433d}h1,h2,p{margin:0}h1{font-size:clamp(30px,4vw,43px);line-height:1.18;letter-spacing:-.045em;margin:34px 0 9px}h2{font-size:18px;letter-spacing:-.02em;margin-bottom:10px}
+p,.key,small,footer{color:var(--muted)}.meta{margin-bottom:24px}
+
+section{min-width:0;padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+[hidden]{display:none!important}.grid{display:grid;grid-template-columns:minmax(245px,1fr) minmax(0,2fr);gap:18px;align-items:start}
+#assets{display:grid;gap:5px}
+#assets button{display:block;text-align:left;width:100%;margin:0;padding:10px 12px;border:1px solid transparent;color:var(--fg);font:600 14px system-ui}
+#assets button:hover,#assets button[aria-pressed=true]{background:var(--soft);border-color:var(--line)}
+#assets button[aria-pressed=true]{border-left:3px solid var(--green)}
+small{display:block;color:var(--muted);font-weight:450;font-size:12px;margin-top:4px}
+code{font:13px/1.5 ui-monospace,monospace}
+.line{justify-content:space-between;flex-wrap:wrap}
+#detail>p,.group{margin-bottom:14px}
+#detail h2{margin:0}strong{color:var(--green)}
+h3{font-size:13px;margin:18px 0 5px}select{font-size:13px}
+.row{display:grid;grid-template-columns:90px 1fr;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.row small{margin:0}.row span{color:var(--green)}
+#notes{margin:22px 0 35px;font-size:13px;max-width:82ch}summary{cursor:pointer}
+@media(max-width:740px){.grid{grid-template-columns:1fr;gap:12px}main,header>div{padding:0 14px}section{padding:16px}#assets{grid-template-columns:repeat(2,minmax(0,1fr))}#assets button{padding:8px}h1{margin-top:22px}.brand small{font-size:14px}.row{grid-template-columns:80px 1fr}}
+</style>
+<header><div><div class="brand"><svg width="26" height="29" viewBox="0 0 28 30" fill="none" stroke="#85e5c6" stroke-width="1.7" aria-hidden="true"><path d="M4 24Q2 6 25 2Q26 22 12 23L7 24M2 28L20 9M11 18L10 12M15 14H21" stroke-linecap="round" stroke-linejoin="round"/></svg>Plume <small>Ownership</small></div><button id="theme">Dark mode</button></div></header>
+<main>
+<h1>Component ownership</h1>
+<p id="meta" class="meta"></p>
+<div class="grid" id="report" hidden>
+<section><h2>Assets</h2><div id="assets"></div></section>
+<section id="detail"></section>
+</div>
+<p id="notes">Plume checks literal markers against component sources and rendered routes. Conditional calls count. Mixed files stay shared. Review script effects, generated markup and the CSS cascade before using a staged policy.</p>
+</main>
+<script>
+const data={"assets": [{"asset": "paper.css", "declared": [], "owners": [], "reasons": ["no-exclusive-marker"], "routes": [], "sha256": "9c1ca595bb1f90617788df11cb6ac702ba9658bb808ea91ca8e5277999930dab", "status": "shared", "units": [{"column": 1, "components": [], "end": 1, "guards": 0, "line": 1, "markers": [], "reasons": ["no-exclusive-marker"]}, {"column": 1, "components": [], "end": 2, "guards": 0, "line": 2, "markers": [], "reasons": ["no-exclusive-marker"]}, {"column": 1, "components": [], "end": 3, "guards": 0, "line": 3, "markers": [], "reasons": ["no-exclusive-marker"]}, {"column": 1, "components": [], "end": 4, "guards": 0, "line": 4, "markers": [], "reasons": ["no-exclusive-marker"]}, {"column": 1, "components": [], "end": 5, "guards": 0, "line": 5, "markers": [], "reasons": ["no-exclusive-marker"]}, {"column": 1, "components": [], "end": 6, "guards": 0, "line": 6, "markers": [], "reasons": ["no-exclusive-marker"]}, {"column": 1, "components": [], "end": 7, "guards": 0, "line": 7, "markers": [], "reasons": ["no-exclusive-marker"]}]}, {"asset": "elevation.css", "declared": [], "owners": ["_components/elevation.plume"], "reasons": [], "routes": ["/field"], "sha256": "9119af8ea4ed34ebd784427af428c5c05e4e8793b30b0d704d85a2df2dd5de56", "status": "suggest", "units": [{"column": 1, "components": ["_components/elevation.plume"], "end": 1, "guards": 0, "line": 1, "markers": [".elevation"], "reasons": []}, {"column": 1, "components": ["_components/elevation.plume"], "end": 2, "guards": 0, "line": 2, "markers": [".elevation"], "reasons": []}, {"column": 1, "components": ["_components/elevation.plume"], "end": 3, "guards": 0, "line": 3, "markers": [".elevation"], "reasons": []}, {"column": 1, "components": ["_components/elevation.plume"], "end": 4, "guards": 0, "line": 4, "markers": [".elevation"], "reasons": []}]}], "components": {"_components/elevation.plume": ["/field"], "_components/masthead.plume": ["/", "/field"]}, "ok": true, "owners": {"elevation.css": ["_components/elevation.plume"]}, "routes": ["/", "/field"], "source_digest": "425e8dff07fe6c1f9af9a1f085cea0043d857183ebf18b662aa29e899fb3ceb6", "staged": true, "version": 1};
+const el=id=>document.getElementById(id);
+function make(parent,tag,label,cls){
+ const n=document.createElement(tag);
+ if(label!==undefined)n.textContent=label;
+ if(cls)n.className=cls;
+ parent.append(n);
+ return n;
+}
+function mode(dark){
+ document.documentElement.dataset.theme=dark?"night":"day";
+ el("theme").textContent=dark?"Light mode":"Dark mode";
+}
+mode(matchMedia("(prefers-color-scheme:dark)").matches);
+el("theme").onclick=()=>mode(document.documentElement.dataset.theme!=="night");
+const labels={"script-review":"Script review","suggest":"Suggested","declared":"Declared","shared":"Shared"};
+const items=a=>a.units.filter(u=>u.components.length===1&&!u.reasons.length);
+const buttons=[];
+function show(a){
+ const panel=el("detail");panel.replaceChildren();
+ buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(data.assets[i]===a)));
+ const title=make(panel,"div",undefined,"line");
+ make(title,"h2",a.asset);
+ make(title,"strong",labels[a.status]);
+ const unit=a.asset.endsWith(".js")?"statements":"rules";
+ const list=items(a);
+ const owners=a.declared.length?a.declared:a.owners;
+ const count=list.length+" of "+a.units.length+" "+unit+" point to a single component.";
+ make(panel,"p",count+(a.status==="shared"?" The complete file stays shared.":""));
+ for(const owner of owners){
+  make(panel,"code",owner);
+  make(panel,"p",(data.components[owner]||[]).join(" · "));
+ }
+ if(a.status==="script-review")make(panel,"p","Check event handlers and other scripts that might call these functions.");
+ if(!a.declared.length&&owners.length)make(panel,"strong",data.owners[a.asset]?(data.staged?"Added to the staged app":"Included in proposed policy"):"Excluded from policy unless --include-scripts is set");
+ if(a.reasons.length)make(panel,"p","Review · "+a.reasons.map(r=>r.replaceAll("-"," ")).join(" · "));
+ const groups=new Map();
+ for(const u of list){
+   const k=u.components[0];
+   if(!groups.has(k))groups.set(k,[]);
+   groups.get(k).push(u);
+ }
+ if(groups.size){
+   make(panel,"h3","Component evidence");
+   const select=make(panel,"select");
+   select.setAttribute("aria-label","Component");
+   for(const [k,v] of [...groups].sort((a,b)=>b[1].length-a[1].length))
+    make(select,"option",k.split("/").pop()+" · "+v.length+" "+unit).value=k;
+   const evidence=make(panel,"div");
+   select.onchange=()=>{
+     evidence.replaceChildren();
+     if(!owners.length)make(evidence,"p",data.components[select.value].join(" · "),"group");
+     else make(evidence,"div","","group");
+     for(const u of groups.get(select.value)){
+       const row=make(evidence,"div",undefined,"row");
+       make(row,"small","L"+u.line+(u.line!==u.end?"–"+u.end:":"+u.column));
+       const box=make(row,"div");
+       make(box,"code",u.markers.join("  "));
+       if(u.guards)make(box,"small","Negated condition excluded from ownership");
+     }
+   };
+   select.onchange();
+ }
+ const other=a.units.filter(u=>u.reasons.length||u.components.length!==1);
+ if(other.length){
+   const details=make(panel,"details");
+   make(details,"summary","Shared or unresolved · "+other.length);
+   for(const u of other){
+     const row=make(details,"div",undefined,"row");
+     make(row,"small","L"+u.line+":"+u.column);
+     make(row,"small",u.reasons.length?u.reasons.map(r=>r.replaceAll("-"," ")).join(" · "):"Multiple components");
+   }
+ }
+}
+function start(){
+ if(!data.ok){el("meta").textContent=data.error;return}
+ el("report").hidden=false;
+ el("meta").textContent=data.routes.length+" routes · "+data.assets.length+" assets · "+Object.keys(data.owners).length+(data.staged?" staged assignments":" proposed assignments");
+ for(const a of data.assets){
+   const button=make(el("assets"),"button",a.asset);
+   make(button,"small",labels[a.status]+" · "+items(a).length+" / "+a.units.length+" local");
+   button.onclick=()=>show(a);
+   buttons.push(button);
+ }
+ const first=data.assets.find(a=>a.status==="suggest")||data.assets[0];
+ if(first)show(first);else el("detail").textContent="No stylesheets or scripts in the manifest.";
+}
+start();
+</script>
+</html>

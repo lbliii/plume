@@ -1,0 +1,26 @@
+{
+  "suggestions": [],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "tasks.plume",
+  "sha256": "62958d03d7b9ea708ea3e7e357d4a931fb742b9480a314ade6f718c479cb006d",
+  "components": [
+    {
+      "name": "row",
+      "parent": null,
+      "kind": "definition",
+      "start": 341,
+      "end": 512,
+      "line": 22,
+      "props": [],
+      "views": []
+    }
+  ],
+  "data": [
+    "tasks.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

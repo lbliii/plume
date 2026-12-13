@@ -1,0 +1,7 @@
+body { color:#173c35; background:#f4f1e7; font:1.1rem/1.6 system-ui; margin:0 auto; max-width:54rem; padding:4vw }
+header { display:flex; justify-content:space-between; border-bottom:1px solid; padding-bottom:1em }
+a { color:inherit; font-weight:600; text-underline-offset:.3em }
+main { margin:6vh 0; max-width:36rem }
+small { text-transform:uppercase; letter-spacing:.14em }
+h1 { font:normal clamp(3rem,9vw,6rem)/1 Georgia; margin:.3em 0 }
+p { margin-bottom:2rem }

@@ -1,0 +1,82 @@
+{
+  "suggestions": [
+    {
+      "selector": "button.ib",
+      "locations": [
+        {
+          "line": 116,
+          "owner": null
+        },
+        {
+          "line": 129,
+          "owner": null
+        },
+        {
+          "line": 129,
+          "owner": null
+        },
+        {
+          "line": 147,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "span.rx",
+      "locations": [
+        {
+          "line": 134,
+          "owner": null
+        },
+        {
+          "line": 136,
+          "owner": null
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "chat.plume",
+  "sha256": "a48431566dcab14a5738210df20e826c3bd1d43f0dec24790910a68b48caca2d",
+  "components": [
+    {
+      "name": "glyph",
+      "parent": null,
+      "kind": "definition",
+      "start": 9688,
+      "end": 9804,
+      "line": 108,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "avatar",
+      "parent": null,
+      "kind": "definition",
+      "start": 9805,
+      "end": 10007,
+      "line": 109,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "pic",
+      "parent": null,
+      "kind": "definition",
+      "start": 10008,
+      "end": 10620,
+      "line": 110,
+      "props": [],
+      "views": []
+    }
+  ],
+  "data": [
+    "chats.json",
+    "desktop-assets.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

@@ -1,0 +1,22 @@
+diff --git a/src/plume/parser.py b/src/plume/parser.py
+index befdad4..62a99a1 100644
+--- a/src/plume/parser.py
++++ b/src/plume/parser.py
+@@ -28,7 +28,7 @@ from plume.model import (
+ )
+ from plume.types import TypeSyntaxError, parse_type
+ 
+-SECTION_ORDER = ("plume", "data", "layout", "interactions", "islands")
++SECTION_ORDER = ("plume", "data", "layout", "interactions", "islands", "live", "keep")
+ RESERVED_SECTIONS = ("style", "head")
+ # CSS at-rules that may start a line inside @layout (<style> blocks) without being a section.
+ CSS_AT_RULES = frozenset(
+@@ -151,7 +151,7 @@ def _check_sections(sections: list[_Raw], report: Report) -> dict[str, _Raw]:
+         report.error("BNG-105", "empty file", 1, "a Plume file needs @plume 1 and @layout")
+     positions = [SECTION_ORDER.index(s.name) for s in sections]
+     if positions != sorted(positions):
+-        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions, @islands")
++        report.error("BNG-108", "sections are out of order", sections[0].header_line, "the order is @plume, @data, @layout, @interactions, @islands, @live, @keep")
+     if "layout" not in by_name:
+         report.error("BNG-106", "missing @layout", None, "add an @layout section with the page's Kida markup")
+     elif not "".join(by_name["layout"].lines).strip():

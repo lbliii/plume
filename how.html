@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works · Plume</title>
+<meta name="description" content="A single editable view of your modular Python website. Trace edits to their sources, review affected routes and inspect delivery.">
+</head>
+<body>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="mark.svg">
+<script src="catalog.js" defer></script>
+<script src="site.js" defer></script>
+<a href="#content" class="skip">Skip to content</a>
+<header class="mast">
+  <a href="index.html" class="brand"><img alt="" src="mark.svg" width="36" height="36">Plume</a>
+  <nav aria-label="Main">
+  
+    <a href="how.html" aria-current="page">How it works</a>
+  
+    <a href="gallery.html">Gallery</a>
+  
+    <a href="docs.html">Docs</a>
+  
+  </nav>
+  <button id="theme" aria-label="Switch color theme">◐</button>
+  <a class="btn small" href="docs.html#start">Get started ↗</a>
+</header>
+<main id="content">
+
+<section class="lead"><div class="kicker">How Plume works</div><h1>From sketch to <em>source.</em></h1>
+<p>Work on a whole experience while your project keeps its route files, shared templates and data.</p></section>
+<section class="guide">
+  <h2>Start from either side</h2>
+  <h3>Have a prototype?</h3>
+  <p>Map a trusted Plume page to find named views, definitions and landmarks. Split it to keep a reversible page. To give each view a real URL, inspect the migration plan and resolve links, assets and route names.</p>
+  <pre>plume map tests/fixtures/gilded/website.plume
+plume migrate tests/fixtures/gilded/website.plume</pre>
+  <h3>Already have routes?</h3>
+  <p>Assemble a route tree and edit the resulting document. Keep its source markers intact. Review renders the known inputs again and compares markup, including details such as an accessible label.</p>
+  <a href="docs.html#start">Try the two-edit guide →</a>
+  <h2 id="case">Gilded, a worked example</h2>
+  <p>The Gilded prototype combines product stories, use cases and documentation. A reviewed route policy and a custom adapter supply its artwork, navigation and search behavior.</p>
+  <div id="case-study"></div>
+  <p>These comparisons cover rendered HTML for a development fixture. They cannot establish visual parity or predict what a host will do with new data. Test the actual interactions separately.</p>
+  <h2>Inspect delivery</h2><p>Plume can trace an entire stylesheet to the components that use it. If the usage is ambiguous, it stays shared. Review the proposed owners and compare the optimized build before adopting it.</p>
+  <a href="gallery.html#fieldnotes/owners">See a chart stylesheet traced to one component →</a>
+</section>
+
+</main>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.2 preview</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a></footer>
+</body>
+</html>

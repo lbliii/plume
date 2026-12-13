@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery · Plume</title>
+<meta name="description" content="A single editable view of your modular Python website. Trace edits to their sources, review affected routes and inspect delivery.">
+</head>
+<body>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="mark.svg">
+<script src="catalog.js" defer></script>
+<script src="site.js" defer></script>
+<a href="#content" class="skip">Skip to content</a>
+<header class="mast">
+  <a href="index.html" class="brand"><img alt="" src="mark.svg" width="36" height="36">Plume</a>
+  <nav aria-label="Main">
+  
+    <a href="how.html">How it works</a>
+  
+    <a href="gallery.html" aria-current="page">Gallery</a>
+  
+    <a href="docs.html">Docs</a>
+  
+  </nav>
+  <button id="theme" aria-label="Switch color theme">◐</button>
+  <a class="btn small" href="docs.html#start">Get started ↗</a>
+</header>
+<main id="content">
+
+<div id="collection">
+  <section class="lead"><div class="kicker">Plume / Gallery</div><h1>Inside the <em>examples.</em></h1>
+    <p>Try each interface at different widths, read the Plume source and inspect what ships.</p>
+  </section>
+  <div class="cards" id="picks"></div>
+  <section id="library" class="band">
+    <div class="kicker">Regression library</div>
+    <h2>All original examples</h2>
+    <p>Some studies demonstrate layout only. Forms that depend on host code stay offline.</p>
+    <input type="search" id="filter" aria-label="Filter examples" placeholder="Filter by name or folder">
+    <div id="list"></div>
+  </section>
+</div>
+<section id="detail" hidden>
+  <a href="gallery.html">← Gallery</a>
+  <h1 id="name"></h1>
+  <p id="caption"></p>
+  <div class="tools"><div class="switch" id="tabs">
+    <button data-tab="preview">Preview</button><button data-tab="source">Source</button><button data-tab="owners">Ownership</button><button data-tab="delivery">Delivery</button>
+  </div><a id="open" target="_blank" rel="noopener">Open preview ↗</a></div>
+  <div id="preview">
+    <div class="tools"><select id="route" aria-label="Preview route"></select>
+    <div class="switch" id="sizes"><button data-width="0">Fit</button><button data-width="390">Phone</button><button data-width="768">Tablet</button><button data-width="1440">Desktop</button></div></div>
+    <div id="stage"><iframe id="frame" title="Example preview"></iframe></div>
+  </div>
+  <div id="source" hidden><select id="file" aria-label="Source file"></select><pre id="code"></pre></div>
+  <div id="owners" hidden></div>
+  <div id="delivery" hidden></div>
+</section>
+
+</main>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.2 preview</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a></footer>
+</body>
+</html>

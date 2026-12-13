@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day · Halo</title>
+<style>@view-transition{navigation:auto}#plume-slot-0{view-transition-name:plume-slot-0}#plume-slot-1{view-transition-name:plume-slot-1}#plume-slot-2{view-transition-name:plume-slot-2}#plume-slot-3{view-transition-name:plume-slot-3}#plume-slot-4{view-transition-name:plume-slot-4}#plume-slot-5{view-transition-name:plume-slot-5}#plume-slot-6{view-transition-name:plume-slot-6}#plume-slot-7{view-transition-name:plume-slot-7}</style>
+</head>
+<body>
+<div class="plume-layout" hx-boost="true" hx-target="#plume-slot-0" hx-swap="innerHTML transition:true show:window:top" style="display:contents"><style>
+:root{--ink:#1c2133;--mute:#61697f;--glass:rgba(255,255,255,.52);--edge:rgba(255,255,255,.8);--accent:#7a6cff;
+--opal:linear-gradient(115deg,#f7d8ff 0%,#cfe6ff 28%,#d4fbef 52%,#fff0c9 76%,#f7d8ff 100%)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 -apple-system,"SF Pro Text","Inter",system-ui,sans-serif;color:var(--ink);min-height:100vh;
+background:radial-gradient(1100px 650px at 8% -12%,#e7e0ff 0,transparent 60%),radial-gradient(900px 620px at 108% 6%,#d3f1ff 0,transparent 58%),radial-gradient(900px 600px at 50% 118%,#ffeeda 0,transparent 60%),#f3f4fa}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{letter-spacing:-.02em;margin:0 0 .4em}
+h1{font-size:28px}h2{font-size:19px}h3{font-size:16px}
+p{margin:0 0 .8em}
+.muted{color:var(--mute)}.small{font-size:13px}
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);border:1px solid var(--edge);border-radius:20px;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 22px 44px -22px rgba(36,44,86,.30),0 2px 6px rgba(36,44,86,.06)}
+.opal{position:relative}
+.opal::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:var(--opal);pointer-events:none;
+-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.sheen{background-image:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,0) 40%),var(--opal)}
+.tilt{transform:perspective(1400px) rotateX(3deg);transform-origin:50% 0}
+.shell{margin:0 auto;padding:24px 22px 60px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 14px;margin-bottom:24px}
+.brand{font-weight:800;font-size:19px;letter-spacing:-.03em}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a,.side a{display:block;padding:8px 14px;border-radius:12px;color:var(--mute)}
+.tabs a.on,.side a.on{color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge),0 6px 16px -8px rgba(60,60,120,.35);background-image:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,.75)),var(--opal)}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}
+.stack>*+*{margin-top:14px}.card{padding:18px}
+.grid{display:grid;gap:18px}
+.av{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;font-weight:700;font-size:14px;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 10px -4px rgba(40,40,90,.35)}
+.ico{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.7);border:1px solid var(--edge);font:inherit;font-size:16px;color:var(--ink);cursor:pointer;padding:0}
+.ico.hot{color:#e2557b}.ico.up{color:var(--accent)}.ico:disabled{opacity:.4;cursor:default}
+.tag{font-size:13px;color:var(--accent)}
+.field{width:100%;padding:12px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.7);font:inherit;color:inherit;resize:vertical}
+.hr{border-top:1px solid rgba(120,120,160,.15)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.7);border:1px solid var(--edge)}
+.trail{border-left:3px solid transparent;border-image:var(--opal) 1;padding-left:12px;margin:10px 0}
+[x-cloak]{display:none}
+
+@media (max-width: 800px) {
+  .bar, .tabs, header, .row { flex-wrap: wrap; }
+  .tabs { gap: 2px; }
+  .tabs a { padding: 7px 10px; }
+  .grid, .grid > *, .row > *, header > * { min-width: 0; overflow-wrap: anywhere; }
+  img, input, select, textarea { max-width: 100%; box-sizing: border-box; }
+
+  .month { padding: 10px !important; }
+  .month .grid { gap: 3px !important; padding-inline: 0 !important; }
+  .month a.glass { padding: 5px 1px !important; text-align: center; min-height: 50px !important; }
+  .month a .small { width: 7px; height: 7px; padding: 0 !important; margin-inline: auto; font-size: 0; }
+}
+</style>
+
+<div class="shell" style="max-width:1060px">
+  <header class="glass opal bar"><a href="../../index.html" class="brand">Halo</a><div id="plume-nav-0" style="display:contents"><nav class="tabs"><a href="../../index.html" class="on">Month</a><a href="../../agenda/index.html" class="">Agenda</a></nav></div></header>
+  <main><div id="plume-slot-0" class="plume-slot" data-plume-depth="0"><section class="glass opal" style="padding:20px"><div class="row between"><h1>Tuesday, December 8</h1><div class="row"><a class="ico" href="../../day/2026-12-07/index.html" aria-label="Previous day" title="Previous day">←</a><a class="ico" href="../../day/2026-12-09/index.html" aria-label="Next day" title="Next day">→</a></div></div>
+<div style="position:relative;height:816px;margin-top:12px">
+<div class="hr small muted" style="position:absolute;left:0;right:0;top:0px;padding-top:2px">7:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:48px;padding-top:2px">8:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:96px;padding-top:2px">9:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:144px;padding-top:2px">10:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:192px;padding-top:2px">11:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:240px;padding-top:2px">12:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:288px;padding-top:2px">13:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:336px;padding-top:2px">14:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:384px;padding-top:2px">15:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:432px;padding-top:2px">16:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:480px;padding-top:2px">17:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:528px;padding-top:2px">18:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:576px;padding-top:2px">19:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:624px;padding-top:2px">20:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:672px;padding-top:2px">21:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:720px;padding-top:2px">22:00</div><div class="hr small muted" style="position:absolute;left:0;right:0;top:768px;padding-top:2px">23:00</div>
+<a href="../../event/e3/index.html" class="glass" style="position:absolute;left:70px;right:12px;top:144.0px;height:72.0px;padding:8px 12px;background:#cfe6ff"><strong>Tumble Trek playtest</strong> <span class="small muted">10:00–11:30 · Online</span></a>
+</div></section>
+<span hidden data-date="2026-12-08"></span>
+</div></main>
+</div>
+</div>
+<script>if(parent!==window) parent.postMessage({"gallery": "gaps-calendar", "route": "/day/2026-12-08"}, '*')</script></body>
+</html>

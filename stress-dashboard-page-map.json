@@ -1,0 +1,87 @@
+{
+  "suggestions": [
+    {
+      "selector": "article.card.half",
+      "locations": [
+        {
+          "line": 180,
+          "owner": "board"
+        },
+        {
+          "line": 186,
+          "owner": "board"
+        }
+      ]
+    },
+    {
+      "selector": "div.seg",
+      "locations": [
+        {
+          "line": 138,
+          "owner": "shell_header"
+        },
+        {
+          "line": 139,
+          "owner": "shell_header"
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "dashboard.plume",
+  "sha256": "9e70e5efa449f67b8fbf3649253c00f1eba954cf2ab177a28733f03c32a4814d",
+  "components": [
+    {
+      "name": "line",
+      "parent": null,
+      "kind": "definition",
+      "start": 6715,
+      "end": 8190,
+      "line": 115,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "yaxis",
+      "parent": null,
+      "kind": "definition",
+      "start": 8192,
+      "end": 8449,
+      "line": 128,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_header",
+      "parent": null,
+      "kind": "landmark",
+      "start": 8472,
+      "end": 9757,
+      "line": 135,
+      "props": [
+        "period",
+        "segment"
+      ],
+      "views": []
+    },
+    {
+      "name": "board",
+      "parent": null,
+      "kind": "definition",
+      "start": 9761,
+      "end": 12163,
+      "line": 143,
+      "props": [],
+      "views": []
+    }
+  ],
+  "data": [
+    "dashboard-assets.json",
+    "metrics.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "suggestions": [],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "hello.plume",
+  "sha256": "2973701b9e1e1f713c84f01a34c718b68a962c0bb671ae9134c8ac9a8d5a1e69",
+  "components": [
+    {
+      "name": "note",
+      "parent": null,
+      "kind": "definition",
+      "start": 332,
+      "end": 429,
+      "line": 14,
+      "props": [],
+      "views": []
+    }
+  ],
+  "data": [],
+  "views": [
+    "/"
+  ]
+}

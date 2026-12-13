@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-edit tutorial · Plume</title>
+<meta name="description" content="A single editable view of your modular Python website. Trace edits to their sources, review affected routes and inspect delivery.">
+</head>
+<body>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="mark.svg">
+<script src="catalog.js" defer></script>
+<script src="site.js" defer></script>
+<a href="#content" class="skip">Skip to content</a>
+<header class="mast">
+  <a href="index.html" class="brand"><img alt="" src="mark.svg" width="36" height="36">Plume</a>
+  <nav aria-label="Main">
+  
+    <a href="how.html">How it works</a>
+  
+    <a href="gallery.html">Gallery</a>
+  
+    <a href="docs.html" aria-current="page">Docs</a>
+  
+  </nav>
+  <button id="theme" aria-label="Switch color theme">◐</button>
+  <a class="btn small" href="docs.html#start">Get started ↗</a>
+</header>
+<main id="content">
+
+<section class="lead"><div class="kicker">Docs / Plume 0.2 preview</div><h1>Make your <em>first edit.</em></h1>
+<p>Try a page change and a shared change on a two-route journal. Both start from the same source.</p></section>
+<section class="guide" id="start">
+  <h2>01 &nbsp; Set up</h2>
+  <p>Use Python 3.14 and the <a href="https://github.com/lbliii/plume/tree/codex/plume-roundtrip-02">Plume 0.2 development checkout</a>. From its root run the commands below. The examples use the preview CLI.</p>
+  <pre>uv sync
+uv run plume check site/fieldnotes
+uv run plume assemble site/fieldnotes local.plume-edit
+uv run plume assemble site/fieldnotes shared.plume-edit</pre>
+  <p>Already have the preview installed? <a href="fieldnotes.zip">Download the journal</a>, unpack it and use <code>fieldnotes</code> in place of <code>site/fieldnotes</code>. Run <code>plume</code> directly.</p>
+  <h2>02 &nbsp; Change one page</h2>
+  <p>Replace <code>First light.</code> with <code>Daybreak.</code> in <code>local.plume-edit</code>. Leave the markers and typed declarations intact.</p>
+  <pre>uv run plume review site/fieldnotes local.plume-edit</pre>
+  <p>The source is <code>field/page.plume</code>. Only <code>/field</code> changes.</p>
+  <h2>03 &nbsp; Change the masthead</h2>
+  <p>In <code>shared.plume-edit</code>, replace only the link text <code>&gt;Ridge journal&lt;</code> with <code>&gt;Trail journal&lt;</code>. Keep the page title unchanged.</p>
+  <pre>uv run plume review site/fieldnotes shared.plume-edit</pre>
+  <p>The source is <code>_components/masthead.plume</code>. Both <code>/</code> and <code>/field</code> change. If that matches your intent, stage the edit in an unused folder.</p>
+  <pre>uv run plume review site/fieldnotes shared.plume-edit --owner _components/masthead.plume --view / --view /field --out candidate
+uv run plume check candidate</pre>
+  <h2>04 &nbsp; Compare delivery</h2>
+  <pre>uv run plume owners candidate --out suggested
+uv run plume analyze suggested --html &gt; report.html
+uv run plume build suggested public --optimize</pre>
+  <p>The chart uses <code>elevation.css</code> on <code>/field</code>. The paper style stays shared. Review the report and inspect the candidate diff before integrating. Host code and private files stay outside this projection.</p>
+  <a href="gallery.html#fieldnotes">Explore the journal →</a>
+  <h2>Reference guides</h2>
+  <p>Download the Markdown guides for <a href="guides/roundtrip.md">editing</a>, <a href="guides/migration.md">migration</a>, <a href="guides/ownership.md">ownership</a> and <a href="guides/analysis.md">delivery analysis</a>.</p>
+</section>
+
+</main>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.2 preview</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a></footer>
+</body>
+</html>

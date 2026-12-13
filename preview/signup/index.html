@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join the newsletter</title>
+<meta name="description" content="A form with one interaction: send the form, swap the status line.">
+</head>
+<body>
+<main>
+<h1>Join the newsletter</h1>
+
+<form id="signup-form" method="post" action="/subscribe">
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" required>
+  <button type="submit">Subscribe</button>
+</form>
+
+
+<p id="status" role="status"></p>
+
+</main>
+<script>
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  let message = e.target.querySelector('output');
+  if (!message) message = e.target.appendChild(document.createElement('output'));
+  message.textContent = 'This action needs a registered host handler. No data was sent.';
+}, true);
+</script><script>if(parent!==window) parent.postMessage({"gallery": "signup", "route": "/"}, '*')</script></body>
+</html>

@@ -1,0 +1,179 @@
+{
+  "suggestions": [
+    {
+      "selector": "button.act",
+      "locations": [
+        {
+          "line": 183,
+          "owner": null
+        },
+        {
+          "line": 184,
+          "owner": null
+        },
+        {
+          "line": 200,
+          "owner": null
+        },
+        {
+          "line": 201,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "div.actions",
+      "locations": [
+        {
+          "line": 181,
+          "owner": null
+        },
+        {
+          "line": 198,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "div.counts",
+      "locations": [
+        {
+          "line": 186,
+          "owner": null
+        },
+        {
+          "line": 203,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "div.who",
+      "locations": [
+        {
+          "line": 179,
+          "owner": null
+        },
+        {
+          "line": 195,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "input.fake",
+      "locations": [
+        {
+          "line": 173,
+          "owner": null
+        },
+        {
+          "line": 188,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "p.text",
+      "locations": [
+        {
+          "line": 180,
+          "owner": null
+        },
+        {
+          "line": 196,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "section.panel",
+      "locations": [
+        {
+          "line": 210,
+          "owner": null
+        },
+        {
+          "line": 214,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "svg.v",
+      "locations": [
+        {
+          "line": 179,
+          "owner": null
+        },
+        {
+          "line": 195,
+          "owner": null
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "feed.plume",
+  "sha256": "12564908d238bba5604da7a2c4244817c4e26e6bf9decfccc7d7440479c76dd1",
+  "components": [
+    {
+      "name": "icon",
+      "parent": null,
+      "kind": "definition",
+      "start": 6774,
+      "end": 7673,
+      "line": 132,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "avatar",
+      "parent": null,
+      "kind": "definition",
+      "start": 7675,
+      "end": 7945,
+      "line": 146,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "media",
+      "parent": null,
+      "kind": "definition",
+      "start": 7947,
+      "end": 9224,
+      "line": 148,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_nav",
+      "parent": null,
+      "kind": "landmark",
+      "start": 9248,
+      "end": 9491,
+      "line": 165,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_dialog",
+      "parent": null,
+      "kind": "landmark",
+      "start": 13159,
+      "end": 13234,
+      "line": 222,
+      "props": [],
+      "views": []
+    }
+  ],
+  "data": [
+    "posts.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

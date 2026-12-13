@@ -1,0 +1,124 @@
+{
+  "suggestions": [
+    {
+      "selector": "span.c",
+      "locations": [
+        {
+          "line": 172,
+          "owner": null
+        },
+        {
+          "line": 177,
+          "owner": null
+        },
+        {
+          "line": 194,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "span.f",
+      "locations": [
+        {
+          "line": 175,
+          "owner": null
+        },
+        {
+          "line": 176,
+          "owner": null
+        },
+        {
+          "line": 196,
+          "owner": null
+        },
+        {
+          "line": 197,
+          "owner": null
+        },
+        {
+          "line": 198,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "span.k",
+      "locations": [
+        {
+          "line": 173,
+          "owner": null
+        },
+        {
+          "line": 173,
+          "owner": null
+        },
+        {
+          "line": 196,
+          "owner": null
+        },
+        {
+          "line": 198,
+          "owner": null
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "blog.plume",
+  "sha256": "813633c5a4358cd58d04fccbc8b548bce32111748de58b94d8b33e0ccf304b29",
+  "components": [
+    {
+      "name": "shell_header",
+      "parent": null,
+      "kind": "landmark",
+      "start": 9008,
+      "end": 9115,
+      "line": 132,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_article_title",
+      "parent": null,
+      "kind": "landmark",
+      "start": 9219,
+      "end": 9660,
+      "line": 136,
+      "props": [
+        "assets"
+      ],
+      "views": []
+    },
+    {
+      "name": "shell_footer",
+      "parent": null,
+      "kind": "landmark",
+      "start": 10881,
+      "end": 10916,
+      "line": 156,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_nav",
+      "parent": null,
+      "kind": "landmark",
+      "start": 14503,
+      "end": 14682,
+      "line": 210,
+      "props": [
+        "toc"
+      ],
+      "views": []
+    }
+  ],
+  "data": [
+    "blog-assets.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

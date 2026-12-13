@@ -1,0 +1,59 @@
+{
+  "suggestions": [],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "news.plume",
+  "sha256": "23a4cb64f45fa94133e214cb1732dc1d292d5ada635982776696985f24149e9a",
+  "components": [
+    {
+      "name": "scene",
+      "parent": null,
+      "kind": "definition",
+      "start": 6034,
+      "end": 7670,
+      "line": 89,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_header",
+      "parent": null,
+      "kind": "landmark",
+      "start": 7694,
+      "end": 7941,
+      "line": 113,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_nav",
+      "parent": null,
+      "kind": "landmark",
+      "start": 7944,
+      "end": 8046,
+      "line": 118,
+      "props": [
+        "sections"
+      ],
+      "views": []
+    },
+    {
+      "name": "shell_footer",
+      "parent": null,
+      "kind": "landmark",
+      "start": 9498,
+      "end": 9648,
+      "line": 149,
+      "props": [],
+      "views": []
+    }
+  ],
+  "data": [
+    "article.json",
+    "news-assets.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

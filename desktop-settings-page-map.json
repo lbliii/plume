@@ -1,0 +1,54 @@
+{
+  "suggestions": [
+    {
+      "selector": "button.ib",
+      "locations": [
+        {
+          "line": 111,
+          "owner": null
+        },
+        {
+          "line": 111,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "div.grp",
+      "locations": [
+        {
+          "line": 106,
+          "owner": null
+        },
+        {
+          "line": 107,
+          "owner": null
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "settings.plume",
+  "sha256": "b92bce94c05f603a06dcc90a1f5ebc6ffcf7f192f54e1808a9b1329bf90ee625",
+  "components": [
+    {
+      "name": "glyph",
+      "parent": null,
+      "kind": "definition",
+      "start": 8316,
+      "end": 8432,
+      "line": 97,
+      "props": [],
+      "views": []
+    }
+  ],
+  "data": [
+    "desktop-assets.json",
+    "settings-panels.json"
+  ],
+  "views": [
+    "/"
+  ]
+}

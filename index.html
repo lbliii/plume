@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review changes across a whole app · Plume</title>
+<meta name="description" content="A single editable view of your modular Python website. Trace edits to their sources, review affected routes and inspect delivery.">
+</head>
+<body>
+<link rel="stylesheet" href="site.css">
+<link rel="icon" href="mark.svg">
+<script src="catalog.js" defer></script>
+<script src="site.js" defer></script>
+<a href="#content" class="skip">Skip to content</a>
+<header class="mast">
+  <a href="index.html" class="brand"><img alt="" src="mark.svg" width="36" height="36">Plume</a>
+  <nav aria-label="Main">
+  
+    <a href="how.html">How it works</a>
+  
+    <a href="gallery.html">Gallery</a>
+  
+    <a href="docs.html">Docs</a>
+  
+  </nav>
+  <button id="theme" aria-label="Switch color theme">◐</button>
+  <a class="btn small" href="docs.html#start">Get started ↗</a>
+</header>
+<main id="content">
+
+<section class="intro">
+  <div class="veil" aria-hidden="true"></div>
+  <div class="opening">
+    <div class="kicker"><i></i> Plume 0.2 &nbsp; / &nbsp; Development preview</div>
+    <h1>One edit.<br><em>Every affected page.</em></h1>
+    <p>Bring a modular Python site into one editable file. Make a change with your coding agent and see which sources and pages it touches before you write it back.</p>
+    <div class="actions"><a class="btn" href="docs.html#start">Try two edits &nbsp; →</a><a href="gallery.html">Explore the gallery ↗</a></div>
+  </div>
+  <div class="study" id="study">
+    <div class="label"><strong id="example-name"></strong><span>Recorded review</span></div>
+    <div class="switch"><button data-edit="0">Page copy</button><button data-edit="1">Shared navigation</button></div>
+    <div class="diff"><code id="old"></code><code id="new"></code></div>
+    <div class="facts"><span>Source file</span><code id="owner"></code></div>
+    <div class="facts"><span>Pages changed</span><b id="count"></b></div>
+    <div id="marks"></div>
+    <a id="study-link">Open the example →</a>
+  </div>
+</section>
+<section class="band">
+  <div class="kicker">The workflow</div>
+  <h2>Keep the context. <em>Review the diff.</em></h2>
+  <div class="steps">
+    <article><code>01 / assemble</code><h3>See the whole page</h3><p>Bring templates, shared components and bound data together without flattening the project on disk.</p></article>
+    <article><code>02 / review</code><h3>Catch the ripple effects</h3><p>A heading can belong to one route. A label in the menu can change every page. Check both against rendered HTML.</p></article>
+    <article><code>03 / stage</code><h3>Choose what goes back</h3><p>Approve specific files and routes. Write a separate candidate and compare it with your original.</p></article>
+  </div>
+  <a href="how.html">See the workflow →</a>
+</section>
+<section class="band"><div class="kicker">From the gallery</div><h2>Try it on a <em>working site.</em></h2>
+<div class="cards" id="picks"></div><a href="gallery.html">All examples →</a></section>
+
+</main>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.2 preview</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a></footer>
+</body>
+</html>

@@ -1,0 +1,128 @@
+{
+  "suggestions": [
+    {
+      "selector": "button.ib",
+      "locations": [
+        {
+          "line": 161,
+          "owner": "shell_header"
+        },
+        {
+          "line": 162,
+          "owner": "shell_header"
+        },
+        {
+          "line": 222,
+          "owner": "shell_footer"
+        }
+      ]
+    },
+    {
+      "selector": "div.pp",
+      "locations": [
+        {
+          "line": 209,
+          "owner": null
+        },
+        {
+          "line": 213,
+          "owner": null
+        },
+        {
+          "line": 214,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "input.st",
+      "locations": [
+        {
+          "line": 154,
+          "owner": null
+        },
+        {
+          "line": 155,
+          "owner": null
+        },
+        {
+          "line": 156,
+          "owner": null
+        }
+      ]
+    },
+    {
+      "selector": "section.sb",
+      "locations": [
+        {
+          "line": 175,
+          "owner": null
+        },
+        {
+          "line": 185,
+          "owner": null
+        },
+        {
+          "line": 189,
+          "owner": null
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "version": 1,
+  "ok": true,
+  "file": "editor.plume",
+  "sha256": "df720af399d04a6092c4ae54ee32e8fd84e072b3821eb07953c89e9c59ed1b45",
+  "components": [
+    {
+      "name": "glyph",
+      "parent": null,
+      "kind": "definition",
+      "start": 11655,
+      "end": 11771,
+      "line": 151,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_header",
+      "parent": null,
+      "kind": "landmark",
+      "start": 12285,
+      "end": 12646,
+      "line": 158,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_nav",
+      "parent": null,
+      "kind": "landmark",
+      "start": 12673,
+      "end": 13036,
+      "line": 166,
+      "props": [],
+      "views": []
+    },
+    {
+      "name": "shell_footer",
+      "parent": null,
+      "kind": "landmark",
+      "start": 16382,
+      "end": 16665,
+      "line": 221,
+      "props": [
+        "code"
+      ],
+      "views": []
+    }
+  ],
+  "data": [
+    "desktop-assets.json",
+    "editor-code.json"
+  ],
+  "views": [
+    "/"
+  ]
+}
