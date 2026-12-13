@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "routes": {"home": "/", "field": "/field"},
+  "files": ["paper.css", "elevation.css"],
+  "styles": ["paper.css", "elevation.css"],
+  "scripts": []
+}

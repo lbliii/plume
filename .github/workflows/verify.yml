@@ -66,6 +66,11 @@ jobs:
           .venv/bin/plume build examples/routes/dashboard "$RUNNER_TEMP/dashboard"
       - name: Run deterministic fuzz, browser, rendering and host contracts
         run: .venv/bin/python -m pytest -q -rsx --junitxml=results.xml
+      - name: Build and exercise the offline gallery
+        if: matrix.job == 'wheel-kida-candidate'
+        run: |
+          .venv/bin/python site/build.py "$RUNNER_TEMP/plume-gallery"
+          .venv/bin/python site/check.py "$RUNNER_TEMP/plume-gallery"
       - name: Exercise tenant isolation over a real socket
         if: matrix.job == 'wheel-kida-candidate'
         env:

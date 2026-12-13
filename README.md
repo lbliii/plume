@@ -1,13 +1,34 @@
 # Plume
 
-Plume is the declarative single-file page format in Lawrence's stack. One
-`.plume` file holds a page's typed data, a sandboxed Kida layout, and its
-declared interactions. Kida renders the page, and Chirp serves it.
+**Edit a whole site in one file. Review the change where it belongs.**
 
-Plume 0.1.0 is the first packaged release. Standalone pages support rendering and
-validation. Draft route trees also support form posts with registered
-handlers, partial navigation, live updates and kept state. The checker
-warns about `set` and `toggle` effects because they do not run yet.
+Plume is a Python page format and toolkit for people and coding agents working on
+server-rendered applications. Start with a single `.plume` file containing typed
+data, Kida templates and interactions. As the project grows, give pages real URLs
+and move common pieces into components. Assemble that project into one editable
+document whenever you need the full context again.
+
+**0.2 is a development preview.** From a checkout with Python 3.14 and uv, try
+a two-route example. Use a fresh path for each output.
+
+```sh
+uv sync
+uv run plume assemble site/fieldnotes draft.plume-edit
+# In draft.plume-edit replace First light. with Daybreak.
+uv run plume review site/fieldnotes draft.plume-edit
+```
+
+The review identifies `field/page.plume` and `/field`. Change the shared masthead
+instead and both routes change. Review compares rendered HTML for known inputs.
+Verify behavior and appearance in a browser. The original project stays in place
+when you stage a candidate.
+
+[Two-edit tutorial](docs/first-edits.md) · [Mission](docs/mission.md) ·
+[Build the website and gallery](site/README.md) · [Format reference](SPEC.md)
+
+The earlier 0.1 package supports page rendering and validation. Route trees
+provide partial navigation, kept state, live updates and registered form handlers
+with a compatible host. Standalone `set` and `toggle` effects are still unsupported.
 
 ### Plume 0.2 development preview
 
@@ -82,7 +103,9 @@ SPEC.md describes the format in full.
 
 ## Install
 
-Use Python 3.14 or newer.
+For the development preview, use Python 3.14 or newer and run `uv sync` in this checkout. Prefix the CLI examples below with `uv run` or activate the virtual environment.
+
+To reproduce the earlier 0.1 package in a separate environment, run the following commands. The preview commands require the 0.2 source.
 
 ```sh
 uv venv --python 3.14t
@@ -134,12 +157,21 @@ app.mount("/", PlumePlugin("pages"))
 
 ## Samples
 
-`examples/` holds the sample pages:
+Run `uv run python site/build.py build/gallery` with a new output folder and open
+`build/gallery/index.html`. Each gallery entry links to its preview, source,
+ownership evidence and delivery measurements. The [site guide](site/README.md)
+explains the optional Gilded case study and the local browser adapters.
 
-* `hello.plume`, `tasks.plume`, `signup.plume`: a static page, a data-driven list, and a form.
-* `stress/`: five web pages that push styling and layout (store, feed, blog, news, dashboard).
-* `desktop/`: five desktop-style apps (file manager, code editor, chat, settings, media player).
-* `routes/`: five multi-route apps on the draft route tree (store, blog, dashboard, chat, docs). Try `plume routes examples/routes/docs`, `plume check examples/routes/docs` and `plume build examples/routes/docs out/`. See SPEC section 16.
+| Start here | Explore |
+| --- | --- |
+| [Field notes](site/fieldnotes) | Two edits, CSS ownership, optimized delivery |
+| [Starters](examples) | Hello, typed lists and sign-up forms |
+| [Visual studies](examples/stress) | Charts, local feed interactions, a store, a blog and a newspaper |
+| [Desktop](examples/desktop) | Messages, files, editor, settings and media layouts |
+| [Routes](examples/routes) | Components, nested docs, chat, storefront, analytics and a blog |
+| [Live runs](examples/live/runs) | Registered topics, status replacement and appended logs |
+| [Workspace](examples/nested) and [dynamic layouts](examples/dynamic) | Nested layouts and role-dependent views |
+| [Community](examples/tenancy), [social](examples/social), [media](examples/media) and [productivity](examples/gaps) | Tenant layouts, feeds, forums, video, calendar, mail and wiki |
 
 ## Serving live pages
 

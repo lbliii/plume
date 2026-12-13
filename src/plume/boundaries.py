@@ -111,7 +111,19 @@ def _scan(text: str):
     tokens = tokenize(text)
     stack, blocks, names = [], [], []
     begin = None
+    raw_start = None
     for i, t in enumerate(tokens):
+        if raw_start is not None:
+            if (
+                t.type.name == "BLOCK_END"
+                and i >= 2
+                and tokens[i - 2].type.name == "BLOCK_BEGIN"
+                and tokens[i - 1].value == "endraw"
+            ):
+                end = lines[t.lineno - 1] + t.col_offset + len(t.value)
+                mask[raw_start:end] = re.sub(r"[^\n]", "~", text[raw_start:end])
+                raw_start = None
+            continue
         kind = t.type.name
         if kind in ("BLOCK_BEGIN", "VARIABLE_BEGIN", "COMMENT_BEGIN"):
             begin = i
@@ -126,7 +138,9 @@ def _scan(text: str):
             begin = None
             if kind != "BLOCK_END" or not words:
                 continue
-            if words[0] in (
+            if words == ("raw",):
+                raw_start = a
+            elif words[0] in (
                 "def",
                 "for",
                 "if",
@@ -144,7 +158,7 @@ def _scan(text: str):
                     raise ValueError("Unrecognized Kida boundary")
                 start, body, opening = stack.pop()
                 blocks.append(Block(start, body, a, b, opening))
-    if stack or begin is not None:
+    if stack or begin is not None or raw_start is not None:
         raise ValueError("Unbalanced template boundaries")
     return "".join(mask), blocks, names
 

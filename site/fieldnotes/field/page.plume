@@ -1,0 +1,15 @@
+@plume 1
+title = "Field log"
+
+@data
+[altitude]
+type = "int"
+value = 3240
+
+@layout
+<main data-page="field">
+  <small>06:45 &nbsp; / &nbsp; Field log</small>
+  <h1>First light.</h1>
+  <p>The mist lifted just before sunrise.</p>
+  {{ elevation(altitude=altitude) }}
+</main>
