@@ -2,12 +2,13 @@
 
 import json
 import re
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from plume.boundaries import boundaries, views
-from plume.diagnostics import Report
+from plume.diagnostics import PlumeError, PlumeInputError, Report
 from plume.model import FileSource, SharedSource
 from plume.page import Page
 from plume.parser import parse
@@ -79,21 +80,34 @@ def extract(raw: bytes, items: list[dict]) -> dict[str, bytes]:
     return result
 
 
-def inspect_page(path: Path):
+@dataclass
+class Inspection:
+    raw: bytes
+    data: dict[str, bytes]
+    page: Page
+    rendered: str
+    items: list[dict]
+    suggestions: list[dict]
+    skipped: list[str]
+
+
+def inspect_page(path: Path, *, filename: str | None = None) -> Inspection:
     raw = read(path.parent, path.name)
     data = files(path.parent, path.name, raw)
     page = Page.from_string(raw.decode(), path)
     rendered = page.render()
-    items, suggestions = boundaries(raw, page.document, page.context(), rendered)
-    return raw, data, rendered, items, suggestions
+    items, suggestions, skipped = boundaries(raw, page.document, page.context(), rendered)
+    warnings = [issue.format(filename or path.name) for issue in skipped]
+    return Inspection(raw, data, page, rendered, items, suggestions, warnings)
 
 
 def split(path: Path, out: Path | None = None, assets=()):
-    raw, data, rendered, items, suggestions = inspect_page(path)
-    owners = extract(raw, items)
+    source = inspect_page(path)
+    raw, data, items = source.raw, source.data, source.items
     extras = {".assets/" + n: _asset(path.parent, n) for n in assets}
     report = {
-        "suggestions": suggestions,
+        "suggestions": source.suggestions,
+        "diagnostics": source.skipped,
         "assets": sorted(assets),
         "version": 1,
         "ok": True,
@@ -101,19 +115,20 @@ def split(path: Path, out: Path | None = None, assets=()):
         "sha256": digest(raw),
         "components": items,
         "data": sorted(data),
-        "views": list(views(rendered)),
+        "views": list(views(source.rendered)),
     }
     if out is not None:
         if not re.fullmatch(r"[\w.-]+\.plume", path.name):
             raise ValueError("Expected a standalone .plume filename")
         if MAP in data or any(n.startswith(".assets/") for n in data):
             raise ValueError("Data filename reserved by the project")
-        if not items:
+        if not items and not source.skipped:
             raise ValueError("No supported component boundaries found")
+        owners = extract(raw, items)
         with TemporaryDirectory() as tmp:
             root = Path(tmp) / "app"
             write(root, owners | data)
-            report["diagnostics"] = verify_render(root, rendered)
+            report["diagnostics"] = verify_render(root, source)
         project = owners | data | extras | {MAP: metadata(report)}
         if flatten(project)["page.plume"] != raw:
             raise ValueError("Generated source could not be folded losslessly")
@@ -210,16 +225,21 @@ def fold(root: Path, out: Path):
     base = snapshot(root)
     if MAP not in base:
         raise ValueError("Only split projects have a standalone page")
-    source = flatten(base)
-    candidate = expand(base, source)
-    if candidate != base:
-        raise ValueError("Re-splitting changed source bytes")
+    source = checked_source(base)
     name = json.loads(base[MAP])["file"]
     if not re.fullmatch(r"[\w.-]+\.plume", name):
         raise ValueError("Invalid standalone filename")
     source[name] = source.pop("page.plume")
     write(out, source)
     return {"ok": True, "version": 1, "file": name, "sha256": digest(source[name])}
+
+
+def checked_source(base):
+    """Reject lossy older mappings even if an edit would remove the affected block."""
+    source = flatten(base)
+    if expand(base, source) != base:
+        raise ValueError("Source does not round-trip")
+    return source
 
 
 def expand(base, source):
@@ -229,9 +249,13 @@ def expand(base, source):
     with TemporaryDirectory() as tmp:
         folder = Path(tmp) / "prototype"
         write(folder, source)
-        raw, data, rendered, items, suggestions = inspect_page(folder / "page.plume")
+        inspected = inspect_page(folder / "page.plume", filename=meta["file"])
+        raw, data, items = inspected.raw, inspected.data, inspected.items
         if list(map(_contract, items)) != list(map(_contract, meta["components"])):
-            raise ValueError("Component boundaries, bindings or view identities changed")
+            message = "Component boundaries, bindings or view identities changed"
+            if inspected.skipped:
+                message += ". " + "\n".join(inspected.skipped) + ". Split the standalone source again"
+            raise ValueError(message)
         result = extract(raw, items) | data
         for name in meta["assets"]:
             result[".assets/" + name] = source[name]
@@ -239,11 +263,13 @@ def expand(base, source):
             raise ValueError("Project owner set changed")
         app = Path(tmp) / "app"
         write(app, result)
-        diagnostics = verify_render(app, rendered)
+        diagnostics = verify_render(app, inspected)
     if source == flatten(base):
         result[MAP] = base[MAP]
     else:
-        meta.update(diagnostics=diagnostics, components=items, suggestions=suggestions, sha256=digest(raw))
+        meta.update(
+            diagnostics=diagnostics, components=items, suggestions=inspected.suggestions, sha256=digest(raw)
+        )
         result[MAP] = metadata(meta)
     return result
 
@@ -252,10 +278,21 @@ def metadata(meta):
     return (json.dumps(meta, indent=2) + "\n").encode()
 
 
-def verify_render(root, expected):
+def verify_render(root: Path, source: Inspection):
     tree = RouteTree.load(root)
     if not tree.ok:
         raise ValueError(tree.issues[0].format())
-    if tree.page("page.plume").render() != expected:
+    projected = tree.page("page.plume")
+    if projected.render() != source.rendered:
         raise ValueError("Extracted components changed the rendered page")
-    return [i.format() for i in tree.check()]
+    if projected.blocks != source.page.blocks:
+        raise ValueError("Extracted components changed the page's named blocks")
+    for name in source.page.blocks:
+        try:
+            original = source.page.render_block(name)
+            actual = projected.render_block(name)
+        except (PlumeError, PlumeInputError, KeyError) as exc:
+            raise ValueError(f"Cannot independently render named block {name!r}") from exc
+        if actual != original:
+            raise ValueError(f"Extracted components changed the rendered block {name!r}")
+    return source.skipped + [i.format() for i in tree.check()]

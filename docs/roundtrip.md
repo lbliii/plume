@@ -27,12 +27,12 @@ plume fold candidate restored
 plume render restored/website.plume
 ```
 
-The report names the changed source and every view whose rendered markup
-changed. Without `--out` the review writes nothing. To stage, repeat `--owner`
-and `--view` for every authorized change. Inspect the diff before integrating
-it. A candidate contains the included sources and mapping only. Keep your
-original application and host files. Reassemble from the candidate for a new
-edit cycle.
+The report names the changed source and every view affected by a change to
+the full HTML or an independently rendered block. Without `--out` the review
+writes nothing. To stage, repeat `--owner` and `--view` for every authorized
+change. Inspect the diff before integrating it. A candidate contains the
+included sources and mapping only. Keep your original application and host
+files. Reassemble from the candidate for a new edit cycle.
 
 Try changing the menu's accessible label. The owner becomes
 `_components/shell_links.plume`, a child of `shell_header`, and every view is
@@ -67,6 +67,27 @@ the collection when a conditional selects a different branch.
   Plume checks hash roots and ordinary IDs. Host-defined subfragments and
   interactions require browser tests.
 
+## Named blocks
+
+`map` and `split` keep automatic landmarks and definitions that overlap a
+`{% block %}` in `page.plume`. Warning BNG-525 names the skipped boundary,
+source line and affected blocks. For example, a header around a `modes`
+block stays in the page. Use `--owner page.plume` for edits to that header
+or its block. Independent siblings can still become components. If every
+candidate is skipped, the mapped page can still be edited and folded.
+
+Explicit `data-component` and `data-page` boundaries that overlap a block
+stop conversion before output is written. Move the boundary clear of the
+block or remove the explicit extraction request. Splitting checks the full
+HTML, the page's block names and each `render_block` result against the
+standalone source. A block must render independently with the current inputs.
+
+If an RC1 split moved a block into a component, `fold`, `assemble` and
+`review` reject that mapping. Start from the standalone source. If edits
+exist only in the old project, use RC1 to fold a trusted copy first, then
+inspect the recovered source. Split into a fresh directory and assemble a
+new draft. Review the new owners before staging edits.
+
 ## Existing apps and assets
 
 ```sh
@@ -94,8 +115,11 @@ from the current project and rejects stale snapshots, altered markers, changed
 declarations, identity drift and new route diagnostics. It stages separate
 sources and never merges conflicts or writes over an app. The digest checks freshness. Authenticate edits separately.
 
-Impact means observed HTML differences for the current inputs. Shared shell
-changes count against every mapped view. Alternate runtime state, hidden
+Impact includes independent block output even when the full HTML stays
+identical. A standalone block is callable from every hash view, so changes
+to its output require approval for all mapped views, as do shared shell
+changes. Native apps compare page and layout blocks per enumerable URL.
+Checks use the current inputs. Alternate runtime state, hidden
 branches, script behavior, CSS cascade, host authentication and arbitrary
 rendered HTML are outside the guarantee. Use source review, strict checks
 and browser tests together. No-op recovery preserves original bytes, including

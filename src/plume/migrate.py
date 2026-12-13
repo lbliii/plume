@@ -10,7 +10,6 @@ from urllib.parse import urlsplit
 from plume.boundaries import Elements, _lines, _scan
 from plume.diagnostics import Report
 from plume.model import FileSource
-from plume.page import Page
 from plume.parser import parse
 from plume.roundtrip import extract, inspect_page, metadata, wrapper, write
 from plume.routes import RouteTree
@@ -356,8 +355,10 @@ def check_documents(paths: dict[str, str], pages: dict[str, str]):
 
 def migrate(path: Path, out: Path | None = None, policy=None):
     policy = {} if policy is None else policy
-    raw, data, rendered, items, _ = inspect_page(path)
-    page = Page.from_string(raw.decode(), path)
+    source = inspect_page(path)
+    page, rendered, items = source.page, source.rendered, source.items
+    if page.blocks:
+        raise ValueError("Migration cannot preserve standalone page blocks: " + ", ".join(page.blocks))
     doc = page.document
     if doc.interactions or doc.live or doc.keeps or doc.meta.regions or doc.meta.route not in (None, "/"):
         raise ValueError("Map host effects, regions and non-root mounts explicitly before migration")
@@ -368,7 +369,7 @@ def migrate(path: Path, out: Path | None = None, policy=None):
         raise ValueError(
             f"Review fragment and asset mappings: {report['unresolved'] + report['missing_assets']}"
         )
-    files = project(raw, data, doc, items, report, policy)
+    files = project(source.raw, source.data, doc, items, report, policy)
     assets = policy.get("files", [])
     for name in assets:
         if name == "routes.js":
