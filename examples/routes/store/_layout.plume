@@ -37,6 +37,17 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 22px 44px -22px rgba(36,44,86,.
 .tabs{display:flex;gap:4px}
 .tabs a.on,.side a.on{color:var(--ink);background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px var(--edge),0 6px 16px -8px rgba(60,60,120,.35);background-image:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,.75)),var(--opal)}
 .grid{display:grid;gap:18px}
+
+@media (max-width: 800px) {
+  .bar, .tabs, header, .row { flex-wrap: wrap; }
+  .tabs { gap: 2px; }
+  .tabs a { padding: 7px 10px; }
+  .grid, .grid > *, .row > *, header > * { min-width: 0; overflow-wrap: anywhere; }
+  img, input, select, textarea { max-width: 100%; box-sizing: border-box; }
+  [style*="grid-template-columns"] > * { min-width: 0; overflow-wrap: anywhere; }
+  aside[style*="sticky"] { position: static !important; }
+  [style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+}
 </style>
 <div style="max-width:1080px;margin:0 auto;padding:28px 24px 60px">
   <header class="glass opal" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;margin-bottom:28px">

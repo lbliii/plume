@@ -66,6 +66,20 @@ jobs:
           .venv/bin/plume build examples/routes/dashboard "$RUNNER_TEMP/dashboard"
       - name: Run deterministic fuzz, browser, rendering and host contracts
         run: .venv/bin/python -m pytest -q -rsx --junitxml=results.xml
+      - name: Build and exercise the offline gallery
+        if: matrix.job == 'wheel-kida-candidate'
+        run: |
+          .venv/bin/python site/build.py "$RUNNER_TEMP/plume-gallery" --gilded site/gilded
+          .venv/bin/python site/check.py "$RUNNER_TEMP/plume-gallery"
+      - name: Save the tested public site
+        if: matrix.job == 'wheel-kida-candidate' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-site
+          path: ${{ runner.temp }}/plume-gallery
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
       - name: Exercise tenant isolation over a real socket
         if: matrix.job == 'wheel-kida-candidate'
         env:

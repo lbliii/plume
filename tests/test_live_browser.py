@@ -86,3 +86,58 @@ def test_a_refetched_page_with_its_own_manifest_is_not_subscribed_twice(page):
     page.evaluate("document.dispatchEvent(new CustomEvent('htmx:historyRestore'))")
     page.wait_for_timeout(100)
     assert len(urls(page)) == 2 and "since=11" in urls(page)[1]
+
+
+def test_local_state_text_is_inert_and_remounts_cleanly(browser, tmp_path):
+    from plume import Page
+    from plume.routes import RouteTree
+    from test_candidate import STATE
+
+    (tmp_path/"page.plume").write_text(STATE)
+    (tmp_path/"_layout.plume").write_text('@plume 1\ntitle="Layout"\n@layout\n{% block content %}{% end %}')
+    tree=RouteTree.load(tmp_path)
+    pg=browser.new_page()
+    pg.set_default_timeout(3000)
+    for html in [Page.from_string(STATE).render_document(), tree.render("/")]:
+        pg.goto("about:blank")
+        pg.set_content(html)
+        assert pg.locator("output").inner_text()=="Ready"
+        pg.click("#expand span")
+        assert pg.get_attribute("#expand","aria-pressed")=="true" and pg.locator("p").is_visible()
+        pg.click("#select")
+        assert pg.inner_text("output")=="</script><b>{{ unsafe }}</b>"
+        assert pg.locator("output b").count()==0
+    pg.evaluate("s=>document.querySelector('.plume-slot').innerHTML=s",tree.render("/",from_slot=0))
+    assert pg.locator("output").inner_text()=="Ready"
+    pg.click("#expand")
+    assert pg.locator("p").is_visible()
+    pg.close()
+
+
+def test_cross_origin_stream_is_rejected(page):
+    page.evaluate("s=>document.body.insertAdjacentHTML('beforeend',s)", manifest("//other.test/feed", 2))
+    page.wait_for_function("window.__es[0].closed")
+    assert len(urls(page)) == 1
+
+
+def test_invalid_frames_and_retired_streams_cannot_overwrite_a_new_view(page):
+    page.evaluate("window.__emit(0, 5, {m:'typo', s:'feed', html:'ignored'})")
+    assert page.inner_text("#feed") == ""
+    page.evaluate("s=>document.body.insertAdjacentHTML('beforeend',s)", manifest("/runs/2", 7))
+    page.wait_for_function("window.__es.length===2")
+    page.evaluate("window.__emit(1, 8, {m:'append',s:'feed',html:'current'})")
+    page.evaluate("window.__emit(0, 9, {m:'replace',s:'feed',html:'late'})")
+    assert page.inner_text("#feed") == "current"
+
+
+def test_resync_failure_recovers_snapshot_and_keeps_sibling_draft(page):
+    page.evaluate("""html=>{
+        document.body.insertAdjacentHTML('afterbegin','<input id="draft" value="unsent">');
+        let attempts = 0;
+        window.fetch=async()=>++attempts===1 ? new Response('', {status:503}) : new Response(html);
+        window.__emit(0, 4, {m:'resync', s:'feed'});
+    }""", '<div id="feed">restored</div>'+manifest("/runs/1", 11))
+    page.wait_for_function("window.__es.length===2",timeout=5000)
+    assert "since=11" in urls(page)[1]
+    assert page.inner_text("#feed")=="restored"
+    assert page.input_value("#draft")=="unsent"

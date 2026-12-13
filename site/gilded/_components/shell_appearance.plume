@@ -1,0 +1,9 @@
+@plume 1
+title = "shell_appearance"
+lang = "en"
+
+@layout
+{% def shell_appearance() %}<dialog id="appearance" aria-label="Site appearance"><div class="styles"><h3>Appearance</h3><button data-close aria-label="Close">×</button></div>
+<div class="looks">{% for t in ["Valley","Gilded","Engraved"] %}<button data-look="{{ t }}"><i></i><strong>{{ t }}</strong></button>{% end %}</div>
+<div class="modes"><button data-light="light">{{ icon("sun") }} Light</button><button data-light="dark">{{ icon("moon") }} Dark</button></div>
+<a href="/design" class="source">Explore the design system {{ icon("arrow") }}</a></dialog>{% end %}

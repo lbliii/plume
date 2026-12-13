@@ -1,0 +1,9 @@
+@plume 1
+title = "shell_footer"
+lang = "en"
+
+@layout
+{% def shell_footer(stories) %}<footer><div class="wrap"><div>{{ brand() }}<p>Documentation for<br>people and agents.</p></div>
+{% for group in ["Product","Use cases"] %}<div><strong>{{ group }}</strong>{% for item in stories %}{% if item.group == group %}<a href="{{ route_path(item.id) }}">{{ item.name }}</a>{% end %}{% end %}</div>{% end %}
+<div><strong>Resources</strong><a href="/enterprise">Enterprise</a><a href="/docs/installation">Documentation</a><a href="https://github.com/lbliii/furatena">GitHub ↗</a><a href="/start">Get started</a></div></div>
+<div class="wrap base"><a href="/design">Design system</a><a href="/_site/Valley.html">Valley brand kit ↗</a></div></footer>{% end %}

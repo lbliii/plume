@@ -18,13 +18,15 @@
   var MAX_BACKOFF = 30000;
   var cur = null;
   var last = null;
-  var saved = {}; // page url -> { m: manifest, lastId } for streams stopped by navigation, kept so Back can resume them
+  var saved = new Map(); // page url -> { m: manifest, lastId } for streams stopped by navigation, kept so Back can resume them
 
   function here() { return location.pathname + location.search; }
 
   function stop() {
     if (!cur) return;
-    saved[cur.url] = { m: cur.m, lastId: cur.lastId };
+    saved.delete(cur.url);
+    saved.set(cur.url, { m: cur.m, lastId: cur.lastId });
+    if (saved.size > 64) saved.delete(saved.keys().next().value);
     if (cur.es) cur.es.close();
     clearTimeout(cur.timer);
     cur = null;
@@ -37,7 +39,7 @@
   }
 
   function trim(el, keep) {
-    while (keep && el.children.length > keep) el.removeChild(el.firstElementChild);
+    while (Number.isSafeInteger(keep) && keep > 0 && el.children.length > keep) el.removeChild(el.firstElementChild);
   }
 
   // A restarted worker has a different sequence space. Recover only the live
@@ -68,6 +70,7 @@
   }
 
   function retry(c, fn) {
+    clearTimeout(c.timer);
     var wait = Math.min(MAX_BACKOFF, c.backoff) * (0.5 + Math.random());
     c.backoff = Math.min(MAX_BACKOFF, c.backoff * 2);
     c.timer = setTimeout(function () { if (cur === c) fn(c); }, wait);
@@ -75,16 +78,21 @@
 
   function resync(c, sub) {
     var revision = sub.revision;
-    fetch(c.url, { headers: { Accept: "text/html" }, credentials: "same-origin" })
+    fetch(c.url, { headers: { Accept: "text/html" }, credentials: "same-origin", cache: "no-store", redirect: "error" })
       .then(function (r) { return r.ok ? r.text() : null; })
       .then(function (text) {
-        if (!text || cur !== c || revision !== sub.revision) return;
+        if (cur !== c || revision !== sub.revision) return;
+        if (!text) throw new Error("No live snapshot");
         var doc = new DOMParser().parseFromString(text, "text/html");
         var fresh = doc.getElementById(sub.el);
         var el = document.getElementById(sub.el);
-        if (fresh && el) { el.innerHTML = fresh.innerHTML; trim(el, sub.keep); }
+        if (!fresh || !el) throw new Error("Missing live element");
+        el.innerHTML = fresh.innerHTML;
+        trim(el, sub.keep);
       })
-      .catch(function () {});
+      .catch(function () {
+        if (cur === c && revision === sub.revision && c.es) apply(c, {m:"restart"});
+      });
   }
 
   function apply(c, msg) {
@@ -94,8 +102,10 @@
       retry(c, restart);
       return;
     }
+    if (!Object.prototype.hasOwnProperty.call(c.subs, msg.s)) return;
     var sub = c.subs[msg.s];
-    if (!sub) return;
+    if (msg.m !== "resync" && (typeof msg.html !== "string" ||
+        (msg.m !== "replace" && !(msg.m === "append" && sub.mode === "append")))) return;
     sub.revision = (sub.revision || 0) + 1;
     if (msg.m === "resync") { resync(c, sub); return; }
     var el = document.getElementById(sub.el);
@@ -107,13 +117,14 @@
   }
 
   function open(c) {
+    clearTimeout(c.timer);
     var es = new EventSource(streamUrl(c), { withCredentials: true });
     c.es = es;
     es.addEventListener("plume", function (e) {
       if (cur !== c || c.es !== es) return;
-      if (e.lastEventId) c.lastId = e.lastEventId;
       var msg;
-      try { msg = JSON.parse(e.data); } catch (_) { return; }
+      try { msg = JSON.parse(e.data); } catch (_) { apply(c, {m:"restart"}); return; }
+      if (e.lastEventId && /^\d+$/.test(e.lastEventId)) c.lastId = e.lastEventId;
       if (msg && msg.m !== "restart") c.backoff = 1000;
       if (msg && msg.m !== "hello") apply(c, msg);
     });
@@ -130,7 +141,11 @@
   function start(m, since, backoff) {
     // A fresh same-URL render also replaces the starting cursor and generation.
     stop();
-    if (!m.url || !m.subs || !Object.keys(m.subs).length) { last = null; return; }
+    if (!m || !m.url || !m.subs || !Object.keys(m.subs).length) { last = null; return; }
+    if (m.v !== 1 || typeof m.url !== "string" || !/^\/(?![\/\\])/.test(m.url)) return;
+    try {
+      if (new URL(m.url, location.href).origin !== location.origin) return;
+    } catch (_) { return; }
     last = m;
     cur = { generation: m.generation || "", url: m.url, m: m, subs: m.subs, es: null, lastId: String(since != null ? since : (m.since || 0)), backoff: backoff || 1000, timer: 0 };
     open(cur);
@@ -139,7 +154,7 @@
   // Back or a bfcache restore put an old page on screen. A fresh manifest (a refetched page) has already
   // started its own stream by now; when none did, re-subscribe this URL from where it left off.
   function resume() {
-    var s = saved[here()];
+    var s = saved.get(here());
     if (!s || (cur && cur.url === here())) return;
     start(s.m, s.lastId);
   }

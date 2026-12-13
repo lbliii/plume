@@ -1,0 +1,12 @@
+@plume 1
+title = "Elevation profile"
+
+@layout
+{% def elevation(altitude: int) %}
+<figure class="elevation">
+  <figcaption>Elevation <strong>{{ altitude }} m</strong></figcaption>
+  <svg viewBox="0 0 440 110" role="img" aria-label="Two peaks rising above a valley">
+    <path d="M0 102 75 45 103 58 165 24 226 80 310 5 354 49 392 37 440 85 V110 H0Z"/>
+  </svg>
+</figure>
+{% end %}

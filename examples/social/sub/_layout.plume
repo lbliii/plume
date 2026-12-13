@@ -38,6 +38,17 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 22px 44px -22px rgba(36,44,86,.
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;background:rgba(255,255,255,.7);border:1px solid var(--edge)}
 .trail{border-left:3px solid transparent;border-image:var(--opal) 1;padding-left:12px;margin:10px 0}
 [x-cloak]{display:none}
+
+@media (max-width: 800px) {
+  .bar, .tabs, header, .row { flex-wrap: wrap; }
+  .tabs { gap: 2px; }
+  .tabs a { padding: 7px 10px; }
+  .grid, .grid > *, .row > *, header > * { min-width: 0; overflow-wrap: anywhere; }
+  img, input, select, textarea { max-width: 100%; box-sizing: border-box; }
+  [style*="grid-template-columns"] > * { min-width: 0; overflow-wrap: anywhere; }
+  aside[style*="sticky"] { position: static !important; }
+  [style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+}
 </style>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.8/dist/cdn.min.js"></script>
 <div class="shell" style="max-width:980px">

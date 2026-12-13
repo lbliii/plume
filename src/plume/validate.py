@@ -8,6 +8,7 @@ from pathlib import Path
 
 from kida import Template, SandboxedEnvironment
 
+from plume.local import bindings
 from plume.diagnostics import Report, did_you_mean
 from plume.shared import SharedData, ref_problem
 from plume.layout import TagScan, reserved_names
@@ -300,6 +301,7 @@ def find_elements(layout_source: str, first_line: int) -> dict[str, tuple[str, s
 
 
 def validate_interactions(doc: PlumeDocument, template: Template, report: Report) -> None:
+    bound = bindings(doc.layout.source)
     elements = find_elements(doc.layout.source, doc.layout.first_line)
     blocks = set(template.list_blocks())
     data = doc.data_by_name()
@@ -377,8 +379,11 @@ def validate_interactions(doc: PlumeDocument, template: Template, report: Report
                 inner = decl.type.inner if isinstance(decl.type, OptionalOf) else decl.type
                 if inner != Scalar("bool"):
                     report.error("BNG-419", f"{it.name}: toggle needs a bool state, but {decl.name} is {render_type(decl.type)}", line)
-            report.warn("BNG-422", f"{it.name}: do = {eff.__class__.__name__.removesuffix('Effect').lower()!r} is accepted but not compiled until milestone two", line,
-                        "use a form with a registered post action in a route tree, or remove this interaction")
+            if eff.state not in bound:
+                report.warn("BNG-422", f"{it.name}: no browser binding for {eff.state!r}", line,
+                            "add data-plume-text, data-plume-show or data-plume-pressed, or use a registered post action")
+            elif decl and bound[eff.state] - {"text"} and decl.type != Scalar("bool"):
+                report.error("BNG-425", f"{it.name}: show and pressed bindings require bool state", line)
 
 
 def _leaves(value: object, depth: int) -> list[tuple[list[str], object]]:

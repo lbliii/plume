@@ -20,7 +20,7 @@ that a checker can tell it exactly what is wrong in the same file.
 | Standalone file | Type-check and render a page or named block. The caller supplies host inputs. |
 | Route tree | Compose layouts and components. The Chirp integration runs registered posts, partial navigation and live updates. |
 | Static build | Export enumerable pages. A static file alone cannot execute server handlers. |
-| Proposed | Browser-side `set` and `toggle` effects and the self-contained compile target remain future work. |
+| Local state | Bound `set` and `toggle` effects run in the browser. The self-contained compile target remains future work. |
 
 ### Format rules
 
@@ -158,8 +158,8 @@ swap    = "outerHTML"       # post, optional
 | `do` | Needs | Meaning | Runtime support |
 |---|---|---|---|
 | `post` | `path`, `replace`, optional `swap` | Send the form or click to the server; swap one named block with the reply. | Plume runtime via `data-plume-*` attributes and a registered host handler |
-| `set` | `state`, `to` | Set a page-state value in the browser, no network. | Checked only, emits a warning |
-| `toggle` | `state` | Flip a page-state bool. | Checked only, emits a warning |
+| `set` | `state`, `to` | Set a page-state value in the browser, no network. | Requires an explicit browser binding |
+| `toggle` | `state` | Flip a page-state bool. | Requires an explicit browser binding |
 
 Rules:
 
@@ -168,7 +168,7 @@ Rules:
 * `path` is a site path starting with one `/`. `replace` must be a block the layout defines. `swap` is one of htmx's swap names.
 * `state` must name a data entry marked `state = true`, which must be a scalar with a written-out `value`. `toggle` needs a bool; `to` must fit the state's type.
 * A `post` form should still say `method="post" action="<path>"` itself, so it works with no JavaScript. Missing, that is a warning.
-* `set` and `toggle` are accepted and checked but do nothing until milestone two. Each produces a warning saying so.
+* Use a literal `data-plume-text`, `data-plume-show` or `data-plume-pressed` attribute naming the state in the same layout. Show and pressed require bool. Unbound effects warn and stay inert. See [local state](docs/local.md).
 
 Route-tree posts use the [form submission runtime](docs/design/form-submissions.md).
 The host registers the handlers with `plume.actions.Actions`. Rendering
@@ -189,7 +189,7 @@ file line, a message and a hint. Errors stop a page from loading; warnings do no
 | BNG-201 to 231 | @data: bad entry shape (unknown key, missing type, not exactly one source, `default` without `input`), bad type text, unknown record, value does not fit its type, reserved or badly cased names, state rules, file path rules, missing or unreadable file |
 | BNG-240 to 248 | @data: shared = and query = entries (docs/design/shared-data-folder.md) |
 | BNG-301 to 314 | @layout: Kida syntax error, Kida warnings (BNG-302), banned tag, bad or duplicate block name, undeclared name, unknown record field, unused data (warning), unknown `page` field |
-| BNG-401 to 422 | @interactions: shape, unknown event or action, missing id, event does not fit the element, bad path, unknown block, bad swap, state problems, duplicate element and event, missing no-JavaScript fallback (warning), set/toggle not compiled yet (warning) |
+| BNG-401 to 425 | @interactions: shape, unknown event or action, missing id, event does not fit the element, bad path, unknown block, bad swap, state problems, duplicate element and event, missing no-JavaScript fallback (warning), missing local binding (warning), invalid boolean binding |
 
 The CLI reports BNG-109 for an unreadable check input, including invalid
 UTF-8. See the README for the versioned JSON output and strict warning policy.
@@ -292,7 +292,7 @@ From **Chirp** (not edited here):
 
 ## 15. Known limits
 
-* `set` and `toggle` are checked and warn that they are not compiled.
+* Bound `set` and `toggle` actions use a small inline runtime in full documents.
 * The element check is textual. It finds ids written as plain `id="..."` in the layout and cannot see ids computed in `{{ }}`.
 * Names assigned by tags are found with Kida's lexer, which does not skip `{% raw %}` blocks.
 * Field checks follow typed records through loops and subscripts. Dynamic values can still require a runtime check.
@@ -352,3 +352,14 @@ expressions remain subject to runtime checks.
 Page rendering rejects JavaScript, VBScript and data schemes in link and
 form destinations. These checks cover specific mistakes in trusted page
 templates. They do not sanitize arbitrary HTML or evaluate JavaScript.
+
+## Experimental document sites in 0.2
+
+[Migration](docs/migration.md) generates a native route tree with a version 1
+`.plume-site.json` manifest. Its `routes` object maps stable view keys to
+root-relative URL paths. Its `files`, `scripts` and `styles` arrays declare
+public text files and ordered document resources. The manifest selects full
+document loads for that tree. Existing trees without a manifest keep their
+prior navigation behavior. BNG-570 reports invalid public asset declarations.
+BNG-571 reports route, view or fragment drift. The page grammar stays at
+`@plume 1`.

@@ -1,0 +1,6 @@
+@plume 1
+title = "Routes"
+lang = "en"
+
+@layout
+{% def route_path(key: str) %}{% if key == "home" %}/{% elif key == "publishing" %}/product/publishing{% elif key == "agents" %}/product/agents{% elif key == "editions" %}/product/editions{% elif key == "studio" %}/product/studio{% elif key == "onboarding" %}/use-cases/onboarding{% elif key == "api" %}/use-cases/api{% elif key == "support" %}/use-cases/support{% elif key == "migration" %}/use-cases/migration{% elif key == "enterprise" %}/enterprise{% elif key == "start" %}/start{% elif key == "installation" %}/docs/installation{% elif key == "quickstart" %}/docs/quickstart{% elif key == "check" %}/docs/check{% elif key == "design" %}/design{% else %}/_missing{% end %}{% end %}

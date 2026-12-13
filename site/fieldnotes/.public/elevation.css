@@ -1,0 +1,4 @@
+.elevation { border:1px solid #97b09f; border-radius:1rem; margin:0; overflow:hidden; color:#194c3a; background:#e2eddf }
+.elevation figcaption { display:flex; align-items:baseline; justify-content:space-between; padding:1rem; font-size:1rem }
+.elevation strong { font:italic 1.8rem Georgia; font-variant-numeric:tabular-nums }
+.elevation svg { width:100%; display:block; fill:#398362; stroke:#194c3a; stroke-width:2; stroke-linejoin:round }

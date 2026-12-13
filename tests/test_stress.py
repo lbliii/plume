@@ -36,5 +36,14 @@ def test_stress_page_renders_as_a_document(stress, name):
 
 def test_dashboard_charts_are_server_drawn(stress):
     html = Page.load(stress / "dashboard.plume").render_document()
-    assert "<script" not in html
-    assert html.count("<polyline") == 5  # four sparklines and the main chart
+    initial, *views = html.split("<template")
+    assert "<script" not in initial
+    assert initial.count("<polyline") == 5  # four sparklines and the main chart
+    assert len(views) == 9
+    assert all(view.count("<polyline") == 5 for view in views)
+
+
+def test_blog_maps_literal_template_examples(stress):
+    from plume.roundtrip import inspect_page
+
+    inspect_page(stress / "blog.plume")

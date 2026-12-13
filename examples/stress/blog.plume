@@ -133,7 +133,7 @@ aside ul { list-style: none; margin: 0; padding: 0; }
 
 <div class="hero"><img src="{{ assets.images.hero }}" alt="Soft hills under a low orange sun"></div>
 
-<header class="titleblock">
+<header class="titleblock" data-component="article-title">
   <div class="kicker">Craft &middot; Essay</div>
   <h1>One file, one page</h1>
   <p class="deck">What changes when a page's data, layout and clicks all live in the same place, and what stubbornly does not.</p>

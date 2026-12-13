@@ -1,0 +1,84 @@
+@plume 1
+title = "Furatena — Documentation for people and agents"
+lang = "en"
+
+@data
+[types.Example]
+label = "str"
+path = "str"
+title = "str"
+copy = "str"
+snippet = "str"
+
+[types.Step]
+title = "str"
+text = "str"
+
+[types.Story]
+id = "str"
+name = "str"
+tag = "str"
+group = "str"
+line = "str"
+accent = "str"
+summary = "str"
+action = "str"
+detail = "str"
+intro = "str"
+doc = "str"
+next = "str"
+related = "str"
+samples = "list[Example]"
+steps = "list[Step]"
+
+[types.Topic]
+slug = "str"
+title = "str"
+text = "str"
+code = "str"
+
+[types.Guide]
+id = "str"
+title = "str"
+group = "str"
+lead = "str"
+path = "str"
+next = "str"
+next_title = "str"
+sections = "list[Topic]"
+
+[guides]
+type = "list[Guide]"
+shared = "guides"
+
+[stories]
+type = "list[Story]"
+shared = "stories"
+
+@layout
+
+
+<a class="skip" href="#main">Skip to content</a>
+{{ shell_header(stories) }}
+<main id="main" tabindex="-1">
+{% block content %}{% end %}
+
+</main>
+{{ shell_finder() }}
+{{ shell_appearance() }}
+
+{{ shell_footer(stories) }}
+<div role="status" id="toast"></div>
+<template id="search-index">
+{% for guide in guides %}
+<span data-group="Docs" data-slug="{{ guide.id }}" data-label="{{ guide.title }}" data-detail="{{ guide.lead }}"></span>
+{% for section in guide.sections %}
+<span data-group="Docs" data-slug="{{ guide.id }}/{{ section.slug }}" data-label="{{ section.title }}" data-detail="{{ guide.title }}">{{ section.text }} {{ section.code }}</span>
+{% end %}{% end %}
+{% for item in stories %}
+<span data-group="{% if item.group == "Use cases" %}Use cases{% else %}Product{% end %}" data-slug="{{ item.id }}" data-label="{{ item.name }}" data-detail="{{ item.summary }}">{{ item.intro }} {{ item.detail }} {% for sample in item.samples %}{{ sample.title }} {{ sample.copy }} {{ sample.snippet }}{% end %}</span>
+{% end %}
+<span data-group="Product" data-slug="start" data-label="Get started" data-detail="Setup, serve and evaluate the example catalog."></span>
+<span data-group="Product" data-slug="home/example" data-label="Sample report" data-detail="Compare retrieval results before and after a change."></span>
+<span data-group="Product" data-slug="design" data-label="Design system" data-detail="Compare Valley, Gilded and Engraved styles."></span>
+</template>

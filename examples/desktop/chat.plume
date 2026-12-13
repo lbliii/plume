@@ -91,6 +91,18 @@ body { font: 400 13px/1.4 var(--sans); color: var(--ink); background: #e9e7f6; -
 .comp input[type=text] { flex: 1; border: 0; outline: none; background: transparent; font: inherit; font-size: 13.5px; color: var(--ink); height: 100%; }
 .send { width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; cursor: pointer; background: linear-gradient(135deg, #5b8cff, #a46bff 60%, #d56bd8); background-size: 200% 200%; box-shadow: 0 2px 8px rgba(120,90,230,.45); } .send:hover { animation: sheen 2s linear infinite; } .send:focus-visible { outline: 2px solid #7a6cff; outline-offset: 2px; } .send svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .attach { position: relative; overflow: hidden; } .attach input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+@media (max-width: 700px) {
+  .app { flex-direction: column; }
+  .side { width: 100%; min-width: 0; max-width: none; height: 140px; resize: none; }
+  .top { float: left; position: absolute; right: 0; }
+  .lights { display: none; }
+  .find { margin-right: 48px; }
+  .list { display: flex; }
+  .cv { min-width: 204px; }
+  .msgs { padding-inline: 10px; }
+  .comp .field, .comp input[type=text] { min-width: 0; }
+  .hd .nm { min-width: 0; overflow: hidden; }
+}
 </style>
 
 {% def glyph(name: str) %}<svg viewBox="0 0 24 24" aria-hidden="true">{{ assets.icons[name] | safe }}</svg>{% end %}

@@ -1,0 +1,7 @@
+{
+  "prefixes": {"guides": "docs"},
+  "tabs": {"start/evaluate": "Evaluate"},
+  "files": ["day.svg", "dusk.svg", "night.svg", "Valley.html", "theme.css", "motion.js", "navigation.js"],
+  "styles": ["theme.css"],
+  "scripts": ["motion.js", "navigation.js"]
+}
