@@ -32,9 +32,9 @@ data, Kida templates and interactions. As the project grows, give pages real URL
 and move common pieces into components. Assemble that project into one editable
 document whenever you need the full context again.
 
-**0.2.0rc1 is a release candidate.** [Website](https://lbliii.github.io/plume/) · [Gallery](https://lbliii.github.io/plume/gallery.html)
+**0.2.0rc2 is a release candidate.** [Website](https://lbliii.github.io/plume/) · [Gallery](https://lbliii.github.io/plume/gallery.html)
 
-Install the candidate with `python -m pip install plume-pages==0.2.0rc1`.  From a checkout with Python 3.14 and uv, try
+Install the candidate with `python -m pip install plume-pages==0.2.0rc2`.  From a checkout with Python 3.14 and uv, try
 a two-route example. Use a fresh path for each output.
 
 ```sh
@@ -57,6 +57,10 @@ provide partial navigation, kept state, live updates and registered form handler
 with a compatible host. [Local state](docs/local.md) supports explicitly bound `set` and `toggle` effects without a host.
 
 ### Plume 0.2 release candidate
+
+RC2 checks each named block independently when splitting a page. Automatic
+landmarks that contain blocks stay in page scope. See [named blocks](docs/roundtrip.md#named-blocks)
+for ownership changes and recovery from an affected RC1 split.
 
 [Round-trip editing](docs/roundtrip.md) maps a standalone Plume page to shared
 components, assembles one editable file, and checks which sources and rendered
