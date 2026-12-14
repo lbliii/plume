@@ -6,6 +6,12 @@ Migration creates a separate app. It keeps shared components, a common
 layout, one data file for each declared collection and a small page per URL.
 Every full page request renders one view. Direct URLs work without JavaScript.
 
+A standalone page's named blocks have no automatic owner after the page
+becomes several routes. Both planning and generation reject these sources
+before writing. Use [split](roundtrip.md#named-blocks) to retain the
+page's fragment API, or explicitly design the route and layout blocks
+before moving to a multi-page app.
+
 ## Plan first
 
 ```sh

@@ -10,6 +10,7 @@ from html.parser import HTMLParser
 
 from kida.lexer import tokenize
 
+from plume.diagnostics import Diagnostic
 from plume.model import PlumeDocument
 
 
@@ -24,6 +25,7 @@ class Element:
     tag: str
     key: str | None
     label: str
+    explicit: bool
 
 
 class Elements(HTMLParser):
@@ -66,9 +68,9 @@ class Elements(HTMLParser):
         )
         if not selected:
             if self.stack and tag == self.stack[-1][0]:
-                self.stack.append((tag, None, None, None))
+                self.stack.append((tag, None, None, None, False))
             return
-        if "data-page" in attr and any(k is not None for _, _, k, _ in self.stack):
+        if "data-page" in attr and any(k is not None for _, _, k, _, _ in self.stack):
             raise ValueError("Overlapping view boundaries")
         start = self.position()
         key = None
@@ -85,14 +87,15 @@ class Elements(HTMLParser):
                 raise ValueError("Expected one quoted data-page value")
             a, b = matches[0].span(2)
             key = self.source[start + a : start + b]
-        self.stack.append((tag, start, key, attr.get("data-component") or attr.get("id") or tag))
+        label = attr.get("data-component") or attr.get("id") or tag
+        self.stack.append((tag, start, key, label, "data-component" in attr))
 
     def handle_endtag(self, tag):
         if self.stack and tag == self.stack[-1][0]:
-            _, start, key, label = self.stack.pop()
+            _, start, key, label, explicit = self.stack.pop()
             if start is not None:
                 self.items.append(
-                    Element(start, self.source.index(">", self.position()) + 1, tag, key, label)
+                    Element(start, self.source.index(">", self.position()) + 1, tag, key, label, explicit)
                 )
 
 
@@ -187,19 +190,43 @@ def views(rendered: str) -> dict[str, str]:
     return {key: shell + body for key, body in bodies.items()}
 
 
-def boundaries(raw: bytes, doc: PlumeDocument, context: dict, rendered: str) -> tuple[list[dict], list[dict]]:
+def boundaries(
+    raw: bytes, doc: PlumeDocument, context: dict, rendered: str
+) -> tuple[list[dict], list[dict], list[Diagnostic]]:
     """Offsets are half-open byte ranges in the original UTF-8 file, including any BOM."""
     source = raw.decode()
     layout = doc.layout.source
     masked, blocks, names = _scan(layout)
     data = doc.data_by_name()
     cuts = []
+    skipped = []
+    normalized = _lines(layout)
+    fragments = [block for block in blocks if block.words[0] == "block"]
+
+    def protected(a, b, label, *, explicit=False):
+        # Importing a def does not export its blocks to the calling page.
+        # Check every ancestor before assigning owners, including partial overlaps.
+        affected = sorted(f.words[1] for f in fragments if a < f.end and f.start < b)
+        if not affected:
+            return False
+        line = doc.layout.first_line + bisect_right(normalized, a) - 1
+        noun = "block" if len(affected) == 1 else "blocks"
+        names = ", ".join(map(repr, affected))
+        if explicit:
+            raise ValueError(f"Line {line}: cannot extract {label} overlapping named {noun} {names}")
+        message = f"Skipped {label} extraction to keep named {noun} {names} in page scope"
+        skipped.append(Diagnostic("BNG-525", "warning", message, line))
+        return True
+
     for block in blocks:
-        if block.words[0] == "def":
+        if block.words[0] == "def" and not protected(block.start, block.end, block.words[1]):
             cuts.append((block.start, block.end, block.words[1], "definition", []))
     elements = Elements(layout, masked)
     for e in elements.items:
         a, b = e.start, e.end
+        label = "data-page" if e.key is not None else "data-component" if e.explicit else e.tag
+        if protected(a, b, label, explicit=e.explicit or e.key is not None):
+            continue
         outer = [block for block in blocks if block.start < a < block.end]
         if any(block.words[0] == "def" for block in outer):
             continue
@@ -237,7 +264,6 @@ def boundaries(raw: bytes, doc: PlumeDocument, context: dict, rendered: str) -> 
         cuts.append((a, b, name.replace("-", "_"), kind, keys))
 
     original = _lines(source)
-    normalized = _lines(layout)
     byte_lines = [0]
     for a, b in itertools.pairwise(original):
         byte_lines.append(byte_lines[-1] + len(source[a:b].encode()))
@@ -288,4 +314,4 @@ def boundaries(raw: bytes, doc: PlumeDocument, context: dict, rendered: str) -> 
             owner = next((name for a, b, name, _, _ in reversed(cuts) if a <= offset < b), None)
             locations.append({"line": doc.layout.first_line + line_index(offset), "owner": owner})
         suggestions.append({"selector": selector, "locations": locations})
-    return result, suggestions
+    return result, suggestions, skipped

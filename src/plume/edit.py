@@ -11,9 +11,9 @@ from plume.diagnostics import Report
 from plume.parser import parse
 from plume.roundtrip import (
     MAP,
+    checked_source,
     digest,
     expand,
-    flatten,
     separate_output,
     snapshot,
     write,
@@ -33,13 +33,14 @@ def _marker(name):
     return MARK + b"source " + json.dumps(name).encode() + b"\n"
 
 
-def _decode(raw, base):
+def _candidate(raw, base):
     header = _header(base)
     if not raw.startswith(header):
         raise ValueError("Stale project or unsupported edit file. Reassemble and rebase edits.")
     pos = len(header)
     result = {}
-    for name, original in flatten(base).items():
+    originals = checked_source(base)
+    for name, original in originals.items():
         marker = _marker(name)
         if not raw.startswith(marker, pos):
             raise ValueError("Missing or altered boundary: " + name)
@@ -62,7 +63,7 @@ def _decode(raw, base):
         pos = end + len(END)
     if pos != len(raw):
         raise ValueError("Unexpected trailing source")
-    return result
+    return base if result == originals else expand(base, result)
 
 
 def _declarations(raw):
@@ -98,9 +99,20 @@ def _render(project):
         if issues:
             raise ValueError(issues[0].format())
         if MAP in project:
-            pages = views(tree.page("page.plume").render())
+            page = tree.page("page.plume")
+            # A standalone block is callable independently of the active hash view.
+            blocks = {name: page.render_block(name) for name in page.blocks}
+            pages = {key: (html, blocks) for key, html in views(page.render()).items()}
         else:
-            pages = {url: tree.render(url) for url in urls}
+            pages = {}
+            for url in urls:
+                route, params = tree.match(url)
+                blocks = {
+                    (rel, name): tree.render_region(rel, name, params, url=url)
+                    for rel in (*route.layouts, route.page)
+                    for name in tree.page(rel).blocks
+                }
+                pages[url] = tree.render(url), blocks
         info = describe(root)
 
         def clean(val):
@@ -117,9 +129,7 @@ def _render(project):
 def assemble(root: Path, out: Path, assets=()):
     separate_output(root, out)
     base = snapshot(root, assets)
-    source = flatten(base)
-    if expand(base, source) != base:
-        raise ValueError("Source does not round-trip")
+    source = checked_source(base)
     pages, _, diagnostics = _render(base)
     chunks = [_header(base)]
     for name, raw in source.items():
@@ -139,8 +149,7 @@ def assemble(root: Path, out: Path, assets=()):
 
 def review(root: Path, edit: Path, out: Path | None = None, owners=(), allowed=(), assets=()):
     base = snapshot(root, assets)
-    source = _decode(edit.read_bytes(), base)
-    candidate = expand(base, source)
+    candidate = _candidate(edit.read_bytes(), base)
     before, contract, diagnostics = _render(base)
     after, new_contract, new_diagnostics = _render(candidate)
     if contract != new_contract or set(before) != set(after):
