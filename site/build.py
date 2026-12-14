@@ -83,6 +83,15 @@ def preview(path, root, sites, key, table):
         return m[1] + prefix + sites[route] + raw[len(dest.path) :]
 
     html = re.sub(r"""(\b(?:href|src)=["'])(/[^"']*)""", relative, html)
+    # Offline examples have no POST backend. Keep the example endpoint
+    # inspectable and block native submission even if JavaScript is off.
+    if "<form" in html or key == "live/runs":
+        html = re.sub(r'(<form\b[^>]*?\s)action="(/[^"]*)"', r'\1data-host-action="\2"', html)
+        html = html.replace(
+            "<head>",
+            """<head><meta http-equiv="Content-Security-Policy" content="form-action 'none'">""",
+            1,
+        )
     if key == "gilded":
         routes = root / "_site/routes.js"
         if routes.exists():

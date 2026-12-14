@@ -5,3 +5,6 @@ __pycache__/
 .hypothesis/
 /build/
 /dist/
+
+# Isolated Furatena checkout for documentation
+/.publisher/

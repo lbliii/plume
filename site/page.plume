@@ -19,8 +19,9 @@ default = "index"
   <a href="index.html" class="brand"><img alt="" src="mark.svg" width="36" height="36">Plume</a>
   <nav aria-label="Main">
   {% for key in ["how","gallery","docs"] %}
-    <a href="{{ key }}.html"{% if key == screen %} aria-current="page"{% end %}>{{ "How it works" if key == "how" else "Gallery" if key == "gallery" else "Docs" }}</a>
+    <a href="{{ key }}.html"{% if key == screen %} aria-current="page"{% end %}>{{ "How it works" if key == "how" else "Gallery" if key == "gallery" else "Tutorial" }}</a>
   {% end %}
+    <a href="https://lbliii.github.io/plume/docs/">Docs</a>
   </nav>
   <button id="theme" aria-label="Switch color theme">◐</button>
   <a class="btn small" href="docs.html#start">Get started ↗</a>

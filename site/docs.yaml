@@ -1,0 +1,51 @@
+presentation:
+  layout: docs
+  skin: lagoon
+  trusted_capabilities:
+  - scripts
+site:
+  name: Plume
+  tagline: Single-file pages
+  description: Keep the data, layout and interactions together. Validate the file
+    before connecting a handler or starting a server.
+  mark: P
+  home:
+    cta_primary:
+      label: Render a page
+      href: /docs/get-started/
+    cta_secondary:
+      label: Read the format
+      href: /docs/
+  navigation:
+    documentation:
+      menu_label: Documentation
+      dropdown_href: /docs/
+      overview:
+        href: /docs/
+        kicker: Explore
+        title: Plume
+        blurb: Keep the data, layout and interactions together. Validate the file
+          before connecting a handler or starting a server.
+      links:
+      - href: /docs/get-started/
+        label: Render a page
+        blurb: Single-file pages
+        icon: book-open
+      - href: /docs/
+        label: Read the format
+        blurb: Plume documentation
+        icon: code
+    develop:
+      menu_label: Tools
+      dropdown_href: /develop/
+      overview:
+        href: /develop/
+        kicker: Plume
+        title: Documentation tools
+        blurb: Explore the catalog and machine-readable reference.
+      links:
+      - href: /develop/
+        label: Catalog and exports
+        blurb: Find Markdown, search and agent resources.
+        icon: code
+mounts: mounts.yaml

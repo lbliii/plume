@@ -1,6 +1,30 @@
 # Plume
 
-**Edit a whole site in one file. Review the change where it belongs.**
+**Check and render one page from one file**
+
+Keep the data, layout and interactions together. Validate the file before connecting a handler or starting a server.
+
+[Guide](site/content/docs/get-started/_index.md) · [Format](SPEC.md) · [Architecture](docs/architecture-guide.md)
+
+**Python 3.14+**
+
+```bash
+pip install plume-pages
+```
+
+Save the following as `welcome.plume`.
+
+```text
+@plume 1
+title = "Welcome"
+route = "/"
+
+@layout
+<main><h1>{{ page.title }}</h1></main>
+```
+
+Run `plume check --strict welcome.plume` and then `plume render welcome.plume`.
+The output contains a Welcome heading. A standalone file needs no server.
 
 Plume is a Python page format and toolkit for people and coding agents working on
 server-rendered applications. Start with a single `.plume` file containing typed

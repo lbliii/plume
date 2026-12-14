@@ -36,6 +36,12 @@ def check(browser, out):
         page.set_viewport_size({"width": width, "height": 900})
         for file in pages:
             visit(file)
+            if page.locator('form[action^="/"]').count():
+                errors.append(f"{file} points at a host-only form endpoint")
+            if page.locator("form").count() and not page.locator(
+                """meta[http-equiv="Content-Security-Policy"][content="form-action 'none'"]"""
+            ).count():
+                errors.append(f"{file} allows native form submission in an offline example")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth + 1"):
                 errors.append(f"{file} overflows at {width}px")
             if page.evaluate("Array.from(document.images).some(img=>!img.naturalWidth)"):
