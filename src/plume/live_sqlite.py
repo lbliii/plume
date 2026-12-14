@@ -15,7 +15,13 @@ from contextvars import Context
 from pathlib import Path
 from typing import Any
 
-from plume.live import Connection, LiveError, LiveHub, TooManyConnections, _Topic
+from plume.live import Connection, LiveError, LiveEvent, LiveHub, TooManyConnections, _Topic
+
+
+# Let adjacent commits share a query. After four consecutive local wakeups,
+# return to the default polling cadence until the next quiet interval.
+_BATCH_WINDOW = 0.003
+_DEFAULT_POLL = 0.05
 
 
 class SQLiteLiveHub(LiveHub):
@@ -26,7 +32,7 @@ class SQLiteLiveHub(LiveHub):
     Each event loop owns its connections and one reader while subscribed.
     """
 
-    def __init__(self, path: str | Path, *, poll_interval: float = 0.05, **options: Any) -> None:
+    def __init__(self, path: str | Path, *, poll_interval: float = _DEFAULT_POLL, **options: Any) -> None:
         super().__init__(**options)
         if str(path) in ("", ":memory:"):
             raise ValueError("SQLiteLiveHub needs a local file path")
@@ -36,6 +42,7 @@ class SQLiteLiveHub(LiveHub):
         self.poll_interval = poll_interval
         self._lock = threading.Lock()
         self._readers: dict[asyncio.AbstractEventLoop, _Reader] = {}
+        self._armed: dict[asyncio.AbstractEventLoop, asyncio.Event] = {}
         self._initialize()
 
     @contextmanager
@@ -128,6 +135,15 @@ class SQLiteLiveHub(LiveHub):
                 db.execute("DELETE FROM plume_events WHERE topic=?", (oldest,))
                 db.execute("DELETE FROM plume_topics WHERE topic=?", (oldest,))
             db.execute("UPDATE plume_meta SET head=?, forgotten=? WHERE id=1", (seq, forgotten))
+        # Commit first. One pending callback per loop is enough for a burst.
+        with self._lock:
+            armed, self._armed = self._armed, {}
+        for loop, changed in armed.items():
+            try:
+                loop.call_soon_threadsafe(changed.set, context=Context())
+            except RuntimeError:
+                if not loop.is_closed():
+                    raise
         return seq
 
     def _read(self, requests: list[tuple[tuple[str, ...], int]]) -> tuple[int, dict[str, _Topic]]:
@@ -187,7 +203,7 @@ class SQLiteLiveHub(LiveHub):
             reader = self._readers.get(loop)
             if reader is None:
                 reader = self._readers[loop] = _Reader(self)
-            conn = Connection(self, names, self.queue_size)
+            conn = _SQLiteConnection(self, names, self.queue_size, reader)
             reader.cursors[conn] = cursor
             self._connections.add(conn)
         reader.start()
@@ -198,9 +214,11 @@ class SQLiteLiveHub(LiveHub):
         with self._lock:
             self._connections.remove(conn)
             reader = self._readers[loop]
+            reader.skipped.discard(conn)
             del reader.cursors[conn]
             if reader.cursors:
                 return
+            self._armed.pop(loop, None)
             del self._readers[loop]
         reader.stop()
 
@@ -211,12 +229,31 @@ class SQLiteLiveHub(LiveHub):
             loop.call_soon_threadsafe(reader.close)
 
 
+class _SQLiteConnection(Connection):
+    """Resume a skipped read when this consumer finishes its pending batch."""
+
+    def __init__(self, hub: SQLiteLiveHub, names: tuple[str, ...], size: int, reader: _Reader) -> None:
+        super().__init__(hub, names, size)
+        self._reader = reader
+
+    async def get(self, timeout: float | None = None) -> LiveEvent | None:
+        event = await super().get(timeout)
+        if event and not self.queued and not self._snapshots and self in self._reader.skipped:
+            self._reader.skipped.remove(self)
+            self._reader.draining = True
+            self._reader.changed.set()
+        return event
+
+
 class _Reader:
     """Loop-local subscription state. No background work without consumers."""
 
     def __init__(self, hub: SQLiteLiveHub) -> None:
         self.hub = hub
         self.cursors: dict[Connection, int] = {}
+        self.skipped: set[Connection] = set()
+        self.changed = asyncio.Event()
+        self.draining = False
         self.task: asyncio.Task | None = None
 
     def start(self) -> None:
@@ -235,9 +272,19 @@ class _Reader:
 
     async def run(self) -> None:
         try:
+            loop = asyncio.get_running_loop()
+            interval = self.hub.poll_interval
+            earliest = 0.0
+            spacing = 0.0
             while self.cursors:
+                # Arm before the read so a commit racing the query cannot go unnoticed.
+                self.changed.clear()
+                self.draining = False
+                with self.hub._lock:
+                    self.hub._armed[loop] = self.changed
                 # Slow readers drain their local batch before fetching another.
                 waiting = {c: n for c, n in self.cursors.items() if not c.queued and not c._snapshots}
+                self.skipped = self.cursors.keys() - waiting.keys()
                 if waiting:
                     requests = [(conn.topics, since) for conn, since in waiting.items()]
                     head, history = await asyncio.to_thread(self.hub._read, requests)
@@ -246,7 +293,20 @@ class _Reader:
                             conn._replay(history, since, head)
                             self.cursors[conn] = head
                     del history
-                await asyncio.sleep(self.hub.poll_interval)
+                deadline = loop.time() + interval
+                try:
+                    await asyncio.wait_for(self.changed.wait(), interval)
+                except TimeoutError:
+                    spacing = 0.0
+                    continue
+                if self.draining:
+                    continue
+                # Batch adjacent commits without postponing the periodic poll.
+                now = loop.time()
+                target = min(deadline, max(now + _BATCH_WINDOW, earliest))
+                await asyncio.sleep(max(0.0, target - now))
+                spacing = min(interval, _DEFAULT_POLL, spacing + _DEFAULT_POLL / 4)
+                earliest = loop.time() + spacing
         except sqlite3.Error, LiveError, json.JSONDecodeError:
             logging.getLogger("plume.live").exception("shared live reader failed; disconnecting subscribers")
         finally:

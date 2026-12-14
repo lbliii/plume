@@ -1,6 +1,7 @@
 """Publication order, retention and lifecycle for the shared Plume hub."""
 
 import asyncio
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -145,5 +146,57 @@ def test_reader_failure_closes_stream_and_does_not_switch_databases(tmp_path, ca
             assert stream.closed
         assert old.connection_count == 0
         assert "shared live reader failed" in caplog.text
+
+    asyncio.run(run())
+
+
+
+def test_local_commit_during_read_wakes_every_worker_loop(tmp_path):
+    # Force the first snapshot to finish just before a commit. A lost wake would
+    # leave both readers waiting for the 30 second fallback.
+    hub = SQLiteLiveHub(tmp_path / "live.db", poll_interval=30)
+    snapshot = threading.Barrier(3, timeout=5)
+    release = threading.Event()
+    read = hub._read
+
+    def delayed(requests):
+        result = read(requests)
+        if result[0] == 0:
+            snapshot.wait()
+            assert release.wait(5)
+        return result
+
+    hub._read = delayed
+
+    async def consume():
+        async with hub.connect(["a"], since=0) as stream:
+            event = await stream.get(timeout=2)
+            assert (event.seq, event.payload) == (2, "visible")
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(asyncio.run, consume()) for _ in range(2)]
+        try:
+            snapshot.wait()
+            hub.publish("other", "unrelated")
+            hub.publish("a", "visible")
+        finally:
+            release.set()
+        for future in futures:
+            future.result(timeout=5)
+    assert not hub._armed and not hub._readers
+
+
+def test_slow_subscriber_catches_up_after_a_skipped_read(tmp_path):
+    hub = SQLiteLiveHub(tmp_path / "live.db", poll_interval=30)
+
+    async def run():
+        async with hub.connect(["a"]) as fast, hub.connect(["a"]) as slow:
+            await hub.publish_async("a", "first")
+            assert (await fast.get(timeout=2)).payload == "first"
+            await hub.publish_async("a", "next")
+            assert (await fast.get(timeout=2)).payload == "next"
+            assert (await slow.get(timeout=2)).payload == "first"
+            assert (await slow.get(timeout=2)).payload == "next"
+        assert not hub._armed
 
     asyncio.run(run())
