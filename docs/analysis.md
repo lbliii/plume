@@ -79,7 +79,7 @@ The optimizer checks combined encoded cost, including the longer HTML references
 Install the optional browser dependency and Playwright Chromium in a local development environment. These commands execute trusted site scripts. Run them only on code you trust.
 
 ```sh
-python -m pip install './plume_pages-0.2.0rc1-py3-none-any.whl[browser]'
+python -m pip install './plume_pages-0.2.0rc2-py3-none-any.whl[browser]'
 python -m playwright install chromium
 plume analyze app --browser --route /docs/installation --samples 3
 plume analyze app --browser --samples 3 --html > desktop.html
