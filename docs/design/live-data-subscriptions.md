@@ -210,6 +210,12 @@ directory. Use separate files for separate apps or environments.
   reader while it has subscribers. It polls every 50 ms by default, reads each
   changed topic once per poll and dispatches to authorized connections on that
   loop. Adjust `poll_interval` in seconds to trade latency for disk activity.
+  A commit on the same hub wakes its readers early. They batch nearby writes
+  for up to 3 ms and increase the spacing between queries during bursts, up to
+  50 ms or the configured interval, whichever is shorter. A quiet poll resets
+  the spacing. A slow subscriber can also request a catch-up read after draining
+  a skipped batch. This can increase reads during active use. Other processes
+  still rely on polling. Every event comes from committed SQLite history.
   Each transaction opens and closes its own SQLite connection.
 * The database keeps its generation across worker restarts. Stream authorization
   runs on every reconnect. On a read error the reader logs the error and closes
