@@ -28,6 +28,7 @@ default = "index"
 </header>
 <main id="content">
 {% if screen == "index" %}
+<!-- review motion -->
 <section class="intro">
   <div class="veil" aria-hidden="true"></div>
   <div class="opening">
@@ -38,10 +39,10 @@ default = "index"
   </div>
   <div class="study" id="study">
     <div class="label"><strong id="example-name"></strong><span>Recorded review</span></div>
-    <div class="switch"><button data-edit="0">Page copy</button><button data-edit="1">Shared navigation</button></div>
+    <div class="switch"><button data-fura-cue data-edit="0">Page copy</button><button data-fura-cue data-edit="1">Shared navigation</button></div>
     <div class="diff"><code id="old"></code><code id="new"></code></div>
     <div class="facts"><span>Source file</span><code id="owner"></code></div>
-    <div class="facts"><span>Pages changed</span><b id="count"></b></div>
+    <div class="facts"><span>Pages changed</span><b id="count" aria-live="polite"></b></div>
     <div id="marks"></div>
     <a id="study-link">Open the example →</a>
   </div>
