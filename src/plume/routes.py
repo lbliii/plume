@@ -27,9 +27,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from plume import enhance, local
+from plume import enhance, local, motion
 from plume.components import COMPONENTS_DIR, ComponentCatalog, TypeMode
-from plume.diagnostics import PlumeError, PlumeNotFound, PlumeQueryError, did_you_mean
+from plume.diagnostics import Report, PlumeError, PlumeNotFound, PlumeQueryError, did_you_mean
 from plume.model import FileSource, InputSource, Interaction, PostEffect, SharedSource
 from plume.shared import DATA_DIR, SharedData
 from plume.site import Site
@@ -48,6 +48,7 @@ NAV = "nav"  # optional layout block, re-rendered on every navigation
 NAV_PREFIX = "plume-nav-"
 RESERVED_ID_PREFIXES = (SLOT_PREFIX, NAV_PREFIX)
 MAX_LAYOUT_DEPTH = 8  # layouts in one chain; deeper trees are an error (BNG-540)
+LOCAL_SWAP = "innerHTML transition:false show:window:top"
 SWAP = "innerHTML transition:true show:window:top"  # how a slot is swapped on a boosted click
 
 _PARAM = re.compile(r"^\{([a-z][a-z0-9_]*)\}$")
@@ -130,6 +131,9 @@ class RouteTree:
     shared: SharedData = field(default_factory=SharedData.empty)
 
     site: Site = field(default_factory=Site)
+    has_motion: bool = field(default=False, init=False)
+    motion_navigation: bool = field(default=False, init=False)
+    _motion_layouts: set[str] = field(default_factory=set, init=False)
 
     # -- loading ---------------------------------------------------------
 
@@ -262,8 +266,13 @@ class RouteTree:
             for d in result.report.diagnostics:
                 self.issues.append(RouteIssue(d.severity, d.code, rel, d.message, d.hint, d.line))
             if result.report.ok and result.document is not None and result.template is not None:
-                self._pages[rel] = Page(result.document, result.template, result.template.environment, result.report, path.parent, result.layout_source, shared=self.shared)
+                self._pages[rel] = Page(result.document, result.template, result.template.environment, result.report, path.parent, result.layout_source, shared=self.shared, motion_attrs=result.motion_attrs)
                 self._pages[rel]._islands = result.islands or {}
+        self.has_motion = any(p.motion_attrs for p in self._pages.values())
+        for route in self.routes:
+            if route.layouts and any(self.page(rel).motion_attrs for rel in (*route.layouts, route.page) if rel in self._pages):
+                self._motion_layouts.add(route.layouts[0])
+        self.motion_navigation = any(motion.NAVIGATION in p.motion_attrs for p in self._pages.values())
         self._check_islands()
         if len(self._analyses) == len(files) and all(a.document is not None for a in self._analyses.values()):
             for i in self.shared.unused_issues():  # only when every file parsed, or the count is wrong
@@ -564,6 +573,12 @@ class RouteTree:
         suffix = urlencode({k: v for k, v in query.items() if k in accepted})
         return f"{url}?{suffix}" if suffix else url
 
+    def uses_motion(self, route: Route) -> bool:
+        # A boosted layout may acquire its first moving component on a later swap.
+        if not self.site.document and route.layouts:
+            return route.layouts[0] in self._motion_layouts
+        return any(self.page(rel).motion_attrs for rel in (*route.layouts, route.page))
+
     def render(
         self,
         path: str,
@@ -610,6 +625,7 @@ class RouteTree:
                     ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query, loaded=values.get(route.layouts[depth]))
                     for name in layout.document.meta.regions:
                         oob += wrap_region(name, address, _region_inner(layout, name, ctx), oob=True)
+        swap = LOCAL_SWAP if self.motion_navigation else SWAP
         boost = "false" if self.site.document else "true"
         for depth in range(len(route.layouts) - 1, start - 1, -1):
             layout = self.page(route.layouts[depth])
@@ -627,12 +643,11 @@ class RouteTree:
                 raise PlumeRenderError(f"{route.layouts[depth]} did not render its content slot for {url}; is the block inside an if?")
             body = (
                 f'<div class="plume-layout" hx-boost="{boost}" hx-target="#{SLOT_PREFIX}{depth}" '
-                f'hx-swap="{SWAP}" style="display:contents">{inner}</div>'
+                f'hx-swap="{swap}" style="display:contents">{inner}</div>'
             )
         body = self._apply_keeps(body, route, params, namespace)
         if oob:
             oob = self._apply_keeps(oob, route, params, namespace)
-        transitions = "" if self.site.document else "@view-transition{navigation:auto}"
         title = html.escape(page.title)
         if from_slot is not None:
             return enhance.fill_csrf(f"<title>{title}</title>{body}{oob}", csrf_field)
@@ -640,6 +655,13 @@ class RouteTree:
             return enhance.fill_csrf(body, csrf_field)
         meta = page.document.meta
         site_head, body = self.site.document_parts(url, body)
+        if self.motion_navigation:
+            transitions = ("@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}"
+                           if motion.NAVIGATION in motion.check(body, Report(), rendered=True) else "")
+        else:
+            transitions = ("" if self.site.document else "@view-transition{navigation:auto}") + _TRANSITION_CSS
+        if self.uses_motion(route) and "data-plume-motion-js" not in head:
+            head += motion.inline(self.motion_navigation)
         if any(p.local_config for p in self._pages.values()):
             # Ordinary route trees can navigate into a stateful page via partial swaps.
             if not self.site.document or any(self.page(rel).local_config for rel in (*route.layouts, route.page)):
@@ -649,7 +671,7 @@ class RouteTree:
             f'<!doctype html>\n<html lang="{html.escape(meta.lang)}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f"<title>{title}</title>\n{desc}"
-            f"<style>{transitions}{_TRANSITION_CSS}</style>\n"
+            f"<style>{transitions}</style>\n"
             f"{site_head}{head}{keep_mod.runtime_tag() if self.keeps_fields else ''}</head>\n<body>\n{body}\n</body>\n</html>\n",
             csrf_field,
         )
@@ -852,6 +874,11 @@ class RouteTree:
                 message = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
                 issues.append(RouteIssue("error", "BNG-522", route.page, f"{url} does not render: {type(e).__name__}: {message}"))
                 continue
+            if self.has_motion:
+                report = Report()
+                motion.check(text, report, rendered=True)
+                for error in report.errors:
+                    issues.append(RouteIssue("error", error.code, route.page, f"{url}: {error.message}", error.hint))
             if self.site.document:
                 documents[url] = text
             for href in sorted(set(_HREF.findall(text))):

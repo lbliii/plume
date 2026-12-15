@@ -31,3 +31,5 @@ Use `data-plume-show` to control hidden and `data-plume-pressed` for aria-presse
 The full document supplies an inline runtime. A strict inline script policy must permit that runtime. A partial response relies on the host document. Each mounted page or layout gets its own state. Replacing the root or reloading resets it. Use @keep for field drafts and a host handler to persist changes. Never put private data in state.
 
 Live subscriptions remain server-driven. A failed snapshot refresh retries from the host manifest and a stale stream cannot update the current view. Retained history covers up to 64 previously stopped streams. Keep draft inputs outside the elements replaced by a live update. A shared editing model with conflict resolution still belongs to the host.
+
+The [0.3 motion preview](motion.md) adds a boolean `data-plume-expanded` binding for disclosures and optional presence transitions.

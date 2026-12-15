@@ -26,6 +26,7 @@ from typing import Any
 
 from kida.exceptions import TemplateNotFoundError
 
+from plume import motion
 from plume.enhance import RUNTIME_PATH, runtime_source, script_tag
 from plume.model import PostEffect
 from plume.page import Analysis, Page, analyze
@@ -71,7 +72,7 @@ class PlumePlugin:
             result = analyze(path.read_text(encoding="utf-8"), path)
             self._analyses[rel] = result
             if result.report.ok and result.document is not None and result.template is not None:
-                self._pages[rel] = Page(result.document, result.template, _env_of(result), result.report, path.parent)
+                self._pages[rel] = Page(result.document, result.template, _env_of(result), result.report, path.parent, motion_attrs=result.motion_attrs)
 
     @staticmethod
     def template_name(relative_path: str) -> str:
@@ -192,7 +193,7 @@ class PlumeRoutes:
         from plume.diagnostics import PlumeQueryError
         from plume.regions import VARY, RegionNotOnRoute, UnknownRegion, region_from_target
         from plume.loaders import PlumeLoaderError
-        from plume.routes import SLOT_PREFIX, SWAP, RouteNotFound
+        from plume.routes import LOCAL_SWAP, SLOT_PREFIX, SWAP, RouteNotFound
 
         log = logging.getLogger("plume.loaders")
 
@@ -235,6 +236,17 @@ class PlumeRoutes:
 
             for index, url in enumerate(tree.site.assets):
                 app.route(base + url, name=f"plume.asset.{index}")(public_file(url))
+
+        if tree.has_motion:
+            def motion_file(source: str, mime: str):
+                async def asset() -> Any:
+                    return Response(source, content_type=mime + "; charset=utf-8").with_header(
+                        "Cache-Control", "public, max-age=31536000, immutable"
+                    )
+                return asset
+
+            for url, (source, mime) in motion.assets(tree.motion_navigation).items():
+                app.route(base + url, name="plume.motion." + Path(url).suffix[1:])(motion_file(source, mime))
 
         if has_posts:
             source = runtime_source()
@@ -295,7 +307,8 @@ class PlumeRoutes:
                         body += _manifest(tree, path, base, since, live.generation)
                     response = rendered(body, path)
                     if depth != asked:
-                        response = response.with_header("HX-Retarget", f"#{SLOT_PREFIX}{depth}").with_header("HX-Reswap", SWAP)
+                        swap = LOCAL_SWAP if tree.motion_navigation else SWAP
+                        response = response.with_header("HX-Retarget", f"#{SLOT_PREFIX}{depth}").with_header("HX-Reswap", swap)
                     return response
                 return rendered(await self._document(request, path, base), path)
             except RouteNotFound:
@@ -328,6 +341,8 @@ class PlumeRoutes:
             token = _csrf_token()
             meta = f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else ""
             head = meta + script_tag(base or "/", nonce) + "\n"
+        if self.tree.has_motion and self.tree.uses_motion(self.tree.match(path)[0]):
+            head += motion.tags(base, nonce, navigation=self.tree.motion_navigation)
         body = await self.tree.arender(
             path, request=request, inputs=inputs, head=head, csrf_field=_csrf_field(), namespace=self._namespace(request)
         )
@@ -593,7 +608,7 @@ def route_app(
     routes = PlumeRoutes(directory, loaders=loaders, services=services, actions=actions, optimize=optimize, live=live, live_authorize=live_authorize, state_namespace=state_namespace)
     from plume.site import SITE
     document = (Path(directory) / SITE).exists()
-    settings: dict[str, Any] = {"htmx": not document, "view_transitions": False if document else "full"}
+    settings: dict[str, Any] = {"htmx": not document, "view_transitions": False if document or routes.tree.motion_navigation else "full"}
     if routes.tree.islands():
         settings["alpine"] = True  # islands compile to Alpine; Chirp injects it
     settings.update(config)

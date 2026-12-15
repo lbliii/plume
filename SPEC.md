@@ -373,3 +373,21 @@ and `@keep`. It declares typed local state and event handlers for the Chirp
 extension. See [interactive islands](docs/design/alpine-islands.md) for the
 grammar and [request loaders](docs/design/python-data-loaders.md) for the
 opt-in `load` data source. Both features retain the version 1 header.
+
+### Motion attributes
+
+In the 0.3 preview, `data-plume-expanded` binds a boolean to `aria-expanded`.
+The [motion guide](docs/motion.md) defines the literal `data-plume-motion`,
+`data-plume-group` and `data-plume-navigation` values. A scene or share name
+is a lowercase ASCII letter followed by up to 47 lowercase letters, digits
+or hyphens. The `data-plume-key` on shared objects and direct reorder children
+may come from Kida. Shared name and key pairs are unique per document.
+Reorder keys are unique within the group. BNG-901 reports invalid declarations
+and duplicate identities in rendered route checks.
+
+Motion is an enhancement. The existing state owner still applies updates.
+A closing local panel becomes inert before its delayed hide. The presenter's
+completion cannot override a later action. The synchronous region swap
+contract and stream ordering stay unchanged. Opting a route tree into scoped
+navigation replaces the automatic global transition described in section 16.
+An eligible public link can transition its content slot. Other swaps stay local.

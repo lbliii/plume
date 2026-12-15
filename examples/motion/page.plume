@@ -1,0 +1,12 @@
+@plume 1
+title = "Form Studies · Collection"
+
+@layout
+<div class="collection">
+  {% for key in ["tidal", "eclipse", "fold"] %}
+  <a href="/prints/{{ key }}" data-plume-motion="lift">
+    {{ art(key=key) }}
+    <div class="caption">{{ key | title }} <span aria-hidden="true">↗</span></div>
+  </a>
+  {% end %}
+</div>

@@ -8,7 +8,7 @@ from importlib.resources import files
 
 from plume.model import LiteralSource, PlumeDocument, SetEffect, ToggleEffect
 
-_BIND = re.compile(r"""\sdata-plume-(text|show|pressed)\s*=\s*(["'])([a-z][a-z0-9_]*)\2""")
+_BIND = re.compile(r"""\sdata-plume-(text|show|pressed|expanded)\s*=\s*(["'])([a-z][a-z0-9_]*)\2""")
 
 
 def bindings(source: str) -> dict[str, set[str]]:

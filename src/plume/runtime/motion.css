@@ -1,0 +1,57 @@
+/* Reset internal offsets at each recipe boundary. A rising row inside a
+   sliding panel must inherit the theme distances, never the panel offset. */
+[data-plume-motion] { --plume-x: 0px; --plume-y: 0px; --plume-scale: 1; }
+[data-plume-motion="panel-start"] { --plume-x: -100%; }
+[data-plume-motion="panel-end"] { --plume-x: 100%; }
+[data-plume-motion="panel-start"]:dir(rtl) { --plume-x: 100%; }
+[data-plume-motion="panel-end"]:dir(rtl) { --plume-x: -100%; }
+:is([data-plume-motion="rise"], [data-plume-motion="arrive"], [data-plume-motion="reveal"]) {
+  --plume-y: var(--plume-distance-rise, 10px);
+}
+[data-plume-motion="scale"] { --plume-scale: .94; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-plume-motion="lift"], [data-plume-motion="press"]):not([data-plume-motion="none"] *) {
+    transition: translate 160ms ease-out, scale 100ms ease-out;
+  }
+  @media (hover: hover) {
+    [data-plume-motion="lift"]:not([data-plume-motion="none"] *):hover { translate: 0 -4px; }
+  }
+  [data-plume-motion="press"]:not([data-plume-motion="none"] *):active { scale: .97; }
+
+  /* Alpine owns x-show. Generated transition classes carry no expressions. */
+  .plume-moving:not([data-plume-motion="none"] *) {
+    transition-property: opacity, translate, scale;
+    transition-timing-function: var(--plume-ease-enter, cubic-bezier(.2,.75,.2,1));
+    transition-duration: var(--plume-duration-fade, 160ms);
+  }
+  .plume-moving[data-plume-motion^="panel-"] { transition-duration: var(--plume-duration-panel, 260ms); }
+  .plume-away:not([data-plume-motion="none"] *) {
+    opacity: 0;
+    translate: var(--plume-x, 0px) var(--plume-y, 0px);
+    scale: var(--plume-scale, 1);
+  }
+  @supports (animation-timeline: view()) {
+    [data-plume-motion="scroll"]:not([data-plume-motion="none"] *):not(:focus-within) {
+      animation: plume-scroll linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+  @keyframes plume-scroll {
+    from { opacity: .35; translate: 0 var(--plume-distance-rise, 10px); }
+    to { opacity: 1; translate: 0 0; }
+  }
+  :root:has([data-plume-navigation="fade"])::view-transition-old(root),
+  :root:has([data-plume-navigation="fade"])::view-transition-new(root) { animation: none; }
+  ::view-transition-group(plume-content) { animation-duration: var(--plume-duration-fade, 160ms); }
+  ::view-transition-group(*.plume-art) {
+    animation-duration: var(--plume-duration-share, 400ms);
+    animation-timing-function: var(--plume-ease-enter, cubic-bezier(.2,.75,.2,1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:has([data-plume-navigation])::view-transition-group(*),
+  :root:has([data-plume-navigation])::view-transition-old(*),
+  :root:has([data-plume-navigation])::view-transition-new(*) { animation: none; }
+}

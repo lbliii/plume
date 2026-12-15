@@ -388,9 +388,9 @@ def validate_interactions(doc: PlumeDocument, template: Template, report: Report
                     report.error("BNG-419", f"{it.name}: toggle needs a bool state, but {decl.name} is {render_type(decl.type)}", line)
             if eff.state not in bound:
                 report.warn("BNG-422", f"{it.name}: no browser binding for {eff.state!r}", line,
-                            "add data-plume-text, data-plume-show or data-plume-pressed, or use a registered post action")
+                            "add data-plume-text, data-plume-show, data-plume-expanded or data-plume-pressed, or use a registered post action")
             elif decl and bound[eff.state] - {"text"} and decl.type != Scalar("bool"):
-                report.error("BNG-425", f"{it.name}: show and pressed bindings require bool state", line)
+                report.error("BNG-425", f"{it.name}: visibility and button bindings require bool state", line)
 
 
 def _leaves(value: object, depth: int) -> list[tuple[list[str], object]]:

@@ -1,0 +1,61 @@
+@plume 1
+title = "Form Studies · Print"
+
+@data
+[types.Print]
+plate = "str"
+edition = "str"
+description = "str"
+
+[id]
+type = "str"
+input = true
+
+[work]
+type = "Print"
+file = "prints.json"
+pick = "id"
+
+[open]
+type = "bool"
+value = false
+state = true
+
+@layout
+<article class="detail">
+  {{ art(key=id) }}
+  <div>
+    <small>Plate {{ work.plate }} / 03</small>
+    <h1>{{ id | title }}</h1>
+    <p>{{ work.description }}</p>
+    <div class="actions">
+      <button id="inspect" type="button" aria-controls="tools" aria-expanded="false"
+              data-plume-expanded="open" data-plume-motion="press">Inspect print</button>
+      <a class="return" href="/">← All prints</a>
+    </div>
+    <noscript>Risograph · 40 × 50 cm · Edition of {{ work.edition }}</noscript>
+  </div>
+</article>
+<aside id="tools" aria-label="Print details" hidden data-plume-show="open" data-plume-motion="panel-end">
+  <button id="close" type="button" data-plume-motion="press">Close ×</button>
+  <h2>{{ id | title }}</h2>
+  <div data-plume-group="cascade">
+    <div class="spec" data-plume-motion="rise">Process <span>Risograph</span></div>
+    <div class="spec" data-plume-motion="rise">Sheet <span>40 × 50 cm</span></div>
+    <div class="spec" data-plume-motion="rise">Edition <span>1 of {{ work.edition }}</span></div>
+  </div>
+</aside>
+
+@interactions
+[inspect_print]
+on = "click"
+element = "inspect"
+do = "toggle"
+state = "open"
+
+[close_print]
+on = "click"
+element = "close"
+do = "set"
+state = "open"
+to = false

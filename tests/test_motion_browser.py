@@ -1,0 +1,223 @@
+"""Browser contracts for motion. Hosted cases use a temporary loopback server with bundled assets."""
+
+import json
+from importlib.resources import files
+from pathlib import Path
+
+import pytest
+
+from plume import motion
+from plume.enhance import runtime_source
+from plume.routes import RouteTree
+
+api = pytest.importorskip("playwright.sync_api")
+GALLERY = Path(__file__).resolve().parents[1] / "examples/motion"
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with api.sync_playwright() as p:
+        try:
+            b = p.chromium.launch()
+        except api.Error as exc:
+            if "Executable doesn't exist" in str(exc):
+                pytest.skip("Playwright Chromium is not installed")
+            raise
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def page(browser):
+    errors = []
+    p = browser.new_page(reduced_motion="no-preference")
+    p.set_default_timeout(4000)
+    p.on("pageerror", lambda error: errors.append(str(error)))
+    yield p
+    p.close()
+    assert not errors
+
+
+def test_blade_cascade_reverse_focus_and_preference_change(page):
+    page.set_content(RouteTree.load(GALLERY).render("/prints/fold"))
+    delays = page.evaluate("""() => {
+        document.querySelector('#inspect').click();
+        return Array.from(document.querySelectorAll('.spec'), el=>[
+            el.getAnimations()[0].effect.getTiming().delay,
+            getComputedStyle(el).getPropertyValue("--plume-x").trim()
+        ]);
+    }""")
+    assert delays == [[0, "0px"], [35, "0px"], [70, "0px"]]
+    assert page.evaluate("""() => {
+        const el=document.querySelector('#tools'), button=document.querySelector('#inspect');
+        const a=el.getAnimations()[0];
+        a.currentTime=100;
+        button.click();
+        const inert=el.inert;
+        button.click();
+        return inert && !el.inert && !el.hidden && el.getAnimations()[0]===a;
+    }""")
+    page.wait_for_function("!document.getAnimations().length")
+    page.locator("#close").focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.id") == "inspect"
+    assert page.get_attribute("#inspect", "aria-expanded") == "false"
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("document.querySelector('#tools').hidden")
+    page.click("#inspect")
+    assert page.is_visible("#tools")
+    assert page.evaluate("document.getAnimations().length") == 0
+
+
+def test_swap_is_synchronous_cancelable_and_moves_only_keyed_rows(page):
+    rows = '<li data-plume-key="a">a</li><li data-plume-key="b">b</li>'
+    page.set_content(f'<ol data-plume-group="reorder"><!--plume:rows-->{rows}<!--/plume:rows--></ol>')
+    page.add_script_tag(content=runtime_source())
+    page.evaluate("document.addEventListener('plume:before-swap',e=>e.preventDefault(),{once:true})")
+    assert page.evaluate("Plume.swap('rows','')") is False
+    page.add_script_tag(content=(files("plume") / "runtime/motion.js").read_text())
+    assert page.evaluate("""() => {
+        const nodes=Array.from(document.querySelectorAll('li')).reverse();
+        return Plume.swap('rows',nodes.map(el=>el.outerHTML).join('')) &&
+          document.querySelector('li').textContent==='b' && document.getAnimations().length===2;
+    }""")
+    assert page.evaluate("""() => {
+        Plume.swap('rows','<li data-plume-key="a">a</li>'.repeat(2));
+        return document.getAnimations().length;
+    }""") == 0
+
+
+def test_live_append_trim_and_burst_do_not_replay_survivors(page):
+    config = {"v": 1, "url": "/", "subs": {"feed": {"el": "feed", "mode": "append", "keep": 2}}}
+    markup = '<div id="feed"><i>0</i></div><script type="application/json" data-plume-live>' + json.dumps(config) + '</script>'
+    page.route("http://plume.test/**", lambda r: r.fulfill(content_type="text/html", body=markup + motion.inline()))
+    page.goto("http://plume.test/")
+    page.evaluate("() => {window.EventSource = class extends EventTarget { close(){} }}")
+    page.add_script_tag(content=(files("plume") / "static/plume-live.js").read_text())
+    assert page.evaluate("""() => {
+        const append=i=>PlumeLive.apply({m:'append',s:'feed',html:'<i data-plume-motion="fade">'+i+'</i>'});
+        append(1);
+        const n=document.getAnimations().length;
+        append(2); append(3);
+        return [n,document.getAnimations().length,document.querySelector('#feed').textContent];
+    }""") == [1, 0, "23"]
+
+
+def test_scene_teardown_and_subtree_opt_out(page):
+    page.set_content('<main><b data-plume-scene="art"></b><div data-plume-motion="none"><i data-plume-motion="pulse"></i></div></main>' + motion.inline())
+    assert page.evaluate("""() => {
+        window.stops=0;
+        PlumeMotion.register("art", ({root,animate})=>{
+          animate(root,[{opacity:.6},{opacity:1}],{duration:2000});
+          return ()=>stops++;
+        });
+        return document.getAnimations().length;
+    }""") == 1
+    page.evaluate("document.querySelector('main').remove()")
+    page.wait_for_function("window.stops===1")
+
+
+@pytest.mark.parametrize("version", ["2.0.10", "4.0.2"])
+def test_hosted_gallery_uses_one_transition_then_respects_reduced_motion(page, version):
+    pytest.importorskip("chirp")
+    from plume.chirp_plugin import route_app
+    from pounce.testing import TestServer
+
+    with TestServer(route_app(GALLERY, managed_assets="bundle", htmx_version=version)) as server:
+        page.goto(server.url + "/")
+        page.evaluate("""() => {
+            window.shell = document.querySelector('header');
+            window.snapshots = 0;
+            const start = document.startViewTransition.bind(document);
+            document.startViewTransition = (...args) => {
+                snapshots++;
+                const transition = start(...args);
+                transition.ready.then(() => window.ready = true);
+                return transition;
+            };
+        }""")
+        old = page.locator('[data-plume-key="fold"]').evaluate("el=>el.style.viewTransitionName")
+        page.click('[href="/prints/fold"]')
+        page.wait_for_function("window.ready")
+        assert page.evaluate("snapshots") == 1
+        assert old.startswith("plume-")
+        assert page.locator(".art").evaluate("el=>el.style.viewTransitionName") == old
+        assert page.evaluate("window.shell === document.querySelector('header')")
+        page.emulate_media(reduced_motion="reduce")
+        page.click(".return")
+        page.wait_for_selector(".collection")
+        assert page.evaluate("window.snapshots") == 1
+
+
+@pytest.mark.parametrize("version", ["2.0.10", "4.0.2"])
+def test_arrival_on_a_boosted_slot_with_a_quiet_start(page, tmp_path, version):
+    pytest.importorskip("chirp")
+    from plume.chirp_plugin import route_app
+    from pounce.testing import TestServer
+
+    head = '@plume 1\ntitle = "Test"\n@layout\n'
+    (tmp_path / "_layout.plume").write_text(head + '<main>{% block content %}{% end %}</main>')
+    (tmp_path / "page.plume").write_text(head + '<a href="/more">More</a>')
+    (tmp_path / "more").mkdir()
+    (tmp_path / "more/page.plume").write_text(head + '<p data-plume-motion="rise">Hello</p>')
+    with TestServer(route_app(tmp_path, managed_assets="bundle", htmx_version=version)) as server:
+        page.goto(server.url + "/")
+        page.evaluate("""() => {
+            window.arrivals = 0;
+            const animate = Element.prototype.animate;
+            Element.prototype.animate = function(...args) {
+                if (this.dataset.plumeMotion === "rise") arrivals++;
+                return animate.apply(this, args);
+            };
+        }""")
+        page.click("a")
+        page.wait_for_function("window.arrivals > 0")
+        assert page.evaluate("window.arrivals") == 1
+
+
+def test_alpine_owns_its_visibility(page, tmp_path):
+    pytest.importorskip("chirp.ext.alpine_islands")
+    from plume.chirp_plugin import route_app
+    from pounce.testing import TestServer
+
+    (tmp_path / "page.plume").write_text('''@plume 1
+title = "Island"
+@layout
+<div id="pad" plume-island="panel">
+  <button id="flip">Toggle</button>
+  <section plume-show="open" data-plume-motion="panel-end">Contents</section>
+</div>
+@islands
+[panel]
+root = "pad"
+state = { open = "bool" }
+[[panel.on]]
+event = "click"
+element = "flip"
+do = "toggle"
+field = "open"
+''')
+    with TestServer(route_app(tmp_path, managed_assets="bundle")) as server:
+        page.goto(server.url + "/")
+        page.wait_for_function("window.Alpine && window.PlumeMotion")
+        page.click("#flip")
+        page.wait_for_selector("section")
+        page.wait_for_function("document.querySelector('section').getAnimations().length > 0")
+        page.click("#flip")
+        page.wait_for_selector("section", state="hidden")
+        assert not page.locator("section").evaluate("el=>el.hidden")
+
+
+def test_standalone_study_keyboard_and_cleanup(page):
+    from plume import Page
+    page.set_content(Page.load(GALLERY.parent / "motion-study/page.plume").render_document())
+    page.focus("#spread")
+    page.keyboard.press("End")
+    assert page.inner_text("output") == "100%"
+    page.click("#release")
+    page.wait_for_function("document.querySelector('output').value === '50%'")
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_selector("#controls", state="hidden")
+    page.click("#inspect")
+    assert page.is_visible("#notes")
+    assert page.evaluate("document.getAnimations().length") == 0
