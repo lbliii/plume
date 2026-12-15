@@ -4,7 +4,7 @@ description: Check pages in CI, inspect a route tree and trace a two-click journ
 weight: 90
 ---
 
-Use `plume --help` for the installed commands. Run these examples from a Plume 0.2 checkout.
+Use `plume --help` for the installed commands. Run these examples from a Plume 0.3 checkout.
 
 ## Validate inputs
 

@@ -1,10 +1,10 @@
 ---
-title: Python loaders and islands
-description: Try the Plume 0.3 development preview with a live run monitor and a browser counter.
+title: Motion, loaders and islands
+description: Try Plume 0.3 with a live run monitor and a browser counter.
 weight: 100
 ---
 
-These examples require the 0.3 development checkout. Run them from the repository root. The 0.2 package supports [local bindings](/docs/interactions/) without the preview.
+Run the examples from a Plume 0.3 checkout. Install the host with `python -m pip install "bengal-chirp[forms,sessions]>=0.15,<0.16"`. Motion and [local bindings](/docs/interactions/) also work in static pages.
 
 ## Read fresh data
 
@@ -36,7 +36,7 @@ Check the counter without starting a server.
 plume check --strict demos/islands
 ```
 
-To run it, install a Chirp checkout with the [companion extension](https://github.com/lbliii/chirp/pull/1146) in the same environment. Start `plume serve demos/islands` and press **Add a stop** four times. The output stops at three. Reload the tab and the count returns.
+Start `plume serve demos/islands` and press **Add a stop** four times. The output stops at three. Reload the tab and the count returns.
 
 The `@islands` section follows `@interactions` and precedes `@live` and `@keep`. Declare typed fields and handlers. Use `plume-text` to show a value. Files declaring islands reject raw Alpine expressions and executable script tags. Keep sensitive data out of browser state.
 
@@ -46,7 +46,7 @@ The compiler can validate an island without the host. A standalone render or a s
 
 [Try Motion Studio](https://lbliii.github.io/plume/motion.html) to play with each recipe and inspect its markup.
 
-The motion preview works with [local bindings](/docs/interactions/) and plain HTML. Use the same boolean for the button and the panel. Replace the layout in the profile example with this markup.
+Plume Motion works with [local bindings](/docs/interactions/) and plain HTML. Use the same boolean for the button and the panel. Replace the layout in the profile example with this markup.
 
 ```html
 <button id="profile" type="button" aria-controls="elevation"

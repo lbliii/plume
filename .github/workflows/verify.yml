@@ -22,8 +22,8 @@ jobs:
         include:
           - job: wheel
             kida: kida-templates==0.14.0
-          - job: wheel-kida-candidate
-            kida: .ci/kida
+          - job: wheel-kida-015
+            kida: kida-templates==0.15.0
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -33,33 +33,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          repository: lbliii/chirp
-          ref: bff34871b88b38a0290b98424a3c391f67496808
-          path: .ci/chirp
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        if: matrix.job == 'wheel-kida-candidate'
-        with:
-          repository: lbliii/kida
-          ref: af0cbf82f1cbb406793e1e88ba1ed7b9c2c35d78
-          path: .ci/kida
-          persist-credentials: false
-      - name: Check out the companion island runtime for the 0.3 preview
+      # Perch ships as a separate artifact, outside the Chirp PyPI wheel.
+      - name: Check out only the matching Perch session for desktop tests
         uses: actions/checkout@v7
         with:
           repository: lbliii/chirp
-          ref: a0aa5e504ae70eff04eb3b2971c3036acfb86612
-          path: .ci/islands
-          sparse-checkout: src/chirp/ext/alpine_islands.py
-          sparse-checkout-cone-mode: false
+          ref: 4b0537b38ecb90d9f64bdc1bfc10607cdc4066fe
+          path: .ci/perch
+          sparse-checkout: desktop/chirp_desktop
           persist-credentials: false
-      - name: Pair the preview extension with the tested Chirp stack
-        run: |
-          target=.ci/chirp/src/chirp/ext/alpine_islands.py
-          test ! -e "$target"
-          cp .ci/islands/src/chirp/ext/alpine_islands.py "$target"
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14t"
@@ -67,7 +49,7 @@ jobs:
         run: |
           uv build --wheel
           uv venv --python 3.14t
-          uv pip install dist/*.whl "${{ matrix.kida }}" -e .ci/chirp bengal-pounce==0.11.0 "patitas[syntax]>=0.4,<0.5" "rosettes>=0.2,<0.3" itsdangerous httpx pytest hypothesis playwright==1.66.0
+          uv pip install dist/*.whl "${{ matrix.kida }}" "bengal-chirp[forms,sessions]==0.15.0" bengal-pounce==0.11.0 "patitas[syntax]>=0.4,<0.5" "rosettes>=0.2,<0.3" itsdangerous httpx pytest hypothesis playwright==1.66.0
           uv pip check
           .venv/bin/playwright install --with-deps chromium
       - name: Verify installed CLI and package
@@ -79,21 +61,23 @@ jobs:
           .venv/bin/plume check --strict --json examples/hello.plume examples/routes/chat
           .venv/bin/plume build examples/routes/dashboard "$RUNNER_TEMP/dashboard"
       - name: Run deterministic fuzz, browser, rendering and host contracts
+        env:
+          PYTHONPATH: .ci/perch/desktop
         run: .venv/bin/python -m pytest -q -rsx --junitxml=results.xml
       - name: Build and exercise the offline gallery
-        if: matrix.job == 'wheel-kida-candidate'
+        if: matrix.job == 'wheel-kida-015'
         run: |
           .venv/bin/python site/build.py "$RUNNER_TEMP/plume-gallery" --gilded site/gilded
           .venv/bin/python site/check.py "$RUNNER_TEMP/plume-gallery"
       - name: Install the isolated Furatena publisher
-        if: matrix.job == 'wheel-kida-candidate'
+        if: matrix.job == 'wheel-kida-015'
         run: |
           uv venv --python 3.14t "$RUNNER_TEMP/publisher"
           uv pip install --python "$RUNNER_TEMP/publisher/bin/python" -r site/publisher.txt
           uv pip check --python "$RUNNER_TEMP/publisher/bin/python"
 
       - name: Build and check the guide alongside the gallery
-        if: matrix.job == 'wheel-kida-candidate'
+        if: matrix.job == 'wheel-kida-015'
         env:
           PYTHON_GIL: "0"
         run: |
@@ -113,7 +97,7 @@ jobs:
             --extra-page gallery.html --extra-page motion.html --extra-page how.html --extra-page docs.html
           .venv/bin/python site/check_guide.py "$RUNNER_TEMP/plume-gallery"
       - name: Save the tested public site
-        if: matrix.job == 'wheel-kida-candidate' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: matrix.job == 'wheel-kida-015' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-site
@@ -122,7 +106,7 @@ jobs:
           if-no-files-found: error
           retention-days: 3
       - name: Exercise tenant isolation over a real socket
-        if: matrix.job == 'wheel-kida-candidate'
+        if: matrix.job == 'wheel-kida-015'
         env:
           LEAK_THREADS: "4"
         run: .venv/bin/python tests/leak_harness.py --server
@@ -131,7 +115,7 @@ jobs:
           .venv/bin/python - <<'PY'
           import xml.etree.ElementTree as ET
           import kida
-          expected = "0.15.0" if "${{ matrix.job }}" == "wheel-kida-candidate" else "0.14.0"
+          expected = "0.15.0" if "${{ matrix.job }}" == "wheel-kida-015" else "0.14.0"
           if kida.__version__ != expected:
               raise SystemExit(f"Expected Kida {expected}, got {kida.__version__}")
           cases = list(ET.parse("results.xml").iter("testcase"))
@@ -140,7 +124,7 @@ jobs:
           if skipped:
               raise SystemExit(f"Tests skipped: {skipped}")
           for suite in ("test_form_browser", "test_keep_browser", "test_live_chirp", "test_live_browser",
-                        "test_routes_serving", "test_tenancy_samples", "test_journeys"):
+                        "test_routes_serving", "test_tenancy_samples", "test_journeys", "test_islands", "test_motion_visual"):
               if not any(suite in c.get("classname", "").split(".") for c in cases):
                   raise SystemExit(f"Missing suite: {suite}")
           PY

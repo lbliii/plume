@@ -1,6 +1,6 @@
 # Python data loaders
 
-Plume 0.3 development preview. A page names a Python function to read fresh
+Plume 0.3. A page names a Python function to read fresh
 data at render time. Use static JSON or shared data for fixed inputs. The
 application owns authentication, authorization and storage. Loader arguments
 come from typed inputs including route parameters and query strings.

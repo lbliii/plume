@@ -366,7 +366,7 @@ prior navigation behavior. BNG-570 reports invalid public asset declarations.
 BNG-571 reports route, view or fragment drift. The page grammar stays at
 `@plume 1`.
 
-## Plume 0.3 development preview
+## Plume 0.3
 
 The optional `@islands` section sits after `@interactions` and before `@live`
 and `@keep`. It declares typed local state and event handlers for the Chirp
@@ -376,7 +376,7 @@ opt-in `load` data source. Both features retain the version 1 header.
 
 ### Motion attributes
 
-In the 0.3 preview, `data-plume-expanded` binds a boolean to `aria-expanded`.
+In 0.3, `data-plume-expanded` binds a boolean to `aria-expanded`.
 The [motion guide](docs/motion.md) defines the literal `data-plume-motion`,
 `data-plume-group` and `data-plume-navigation` values. A scene, timeline, track, layout or share name
 is a lowercase ASCII letter followed by up to 47 lowercase letters, digits

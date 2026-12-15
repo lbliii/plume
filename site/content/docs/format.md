@@ -12,7 +12,7 @@ Version 1 files start with `@plume 1`. Write each section header on its own line
 | `@data` | Declare types, values, inputs and local state |
 | `@layout` | Write HTML, template expressions, components and blocks |
 | `@interactions` | Connect controls to actions |
-| `@islands` | Declare a bounded interactive region in the [0.3 preview](/docs/preview/) |
+| `@islands` | Declare a bounded interactive region in [Plume 0.3](/docs/preview/) |
 | `@live` | Subscribe a hosted route to events |
 | `@keep` | Retain fields or elements across partial navigation |
 
@@ -25,7 +25,7 @@ A minimal file needs only the header and layout. [Render a page](/docs/get-start
 | `value = 3240` | Literal in the page |
 | `file = "products.json"` | JSON alongside the page |
 | `input = true` | Host input or route parameter |
-| `load = "run"` | Python loader in the 0.3 preview |
+| `load = "run"` | Python loader in Plume 0.3 |
 | `shared = "authors"` | Route tree’s `_data/authors.json` |
 
 Use `type = "str?"` for optional text. Define records under `[types.Product]` and declare a collection with `type = "list[Product]"`. A state field needs `state = true` and an initial value.

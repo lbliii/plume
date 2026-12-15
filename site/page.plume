@@ -31,7 +31,7 @@ default = "index"
 <section class="intro">
   <div class="veil" aria-hidden="true"></div>
   <div class="opening">
-    <div class="kicker"><i></i> Plume 0.2 &nbsp; / &nbsp; Python 3.14+</div>
+    <div class="kicker"><i></i> Plume 0.3 &nbsp; / &nbsp; Python 3.14+</div>
     <h1>One edit.<br><em>Every affected page.</em></h1>
     <p>Bring a modular Python site into one editable file. Make a change with your coding agent and see which sources and pages it touches before you write it back.</p>
     <div class="actions"><a class="btn" href="docs.html#start">Try two edits &nbsp; →</a><a href="gallery.html">Explore the gallery ↗</a></div>
@@ -111,16 +111,16 @@ plume migrate tests/fixtures/gilded/website.plume</pre>
   <a href="gallery.html#fieldnotes/owners">See a chart stylesheet traced to one component →</a>
 </section>
 {% else %}
-<section class="lead"><div class="kicker">Docs / Plume 0.2</div><h1>Make your <em>first edit.</em></h1>
+<section class="lead"><div class="kicker">Docs / Plume 0.3</div><h1>Make your <em>first edit.</em></h1>
 <p>Try a page change and a shared change on a two-route journal. Both start from the same source.</p></section>
 <section class="guide" id="start">
   <h2>01 &nbsp; Set up</h2>
-  <p>Use Python 3.14 and the <a href="https://github.com/lbliii/plume/tree/master">Plume 0.2 source</a>. From its root run the commands below. To install from source, use <code>python -m pip install .</code>.</p>
+  <p>Use Python 3.14 and the <a href="https://github.com/lbliii/plume/tree/master">Plume 0.3 source</a>. From its root run the commands below. To install from source, use <code>python -m pip install .</code>.</p>
   <pre>uv sync
 uv run plume check site/fieldnotes
 uv run plume assemble site/fieldnotes local.plume-edit
 uv run plume assemble site/fieldnotes shared.plume-edit</pre>
-  <p>Already have Plume 0.2 installed? <a href="fieldnotes.zip">Download the journal</a>, unpack it and use <code>fieldnotes</code> in place of <code>site/fieldnotes</code>. Run <code>plume</code> directly.</p>
+  <p>Already have Plume 0.3 installed? <a href="fieldnotes.zip">Download the journal</a>, unpack it and use <code>fieldnotes</code> in place of <code>site/fieldnotes</code>. Run <code>plume</code> directly.</p>
   <h2>02 &nbsp; Change one page</h2>
   <p>Replace <code>First light.</code> with <code>Daybreak.</code> in <code>local.plume-edit</code>. Leave the markers and typed declarations intact.</p>
   <pre>uv run plume review site/fieldnotes local.plume-edit</pre>
@@ -142,4 +142,4 @@ uv run plume build suggested public --optimize</pre>
 </section>
 {% end %}
 </main>
-<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.2</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="https://lbliii.github.io/plume/docs/">Docs</a></footer>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.3</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="https://lbliii.github.io/plume/docs/">Docs</a></footer>
