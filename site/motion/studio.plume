@@ -141,7 +141,7 @@ state = true
     </div>
   </div>
   <div class="after">
-    <span>Plume Motion <span class="version">0.3 preview</span></span>
+    <span>Plume Motion <span class="version">0.3</span></span>
     <a href="gallery.html#motion-study">Explore the spring study →</a>
   </div>
   <section id="scenes" class="scenes" aria-labelledby="scene-title">

@@ -1,7 +1,6 @@
 # Interactive islands
 
-The Plume 0.3 preview uses Chirp’s [companion extension](https://github.com/lbliii/chirp/pull/1146).
-Install a Chirp checkout containing `chirp.ext.alpine_islands` for hosted
+Plume 0.3 uses Chirp 0.15. Install `bengal-chirp>=0.15,<0.16` with `chirp.ext.alpine_islands` for hosted
 interactions. The base reader can check declarations without Chirp.
 The host loads island definitions before Alpine’s deferred DOM scan.
 Standalone rendering and static export do not supply the host runtime.

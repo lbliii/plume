@@ -4,7 +4,7 @@ description: Turn a typed Plume file into HTML and check a deliberate type error
 weight: 10
 ---
 
-Use Python 3.14 or later. From a [Plume checkout](https://github.com/lbliii/plume), install the local 0.2 package in a virtual environment. This also gives you the examples used throughout the guide.
+Use Python 3.14 or later. From a [Plume checkout](https://github.com/lbliii/plume), install the local 0.3 package in a virtual environment. This also gives you the examples used throughout the guide.
 
 ```sh
 python -m pip install .

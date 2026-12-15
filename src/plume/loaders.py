@@ -1,4 +1,4 @@
-"""Python data loaders: the read side of a live app. Plume 0.3 preview.
+"""Python data loaders: the read side of a live app. Plume 0.3.
 
 A page names a loader; the app registers it in Python; the route tree calls it on
 every GET render and hands the value to the template, checked against the declared type.

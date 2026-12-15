@@ -20,7 +20,7 @@ Plume is a page format and toolkit for Python. Write typed data, a Kida template
 
 ## Render your first page
 
-Use Python 3.14 or later. Install the latest stable reader with `python -m pip install plume-pages`. For the 0.2 workflow below, run the examples from a checkout.
+Use Python 3.14 or later. Install the latest stable reader with `python -m pip install plume-pages`. For the workflow below, run the examples from a checkout.
 
 Save this as `ridge.plume`.
 
@@ -98,9 +98,9 @@ app = route_app("examples/live/runs", live=hub, managed_assets="bundle")
 
 Use a single worker with `LiveHub`. For multiple workers on one machine, configure [SQLite replay](https://lbliii.github.io/plume/docs/live/). The host owns authorization, handlers and persistent state.
 
-## 0.3 development preview
+## New in Plume 0.3
 
-Try [Python loaders](docs/design/python-data-loaders.md) with `plume check --trust-loaders demos/monitor` in a trusted checkout. The flag executes application code. Check [interactive islands](docs/design/alpine-islands.md) with `plume check demos/islands`. Hosting them requires the [companion Chirp extension](https://github.com/lbliii/chirp/pull/1146).
+Try [Python loaders](docs/design/python-data-loaders.md) with `plume check --trust-loaders demos/monitor` in a trusted checkout. The flag executes application code. Check [interactive islands](docs/design/alpine-islands.md) with `plume check demos/islands`. For hosting, install `python -m pip install "bengal-chirp[forms,sessions]>=0.15,<0.16"`.
 
 ## Contributing
 

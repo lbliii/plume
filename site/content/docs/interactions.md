@@ -4,7 +4,7 @@ description: Toggle a profile with a typed boolean and keep the accessible state
 weight: 40
 ---
 
-A button that shows extra detail can run entirely in the browser. Plume 0.2 connects a declared action to literal attributes in the layout.
+A button that shows extra detail can run entirely in the browser. Plume 0.3 connects a declared action to literal attributes in the layout.
 
 ## Try a toggle
 
