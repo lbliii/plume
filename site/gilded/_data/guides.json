@@ -23,7 +23,7 @@
       {
         "slug": "verify",
         "title": "Verify the install",
-        "text": "Check that the CLI is available and list the installed themes. Look for the furatena documentation pack and lagoon skin.",
+        "text": "Check that the CLI is available and list the installed themes. Look for the furatena core and the vanilla skin.",
         "code": "uv run fura --help\nuv run fura theme list"
       }
     ]
