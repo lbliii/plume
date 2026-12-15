@@ -27,6 +27,7 @@ The output contains a Welcome heading. A standalone file needs no server.
 ## Continue
 
 - [Render a page](/docs/get-started/)
-- [Read the format](/docs/)
+- [Read the format](/docs/format/)
+- [Review two edits](/docs/review/)
 - [Browse the documentation](/docs/)
 - [How Plume works](https://github.com/lbliii/plume/blob/master/docs/architecture-guide.md)

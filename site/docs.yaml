@@ -1,50 +1,55 @@
 presentation:
   layout: docs
   skin: lagoon
-  trusted_capabilities:
-  - scripts
+  trusted_capabilities: [scripts]
 brand: true
 site:
   name: Plume
-  tagline: Single-file pages
-  description: Keep the data, layout and interactions together. Validate the file
-    before connecting a handler or starting a server.
+  tagline: Single-file pages for Python
+  description: Write typed pages and see which routes an edit changes before staging it.
   mark: P
   home:
     cta_primary:
       label: Render a page
       href: /docs/get-started/
     cta_secondary:
-      label: Read the format
-      href: /docs/
+      label: Review two edits
+      href: /docs/review/
   navigation:
     documentation:
       menu_label: Documentation
       dropdown_href: /docs/
       overview:
         href: /docs/
-        kicker: Explore
-        title: Plume
-        blurb: Keep the data, layout and interactions together. Validate the file
-          before connecting a handler or starting a server.
+        kicker: Plume
+        title: Documentation
+        blurb: Start with one file and grow into a route tree.
       links:
       - href: /docs/get-started/
         label: Render a page
-        blurb: Single-file pages
+        blurb: Write and check a typed field log.
         icon: book-open
-      - href: /docs/
-        label: Read the format
-        blurb: Plume documentation
+      - href: /docs/review/
+        label: Review two edits
+        blurb: Trace a change across pages.
+        icon: code
+      - href: /docs/hosting/
+        label: Chirp hosting
+        blurb: Connect forms and live updates.
         icon: code
     develop:
-      menu_label: Tools
-      dropdown_href: /develop/
+      menu_label: Reference
+      dropdown_href: /docs/format/
       overview:
-        href: /develop/
+        href: /docs/format/
         kicker: Plume
-        title: Documentation tools
-        blurb: Explore the catalog and machine-readable reference.
+        title: Page format
+        blurb: Look up sections and data sources.
       links:
+      - href: /docs/cli/
+        label: CLI and diagnostics
+        blurb: Check pages and trace journeys.
+        icon: code
       - href: /develop/
         label: Catalog and exports
         blurb: Find Markdown, search and agent resources.
