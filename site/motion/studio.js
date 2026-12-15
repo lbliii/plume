@@ -4,7 +4,7 @@
   const byId = id => document.getElementById(id);
   const studio = byId("studio");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const tabs = [...studio.querySelectorAll(".studies a")];
+  const tabs = [...studio.querySelectorAll('.studies a:not(.scene-jump)')];
   const value = id => byId(id).value.toLowerCase();
   const poster = byId("poster"), panel = byId("blade"), list = byId("prints");
   const sample = byId("sample"), strip = byId("strip");
@@ -289,6 +289,7 @@
     if (!iframe.hasAttribute("src")) iframe.src = "preview/motion/index.html";
   }
   function activate() {
+    if (location.hash === "#scenes" && current) return;
     const tab = tabs.find(a=>a.hash === location.hash) || tabs[0];
     if (studio.querySelector(".enlarged")) enlarge(false);
     current = tab.hash.slice(1);
@@ -313,7 +314,7 @@
     stage.classList.toggle("enlarged",open);
     expand.setAttribute("aria-pressed",open);
     expand.setAttribute("aria-label",open ? "Exit expanded preview" : "Expand preview");
-    for (const el of document.querySelectorAll(".mast,footer,.studio-head,.studies,.controls,.after")) el.inert = open;
+    for (const el of document.querySelectorAll(".mast,footer,.studio-head,.studies,.controls,.after,.scenes")) el.inert = open;
     if (open) expand.focus();
   }
   expand.onclick = () => enlarge(expand.getAttribute("aria-pressed") !== "true");

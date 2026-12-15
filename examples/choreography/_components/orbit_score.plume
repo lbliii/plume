@@ -1,0 +1,71 @@
+@plume 1
+title = "orbit_score"
+
+@layout
+{% def orbit_score() %}
+<script>
+document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}}) => {
+  function shift(x,scale=1) { return {transform:"translateX("+x+"px) scale("+scale+")"} }
+  choreograph("orbit", {
+    duration:2400,
+    tracks:[
+      {target:"intro", end:.28, frames:[{opacity:1,translate:"0 0"},{opacity:0,translate:"0 -12px"}]},
+      {target:"glass", at:.28, end:.73, frames:[{opacity:0,translate:"0 16px"},{opacity:1,translate:"0 0",offset:.34},{opacity:1,offset:.68},{opacity:0,translate:"0 -12px"}]},
+      {target:"iris", at:.73, end:.93, easing:ease, frames:[{opacity:0,translate:"0 18px"},{opacity:1,translate:"0 0"}]},
+      {target:"light",frames:[{opacity:.06},{opacity:.9},{opacity:.45}]},
+      {target:"barrel",end:.83,frames:[shift(3),shift(154,.88),shift(208,.72)]},
+      {target:"housing",end:.85,frames:[shift(-127),shift(-287,.77),shift(-327,.62)]},
+      {target:"housing",at:.32,end:.86,frames:[{opacity:1},{opacity:.21}]},
+      {target:"back-glass",frames:[shift(-23),shift(97,.81),shift(153,.72)]},
+      {target:"glass-a",frames:[shift(-74),shift(-108,.9),shift(-205,.68)]},
+      {target:"glass-b",frames:[shift(-104),shift(-199,.84),shift(-260,.69)]},
+      {target:"front",end:.46,frames:[{opacity:1},{opacity:.08}]},
+      {target:"diaphragm",frames:[shift(-45,.92),shift(-5,.9),shift(-8,1.26)]},
+      {target:"blade",at:.58,easing:ease,frames:[{transform:"rotate(0deg)"},{transform:"rotate(16deg)"}]},
+      {target:"aperture",at:.58,easing:ease,frames:[{scale:"1"},{scale:".4"}]}
+    ],
+    setup(scene) {
+      const on=controls(scene), {root,clock}=scene;
+      const stage=root.querySelector(".stage"), art=root.querySelector(".optics");
+      const chapters=[...root.querySelectorAll(".marks button")];
+      let position=0, drag=null, current;
+      const go=stop=>clock.to(stop,{spring:true});
+      chapters.forEach((button,i)=>on(button,"click",()=>go(i/2)));
+      function sync(p) {
+        const distance=stage.scrollHeight-stage.clientHeight;
+        position=Math.round(distance*p);
+        if (Math.abs(stage.scrollTop-position)>1) stage.scrollTop=position;
+        const index=p<.28 ? 0 : p<.73 ? 1 : 2;
+        if (index===current) return;
+        current=index;
+        chapters.forEach((button,i)=>button.setAttribute("aria-pressed",index===i));
+        root.querySelectorAll(".caption").forEach((el,i)=>el.setAttribute("aria-hidden",i!==index));
+      }
+      clock.subscribe(sync);
+      on(stage,"scroll",()=>{
+        if (Math.abs(stage.scrollTop-position)<=1) return;
+        const max=stage.scrollHeight-stage.clientHeight;
+        if (max>0) clock.seek(Math.max(0,Math.min(1,stage.scrollTop/max)));
+      });
+      on(window,"resize",()=>sync(clock.progress));
+      on(art,"pointerdown",e=>{
+        if (!e.isPrimary || e.button!==0) return;
+        clock.pause();
+        drag={x:e.clientX,p:clock.progress};
+        art.setPointerCapture(e.pointerId);
+      });
+      on(art,"pointermove",e=>{
+        if (!drag || !art.hasPointerCapture(e.pointerId)) return;
+        const p=drag.p+(e.clientX-drag.x)/(art.getBoundingClientRect().width*.68);
+        clock.seek(Math.max(0,Math.min(1,p)));
+      });
+      on(art,"lostpointercapture",()=>{
+        if (!drag) return;
+        drag=null;
+        go(Math.round(clock.progress*2)/2);
+      });
+    }
+  });
+}, {once:true});
+</script>
+{% end %}

@@ -1,0 +1,58 @@
+@plume 1
+title = "Strata · A magazine in motion"
+
+@layout
+<style>
+.issue{background:#faf4e5;color:#192c43}
+.issue .view{position:absolute;inset:0;overflow:hidden;background:#ffdb9d}
+.view svg{width:100%;height:100%;position:absolute;inset:0}
+.cover{position:absolute;inset:6% 5% 17%;pointer-events:none}
+.cover strong{display:block;font:normal clamp(110px,16vw,310px)/.93 Georgia,serif;letter-spacing:-.05em;margin:1vh 0 0 -.04em}
+.cover .cover-line{position:absolute;bottom:0;color:#fff9e9}
+.cover h1{font:normal clamp(42px,5.3vw,110px)/1 Georgia,serif;letter-spacing:-.065em;margin-top:10px}
+.issue .read{position:absolute;bottom:5%;left:5%;border-radius:99px;padding:14px 23px;background:#fbf5e5;color:#152740;font-weight:600;display:flex;gap:28px;align-items:center}
+.issue .read:hover{background:white}
+.issue .plate{position:absolute;bottom:6.8%;right:5%;color:white}
+.issue article{opacity:0;position:absolute;inset:0 0 0 46%;padding:6vh 5%;overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center}
+.issue article h2{font:normal clamp(46px,6.1vw,112px)/.98 Georgia,serif;letter-spacing:-.07em;margin:28px 0}
+.issue article h2 i{color:#b64a2d}
+.issue article p{font:clamp(16px,1.36vw,23px)/1.52 Georgia,serif;max-width:48ch;margin-bottom:1em}
+.issue .by{border-top:1px solid #182c4260;padding-top:16px}
+@media(max-width:760px){
+ .issue{--fold:32%}
+ .cover{inset:6% 6% 19%}
+ .cover strong{font-size:26vw}
+ .cover:before{position:absolute;content:"";inset:45% -10% -35%;background:linear-gradient(transparent,#071b33d9 70%);pointer-events:none}
+ .cover h1{letter-spacing:-.04em}
+ .issue .plate{display:none}
+ .issue article{inset:0 0 0 32%;padding:24px 5%}
+ .issue article h2{font-size:clamp(31px,8vw,45px);margin:17px 0}
+ .issue article p{font-size:16px}
+ .issue article .mono{font-size:10px}
+ .issue .read{font-size:13px;padding:12px 14px;gap:10px}
+ .issue[data-reading] .read{left:3%;max-width:25%;gap:0;justify-content:center}
+ .issue[data-reading] .read span{display:none}
+}
+</style>
+<main class="issue" data-plume-timeline="strata">
+ <div class="stage">
+  <figure class="view" data-plume-track="land" aria-label="A vermilion sun above layered blue mountains and a silver river">
+    {{ valley() }}
+  </figure>
+  <div class="cover" data-plume-track="cover">
+    <span class="mono">Field journal &nbsp; / &nbsp; Issue 07</span>
+    <strong>Strata</strong>
+    <div class="cover-line"><span class="mono">Notes from the high desert</span><h1>The long light</h1></div>
+  </div>
+  <span class="plate mono" data-plume-track="plate">35° 41′ N &nbsp; 105° 56′ W</span>
+  <article id="story" inert data-plume-track="story" tabindex="0">
+    <span class="mono">Strata &nbsp; / &nbsp; 07</span>
+    <h2 data-plume-track="headline">The long<br><i>light</i></h2>
+    <p data-plume-track="paragraph">The sun went down twice that evening. It slipped behind the mesa just as we reached the wash, then appeared again between two shelves of sandstone.</p>
+    <p data-plume-track="paragraph">For seven minutes the river was the brightest thing in the valley. We sat on our packs and watched the last of the light take the long way out.</p>
+    <div data-plume-track="paragraph" class="mono by">A field note by Mira Sol</div>
+  </article>
+  <button class="read" aria-controls="story" aria-expanded="false">Read story <span>↗</span></button>
+ </div>
+ {{ player() }}
+</main>

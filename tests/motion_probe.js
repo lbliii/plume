@@ -99,5 +99,77 @@ window.probe = (() => {
     const [rest, cut, start, last] = frames;
     return {movement:changed(rest,cut), handoff:changed(cut,start), landing:changed(last,rest)};
   }
-  return {tile, enter, seek, replay, reorder, feedback, compare};
+  // Replace the frame scheduler for one synchronous traversal. The browser
+  // still computes actual animation effects, SVG transforms and layout.
+  function travel(duration, steps, cut) {
+    const clock = PlumeMotion.getTimeline(host);
+    const parts = Array.from(host.querySelectorAll("[data-plume-track]"));
+    const sample = () => parts.flatMap(pose);
+    const raf = window.requestAnimationFrame, cancel = window.cancelAnimationFrame;
+    const queue = new Map();
+    let now = 0, serial = 0;
+    clock.seek(0);
+    clock.rate = 1;
+    clock.play();
+    clock.pause(); // Reset direction between generated examples.
+    window.requestAnimationFrame = fn => { queue.set(++serial, fn); return serial; };
+    window.cancelAnimationFrame = id => queue.delete(id);
+    performance.now = () => now;
+    function step(ms) {
+      now += ms;
+      const callbacks = [...queue.values()];
+      queue.clear();
+      if (callbacks.length > 1) throw Error("Competing scene clocks");
+      callbacks.forEach(fn => fn(now));
+    }
+    const cuts = [];
+    try {
+      for (const [op, value] of steps) {
+        const previous = sample(), p = clock.progress;
+        if (op === "seek") clock.seek(value/100);
+        if (op === "rate") clock.rate = .5 + value/50;
+        if (op === "play") clock.play();
+        if (op === "pause") clock.pause();
+        if (op === "resume") clock.resume();
+        if (op === "reverse") clock.reverse();
+        if (op === "spring") clock.to(value/100, {spring:true});
+        if (op !== "seek") cuts.push([previous,sample()]);
+        const goal = clock.destination;
+        step(duration*value/100/clock.rate);
+        if (op === "play" || op === "reverse") {
+          const sign = Math.sign(goal-p);
+          const expected = p + sign*Math.min(Math.abs(goal-p),value/100);
+          if (Math.abs(clock.progress-expected) > 1e-6) throw Error("Unexpected playback speed");
+        }
+        if (op === "pause" && clock.progress !== p) throw Error("Pause drift");
+        if (op === "seek" && clock.progress !== value/100) throw Error("Seek drift");
+        if (clock.playing !== Boolean(queue.size)) throw Error("Stale request");
+      }
+      clock.pause();
+      const p = clock.progress, interrupted = sample();
+      clock.seek(p > .5 ? 0 : 1);
+      clock.seek(p);
+      cuts.push([interrupted,sample()]);
+      clock.to(.5,{spring:true});
+      step(duration/clock.rate+1);
+      if (clock.playing || clock.progress !== .5 || queue.size) throw Error("Spring missed stop");
+      if (cut !== undefined) {
+        clock.rate = 1;
+        clock.play();
+        step(duration);
+        clock.reverse();
+        step(duration*(100-cut)/100);
+        if (Math.abs(clock.progress-cut/100) > 1e-6) throw Error("Wrong reverse frame");
+      }
+      return cuts;
+    } finally {
+      clock.pause();
+      clock.rate = 1;
+      window.requestAnimationFrame = raf;
+      window.cancelAnimationFrame = cancel;
+      delete performance.now;
+    }
+  }
+
+  return {tile, enter, seek, replay, reorder, feedback, compare, travel};
 })();

@@ -15,6 +15,7 @@ state = true
   <div class="studio-head">
     <h1>Motion <em>Studio</em></h1>
     <div class="studio-actions">
+      <a href="#scenes">Explore scenes ↓</a>
       <a href="guides/motion.md" download>Motion guide {{ icon(path="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4") }}</a>
       <button id="code-open" aria-haspopup="dialog">{{ icon(path="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16") }} View code</button>
     </div>
@@ -27,6 +28,7 @@ state = true
     <a href="#feedback">{{ icon(path="M2 12h5l3-9 4 18 3-9h5") }}Feedback</a>
     <a href="#scroll">{{ icon(path="M12 2a7 7 0 0 1 7 7v6a7 7 0 0 1-14 0V9a7 7 0 0 1 7-7ZM12 7v4") }}Scroll</a>
     <a href="#navigation">{{ icon(path="M9 4H3v16h6m6-16h6v16h-6M7 12h10m-4-4 4 4-4 4") }}Navigation</a>
+    <a href="#scenes" class="scene-jump">Scenes ↓</a>
   </nav>
   <noscript><style>.bench,.studies,.studio-actions { display:none }</style>Enable JavaScript to play these studies, or <a href="preview/motion/index.html">browse the prints</a>.</noscript>
   <p id="quiet" hidden>Reduced motion is on. You can still change the artwork and try every state.</p>
@@ -142,6 +144,15 @@ state = true
     <span>Plume Motion <span class="version">0.3 preview</span></span>
     <a href="gallery.html#motion-study">Explore the spring study →</a>
   </div>
+  <section id="scenes" class="scenes" aria-labelledby="scene-title">
+    <h2 id="scene-title">Choreography</h2>
+    <p>Play a whole scene. Slow it down, scrub through the layers or reverse it mid-flight.</p>
+    <div class="scene-links">
+      <a href="preview/choreography/index.html"><span class="desert" aria-hidden="true"></span><strong>Strata ↗</strong>Open a cover into a magazine spread.</a>
+      <a href="preview/choreography/workspace/index.html"><span class="scene-print" aria-hidden="true"></span><strong>Atelier ↗</strong>Rearrange layers and mix new inks.</a>
+      <a href="preview/choreography/product/index.html"><span class="lens" aria-hidden="true"></span><strong>Orbit 50 ↗</strong>Scroll through a lens, piece by piece.</a>
+    </div>
+  </section>
   <dialog id="snippet" aria-labelledby="snippet-name">
     <button id="code-close" aria-label="Close code">{{ icon(path="M6 6l12 12M6 18 18 6") }}</button>
     <h2 id="snippet-name"></h2>

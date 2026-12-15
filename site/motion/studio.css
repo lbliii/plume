@@ -86,6 +86,19 @@ body:has(.enlarged) {overflow:hidden}
 #snippet pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh}
 #snippet .playback {justify-content:space-between;flex-wrap:wrap}
 #studio #copy {flex:0 0 144px}
+@media(min-width:721px){.studies .scene-jump{display:none}}
+.scenes {margin:60px 0 32px;border-top:1px solid var(--line);padding-top:32px}
+.scenes h2 {font-size:clamp(2rem,4vw,3rem);letter-spacing:-.05em;margin:0}
+.scenes p {color:var(--soft);margin:6px 0 24px}
+.scene-links {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.scene-links a {font-size:.95rem;color:var(--soft);text-decoration:none}
+.scene-links strong {display:block;font-size:1.35rem;color:var(--ink);letter-spacing:-.035em;margin:12px 0 3px}
+.scene-links a:hover strong {text-decoration:underline;text-underline-offset:4px}
+.scene-links span {display:block;aspect-ratio:2.1;border-radius:16px}
+.scene-links .desert {background:linear-gradient(165deg,transparent 67%,#183553 67.4%),linear-gradient(191deg,transparent 59%,#4b3950 59.4%),linear-gradient(157deg,transparent 52%,#b45b3c 52.4%),radial-gradient(circle at 63% 53%,#f95428 24%,transparent 24.4%),linear-gradient(#f5ddb5,#ffcf86)}
+.scene-links .scene-print {background:radial-gradient(circle at 62% 29%,#f4fc77 19%,transparent 19.4%),repeating-radial-gradient(ellipse 28% 53% at 52% 56%,transparent 0 6%,#ffbd82 6.5% 7.3%,transparent 8% 10%),linear-gradient(130deg,#292e88 55%,#ff6327 55.3%)}
+.scene-links .lens {background:radial-gradient(circle at 48% 44%,#9fe3ff,transparent 5%),radial-gradient(circle at 50% 50%,#080e21 7%,#473996 16%,#0b132e 22%,#080812 26%,#abbce6 26.5%,#1a2036 27%,#080912 31%,#474e60 31.5%,#121526 33%,#202748 40%,#111222 62%,#090914)}
+@media(max-width:720px) {.scene-links {grid-template-columns:1fr}}
 @media(min-width:721px) and (max-height:820px) {
   #studio {padding-top:22px}
   .studio-head h1 {font-size:54px}

@@ -1,0 +1,39 @@
+@plume 1
+title = "valley"
+
+@layout
+{% def valley() %}
+<svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A river at dusk" style="width:max(100vw,1100px);left:68%;transform:translateX(-68%)">
+ <defs>
+  <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#f7d8ac"/><stop offset=".5" stop-color="#ffedbb"/><stop offset="1" stop-color="#f78548"/></linearGradient>
+  <linearGradient id="disk" x2="0" y2="1"><stop stop-color="#ed4424"/><stop offset="1" stop-color="#ff8b3c"/></linearGradient>
+  <linearGradient id="water" x2=".3" y2="1"><stop stop-color="#ffac58"/><stop offset=".52" stop-color="#ffe9b2"/><stop offset="1" stop-color="#a4d4da"/></linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".54" numOctaves="3" stitchTiles="stitch"/></filter>
+  <path id="pine" d="M0 0l-7 28 4-1-9 22 6-2-12 23 8-3-13 22 21-3v17h4V86l19 4-14-25 10 4L5 44l7 5-9-24 5 3Z"/>
+ </defs>
+ <path fill="url(#paper)" d="M0 0h1440v800H0z"/>
+ <circle fill="url(#disk)" cx="986" cy="288" r="174"/>
+ <path fill="#fff0bd" opacity=".86" d="M780 252q156-8 246 0L690 258Zm280 19q176-10 246-4l-134 5Zm-983 4q210-6 387-1l-300 3Zm654 35q70-5 168-4l-160 7Z"/>
+ <path fill="#ed9959" d="M0 274l100 20 68-1 124 43 85-21 113-1 95 45 56-22 64-8 40-15 65 5 57 26 118 9 82-34 56 1 32-37 100-13 100 10 85-58v577H0Z"/>
+ <path fill="#c95938" d="M0 310l172 16 64 28 50-12 184 41 176-14 100 27 115 6 50-11 79 6 164-37 24-37 104 3 61 12 97-45v507H0Z"/>
+ <path fill="#813c3d" d="M0 291l86 58 52-5 124 16 87 41 174-6 121 30 162 12 205-10 172-55 83 9 174-42v461H0Z"/>
+ <path fill="#53506a" d="M0 382l38-4 54-11 66 25 32-6 61 33 159 21 128-7 100 26 302 6 80-22 99-2 118-33 203 13v379H0Z"/>
+ <path fill="#385879" d="M0 405Q164 410 349 456T767 487L1440 454V800H0Z"/>
+ <path fill="#244467" d="M1440 367Q1257 402 1151 448T889 505L711 515 0 437v363h1440Z"/>
+ <path fill="url(#water)" d="M854 459q-161 18 27 26t-29 36q-125 19 51 29c266 15 272 35 36 75S778 700 1340 800H738q-199-92 125-153c223-42 343-62 9-82Q629 538 833 514t43-25q-180-10-22-30Z"/>
+ <path fill="#142d49" d="M0 414q230 35 416 101t471 90L634 800H0Zm1440 61q-223 3-387 81l171 33-173 89 389 122Z"/>
+ <g fill="#0c2539">
+ {% for n in range(23) %}
+ <use href="#pine" transform="translate({{ n*24 }} {{ 392+n*7-(n*41)%97 }}) scale({{ 1.45+(n*9)%5*0.18 }})"/>
+ {% end %}
+ {% for n in range(12) %}
+ <use href="#pine" transform="translate({{ 1440-n*24 }} {{ 328+n*15-(n*51)%65 }}) scale({{ 2.2-n*0.11 }})"/>
+ {% end %}
+ <path d="M0 495L660 659 778 800H0ZM1440 540l-353 90 353 96Z"/>
+ </g>
+ <g fill="none" stroke="#42232a" stroke-width="2.8" stroke-linecap="round">
+ <path d="M715 204q12-1 21 8 4-13 18-18m12 33q10 0 16 7 5-11 15-13m-115 13q9 0 14 6 3-9 12-12"/>
+ </g>
+ <rect width="100%" height="100%" opacity=".19" filter="url(#grain)" style="mix-blend-mode:soft-light"/>
+</svg>
+{% end %}

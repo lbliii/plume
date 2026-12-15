@@ -211,3 +211,227 @@ def test_initially_open_panel_can_reverse_its_page_entrance(page):
     }""")
     continuous(samples[0], samples[1], "interrupt page entrance")
     continuous(samples[0], samples[2], "reverse page entrance")
+
+
+SCENES = [("/", 1450), ("/workspace", 1200), ("/product", 2400)]
+ACTIONS = st.sampled_from(["play", "pause", "resume", "seek", "spring", "reverse", "rate"])
+
+
+@pytest.fixture(scope="module")
+def scenes():
+    return RouteTree.load(GALLERY.parent / "choreography")
+
+
+@pytest.fixture
+def scene(browser, scenes, route):
+    errors = []
+    p = browser.new_page(viewport={"width": 1030, "height": 760}, reduced_motion="no-preference")
+    p.set_default_timeout(5000)
+    p.on("pageerror", lambda error: errors.append(str(error)))
+    p.set_content(scenes.render(route))
+    p.add_script_tag(content=Path(__file__).with_name("motion_probe.js").read_text())
+    p.evaluate("window.clock = PlumeMotion.getTimeline(document.querySelector('main'))")
+    yield p
+    p.close()
+    assert not errors
+
+
+@pytest.mark.parametrize("route,duration", SCENES)
+@given(steps=st.lists(st.tuples(ACTIONS, st.integers(0, 100)), min_size=2, max_size=9))
+@example(steps=[("play", 63), ("reverse", 23), ("spring", 85), ("rate", 50), ("pause", 100)])
+def test_scene_trajectory(scene, duration, steps):
+    cuts = scene.evaluate("args => probe.travel(...args)", [duration, steps])
+    for i, (before, after) in enumerate(cuts):
+        assert before
+        continuous(before, after, (i, steps))
+
+
+@pytest.mark.parametrize("route,duration", SCENES)
+@settings(max_examples=3)
+@given(cut=st.integers(21, 79), width=st.sampled_from([375, 768, 1030]))
+@example(cut=65, width=375)
+@example(cut=42, width=1030)
+def test_painted_scene(scene, tmp_path, duration, cut, width):
+    scene.set_viewport_size({"width": width, "height": 760})
+    scene.evaluate("clock.seek(0)")
+    rest = pixels(scene)
+    scene.evaluate("v => clock.seek(v)", cut / 100)
+    direct = pixels(scene)
+    # Interrupt real forward travel, reverse, cross both boundaries and
+    # return from the other direction. Include controls and untracked art.
+    scene.evaluate(
+        "([d,v]) => probe.travel(d, [['play', 78], ['reverse', 48], ['spring', 61]], v)",
+        [duration, cut],
+    )
+    returned = pixels(scene)
+    scene.evaluate("clock.seek(0)")
+    images = [rest, direct, returned, pixels(scene)]
+    distances = scene.evaluate("images => probe.compare(images)", images)
+    if distances["movement"] < 1000 or max(distances["handoff"], distances["landing"]) > 100:
+        for name, png in zip(("rest", "direct", "returned", "last"), images, strict=True):
+            (tmp_path / f"{name}.png").write_bytes(base64.b64decode(png))
+        pytest.fail(f"Changed scene pixels {distances}. Compare frames in {tmp_path}")
+
+
+@pytest.mark.parametrize("route", [item[0] for item in SCENES])
+def test_scene_controls_and_remount(scene):
+    scene.select_option(".player select", "0.5")
+    scene.click(".player .play")
+    scene.wait_for_function("clock.progress > .06")
+    assert scene.evaluate("clock.rate === .5 && clock.playing")
+    scene.evaluate("""() => {
+        const button = document.querySelector('.play');
+        document.querySelector('.back').click();
+        button.click();
+        if (!clock.paused || clock.destination !== 0) throw Error('Lost direction');
+        button.click();
+    }""")
+    scene.wait_for_function("!clock.playing && clock.progress === 0")
+    scene.click(".player .play")
+    scene.emulate_media(reduced_motion="reduce")
+    scene.wait_for_function("!clock.playing && clock.progress === 1")
+    scene.focus(".player input")
+    scene.keyboard.press("Home")
+    assert scene.evaluate("clock.progress === 0")
+    scene.evaluate("""() => {
+        window.owner = document.querySelector('main');
+        owner.remove();
+    }""")
+    assert scene.evaluate("!PlumeMotion.getTimeline(owner) && !owner.getAnimations({subtree:true}).length")
+    scene.evaluate("document.body.append(owner)")
+    scene.click(".player .play")
+    assert scene.evaluate("PlumeMotion.getTimeline(owner).progress === 1 && clock.progress === 0")
+
+
+@pytest.mark.parametrize("route", ["/workspace"])
+def test_scene_workspace_edits_survive_tools_and_updates(scene):
+    scene.emulate_media(reduced_motion="reduce")
+    scene.focus("#resize")
+    scene.keyboard.press("ArrowRight")
+    assert scene.get_attribute("#resize", "aria-valuenow") == "260"
+    handle = scene.locator(".handle").first
+    handle.drag_to(scene.locator(".handle").nth(2))
+    assert scene.locator(".layers li").nth(2).get_attribute("data-plume-key") == "Sun"
+    scene.focus('[data-plume-key="Sun"] .handle')
+    scene.keyboard.press("ArrowUp")
+    assert scene.locator(".layers li").nth(1).get_attribute("data-plume-key") == "Sun"
+    assert scene.locator("#art-layers g").nth(3).get_attribute("data-art") == "Sun"
+    scene.click("#inspect")
+    scene.click(".deck")
+    scene.click('[data-ink="#288176"]')
+    scene.focus("#inks .close")
+    scene.keyboard.press("Escape")
+    assert scene.evaluate("document.activeElement.matches('.deck')")
+    scene.fill("#opacity", "63")
+    scene.evaluate("clock.seek(.39)")
+    scene.click("#stream")
+    scene.wait_for_selector(".updates [data-plume-motion]")
+    assert scene.evaluate("clock.progress === .39")
+    scene.click("#stream")
+    scene.click("#inspect")
+    assert scene.evaluate("clock.progress === 0")
+    assert scene.locator('[data-art="Sun"]').evaluate("el => el.style.opacity === '0.63' && el.dataset.ink === '#288176'")
+    scene.set_viewport_size({"width": 375, "height": 740})
+    scene.click("#inspect")
+    assert scene.input_value("#opacity") == "63"
+
+
+@pytest.mark.parametrize("route", ["/product"])
+def test_scene_scroll_drag_and_spring(scene):
+    scene.evaluate("document.querySelector('.stage').scrollTop = 260")
+    scene.wait_for_function("clock.progress > .2 && clock.progress < .25")
+    scene.select_option(".player select", "2")
+    box = scene.locator(".optics").bounding_box()
+    x, y = box["x"] + box["width"]*.35, box["y"] + box["height"]*.5
+    scene.mouse.move(x, y)
+    scene.mouse.down()
+    scene.mouse.move(x + box["width"]*.24, y, steps=6)
+    assert scene.evaluate("clock.progress > .54 && clock.progress < .62")
+    scene.mouse.up()
+    scene.wait_for_function("!clock.playing && clock.progress === .5")
+    assert scene.get_attribute(".marks button:nth-child(2)", "aria-pressed") == "true"
+    scene.set_viewport_size({"width": 375, "height": 845})
+    scene.wait_for_function("""() => {
+        const el = document.querySelector('.stage');
+        return Math.abs(el.scrollTop - (el.scrollHeight - el.clientHeight)/2) <= 1;
+    }""")
+    assert scene.evaluate("clock.progress === .5")
+
+
+@pytest.mark.parametrize("route", ["/"])
+def test_scene_article_focus_and_stagger(scene):
+    scene.evaluate("clock.seek(.62)")
+    alpha = scene.locator("article p").evaluate_all("ps=>ps.map(p=>Number(getComputedStyle(p).opacity))")
+    assert 0 < alpha[0] < 1 and alpha[1] == 0
+    scene.focus("article")
+    scene.evaluate("clock.seek(.2)")
+    assert scene.evaluate("document.activeElement.matches('.read') && document.querySelector('article').inert")
+    for width, fold in [(375, .32), (1280, .46)]:
+        scene.set_viewport_size({"width": width, "height": 800})
+        scene.evaluate("clock.seek(1)")
+        assert scene.locator(".view").bounding_box()["width"] == pytest.approx(width*fold, abs=1)
+
+
+def test_timeline_without_web_animations(page):
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    page.evaluate("""async () => {
+        const el = document.createElement("section");
+        el.dataset.plumeTimeline = "quiet";
+        el.innerHTML = '<i data-plume-track="art" style="opacity:.6"></i>';
+        const art = el.firstChild;
+        el.animate = art.animate = undefined;
+        document.body.append(el);
+        PlumeMotion.choreograph("quiet", {
+            tracks:[{target:"art",frames:[{opacity:.3},{opacity:1}]}]
+        });
+        const c = PlumeMotion.getTimeline(el);
+        if (art.style.opacity !== '0.3') throw Error("Missing initial frame");
+        c.play();
+        if (c.playing || art.style.opacity !== '1') throw Error("Missing fallback frame");
+        el.remove();
+        await Promise.resolve();
+        if (art.style.opacity !== '0.6') throw Error("Leaked inline styles");
+    }""")
+
+
+def test_timeline_validation_nested_scope_and_cleanup(page):
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    page.evaluate("""() => {
+        const root = document.querySelector('main');
+        root.dataset.plumeTimeline = 'book';
+        root.innerHTML = '<b data-plume-track="line"></b><b data-plume-track="line"></b>' +
+          '<div data-plume-timeline="nested"><b data-plume-track="line"></b></div>';
+    }""")
+    page.evaluate("""() => {
+        const {choreograph,getTimeline} = PlumeMotion;
+        const root = document.querySelector('main');
+        const line = {target:'line',frames:[{opacity:0},{opacity:1}]};
+        function reject(fn) {
+          try { fn(); } catch(e) {
+            if (e instanceof TypeError || e instanceof RangeError) return;
+            throw e;
+          }
+          throw Error('Expected a rejected definition or command');
+        }
+        reject(()=>choreograph(undefined, {tracks:[line]}));
+        for (const tracks of [[line,line], [{...line,end:0}], [{...line,stagger:.1}],
+                              [{...line,target:'missing'}], [{...line,at:NaN}], [{...line,target:null}]]) {
+          reject(()=>choreograph('book',{tracks}));
+          if (getTimeline(root)) throw Error('Failed mount leaked a controller');
+        }
+        choreograph('book', {tracks:[{...line,end:.75,stagger:.25}]});
+        const c = getTimeline(root);
+        reject(()=>choreograph('book',{tracks:[line]}));
+        reject(()=>c.seek(-1));
+        reject(()=>{c.rate=0});
+        reject(()=>c.to(Infinity));
+        c.seek(.375);
+        const lines = [...root.querySelectorAll('b')];
+        if (lines[2].getAnimations().length || getComputedStyle(lines[0]).opacity !== '0.5' ||
+            Math.abs(Number(getComputedStyle(lines[1]).opacity)-1/6) > .001) throw Error('Stagger or scope');
+        c.play();
+        c.reverse();
+        if (c.destination !== 0) throw Error('Wrong direction');
+        window.dispatchEvent(new Event('pagehide'));
+        if (c.playing || c.progress !== 0) throw Error('Background playback');
+    }""")

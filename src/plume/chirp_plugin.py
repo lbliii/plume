@@ -245,7 +245,7 @@ class PlumeRoutes:
                     )
                 return asset
 
-            for url, (source, mime) in motion.assets(tree.motion_navigation).items():
+            for url, (source, mime) in motion.assets(tree.motion_navigation, timeline=tree.motion_timeline).items():
                 app.route(base + url, name="plume.motion." + Path(url).suffix[1:])(motion_file(source, mime))
 
         if has_posts:
@@ -342,7 +342,7 @@ class PlumeRoutes:
             meta = f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else ""
             head = meta + script_tag(base or "/", nonce) + "\n"
         if self.tree.has_motion and self.tree.uses_motion(self.tree.match(path)[0]):
-            head += motion.tags(base, nonce, navigation=self.tree.motion_navigation)
+            head += motion.tags(base, nonce, navigation=self.tree.motion_navigation, timeline=self.tree.motion_timeline)
         body = await self.tree.arender(
             path, request=request, inputs=inputs, head=head, csrf_field=_csrf_field(), namespace=self._namespace(request)
         )

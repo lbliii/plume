@@ -1,0 +1,169 @@
+@plume 1
+title = "atelier_score"
+
+@layout
+{% def atelier_score() %}
+<script>
+document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}}) => {
+  choreograph("atelier", {
+    duration:1200,
+    tracks:[
+      {target:"board", end:.47, easing:ease, frames:[{right:"0px"},{right:"var(--reserve)"}]},
+      {target:"drawer", end:.46, easing:ease, frames:[{translate:"104% 0"},{translate:"0 0"}]},
+      {target:"field", at:.13, end:.41, stagger:.045, easing:ease, frames:[{opacity:0,translate:"0 15px"},{opacity:1,translate:"0 0"}]},
+      {target:"inks", at:.5, easing:ease, frames:[{translate:"108% 0"},{translate:"0 0"}]}
+    ],
+    setup(scene) {
+      const {root,clock}=scene, on=controls(scene), find=s=>root.querySelector(s);
+      const rail=find(".rail"), list=find(".layers"), art=find("#art-layers");
+      const inspect=find("#inspect"), drawer=find("#inspector"), ink=find(".deck"), inks=find("#inks");
+      const original=[...list.children], byName=new Map([...art.children].map(el=>[el.dataset.art,el]));
+      const layer=row=>byName.get(row.dataset.plumeKey);
+      const opacity=find("#opacity"), visible=find(".visibility input"), custom=find(".custom input");
+      let selected=original[0];
+      function select(row) {
+        selected=row;
+        const g=layer(row), color=g.style.color ? g.dataset.ink : g.getAttribute("color");
+        for (const entry of original) entry.querySelector(".layer").setAttribute("aria-pressed",entry===row);
+        find("#up").disabled=!row.previousElementSibling;
+        find("#down").disabled=!row.nextElementSibling;
+        find("#inspector h3").textContent=find(".inks .mono").textContent=row.dataset.plumeKey;
+        opacity.value=100*Number(g.style.opacity || 1);
+        find("#inspector output").value=opacity.value+"%";
+        visible.checked=g.style.display!=="none";
+        find(".patch").style.background=color;
+        find(".deck span").textContent=color;
+        custom.value=color;
+        for (const button of inks.querySelectorAll("[data-ink]")) {
+          button.setAttribute("aria-pressed",button.dataset.ink === color);
+        }
+      }
+      function paint(color) {
+        const g=layer(selected);
+        g.dataset.ink=color;
+        g.style.color=color;
+        selected.querySelector("i").style.background=color;
+        select(selected);
+      }
+      function reorder(order,row) {
+        const after=PlumeMotion.beforeSwap(list);
+        const focus=document.activeElement;
+        list.append(...order);
+        art.append(...order.map(layer).reverse());
+        select(row);
+        if (list.contains(focus)) focus.focus({preventScroll:true});
+        after?.();
+      }
+      function move(row,index) {
+        const order=[...list.children], old=order.indexOf(row);
+        if (index<0 || index>=order.length || index===old) return;
+        order.splice(old,1);
+        order.splice(index,0,row);
+        reorder(order,row);
+        row.scrollIntoView({block:"nearest",inline:"nearest"});
+      }
+      const index=row=>[...list.children].indexOf(row);
+      on(find("#up"),"click",()=>move(selected,index(selected)-1));
+      on(find("#down"),"click",()=>move(selected,index(selected)+1));
+      for (const row of original) {
+        const handle=row.querySelector(".handle");
+        row.querySelector("i").style.background=layer(row).getAttribute("color");
+        on(row.querySelector(".layer"),"click",()=>{select(row); clock.to(.5)});
+        on(handle,"keydown",e=>{
+          const shift={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
+          if (shift) {e.preventDefault(); move(row,index(row)+shift)}
+        });
+        const hit=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-plume-key]");
+        const clear=()=>original.forEach(el=>el.classList.remove("drop"));
+        on(handle,"pointerdown",e=>{
+          if (e.button!==0 || !e.isPrimary) return;
+          select(row);
+          handle.setPointerCapture(e.pointerId);
+        });
+        on(handle,"pointermove",e=>{
+          if (!handle.hasPointerCapture(e.pointerId)) return;
+          clear();
+          hit(e)?.classList.add("drop");
+        });
+        on(handle,"pointerup",e=>{
+          if (!handle.hasPointerCapture(e.pointerId)) return;
+          const target=hit(e);
+          clear();
+          if (target) move(row,index(target));
+        });
+        on(handle,"lostpointercapture",clear);
+      }
+      const resize=find("#resize");
+      function size(width) {
+        const w=Math.round(Math.min(360,Math.max(192,width)));
+        root.style.setProperty("--rail",w+"px");
+        resize.setAttribute("aria-valuenow",w);
+      }
+      on(resize,"pointerdown",e=>resize.setPointerCapture(e.pointerId));
+      on(resize,"pointermove",e=>{
+        if (resize.hasPointerCapture(e.pointerId)) size(e.clientX-rail.getBoundingClientRect().left);
+      });
+      on(resize,"keydown",e=>{
+        const delta={ArrowLeft:-12,ArrowRight:12}[e.key];
+        if (delta) {e.preventDefault();size(rail.offsetWidth+delta)}
+      });
+      on(find("#restore"),"click",()=>{
+        for (const row of original) {
+          layer(row).removeAttribute("style");
+          row.querySelector("i").style.background=layer(row).getAttribute("color");
+        }
+        size(248);
+        reorder(original,original[0]);
+        clock.to(0);
+      });
+      on(opacity,"input",()=>{
+        layer(selected).style.opacity=opacity.value/100;
+        find("#inspector output").value=opacity.value+"%";
+      });
+      on(visible,"change",()=>{layer(selected).style.display=visible.checked ? "" : "none"});
+      on(custom,"input",()=>paint(custom.value));
+      on(find(".inkset"),"click",e=>{if (e.target.dataset.ink) paint(e.target.dataset.ink)});
+      on(inspect,"click",()=>clock.to(clock.destination > 0 ? 0 : .5));
+      on(ink,"click",()=>clock.play());
+      on(find("#inspector .close"),"click",()=>clock.to(0));
+      on(find("#inks .close"),"click",()=>clock.to(.5));
+      on(root,"keydown",e=>{
+        if (e.key==="Escape") clock.to(clock.destination>.5 ? .5 : 0);
+      });
+      let level;
+      clock.subscribe(p=>{
+        const next=p>=.75 ? 2 : p>=.3 ? 1 : 0;
+        if (level===next) return;
+        level=next;
+        const inside=drawer.contains(document.activeElement) || inks.contains(document.activeElement);
+        drawer.inert=level!==1;
+        inks.inert=level!==2;
+        ink.setAttribute("aria-expanded",level===2);
+        inspect.setAttribute("aria-expanded",level>0);
+        if (inside) (level===2 ? find("#inks .close") : level===1 ? ink : inspect).focus({preventScroll:true});
+      });
+      select(selected);
+      const stream=find("#stream"), updates=find(".updates");
+      const messages=["Jo saved a proof","Mia added a note","Eli joined the room","Jo exported a print"];
+      let timer=null, count=0;
+      function post() {
+        if (document.hidden) return;
+        const item=document.createElement("div");
+        item.dataset.plumeMotion="rise";
+        item.textContent=messages[count++ % messages.length];
+        updates.replaceChildren(item);
+        PlumeMotion.enter(item);
+      }
+      updates.textContent="Simulate live updates";
+      on(stream,"click",()=>{
+        if (timer===null) {post(); timer=setInterval(post,2300)}
+        else {clearInterval(timer);timer=null}
+        stream.textContent=timer===null ? "Start" : "Stop";
+        stream.setAttribute("aria-pressed",timer!==null);
+      });
+      return ()=>clearInterval(timer);
+    }
+  });
+}, {once:true});
+</script>
+{% end %}

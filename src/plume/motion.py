@@ -17,8 +17,10 @@ ATTRIBUTES = {
     "data-plume-navigation": {"fade"},
 }
 NAVIGATION = "data-plume-navigation"
-MOTION_ATTRS = frozenset(ATTRIBUTES) | {"data-plume-share", "data-plume-scene"}
-_MARKER = re.compile(r"\sdata-plume-(?:motion|group|share|navigation|scene)\b", re.I)
+TIMELINE = "data-plume-timeline"
+TRACK = "data-plume-track"
+MOTION_ATTRS = frozenset(ATTRIBUTES) | {"data-plume-share", "data-plume-scene", TIMELINE, TRACK}
+_MARKER = re.compile(r"\sdata-plume-(?:motion|group|share|navigation|scene|timeline|track)\b", re.I)
 NAME = re.compile(r"[a-z][a-z0-9-]{0,47}")
 VOID = frozenset("area base br col embed hr img input link meta param source track wbr".split())
 
@@ -44,7 +46,9 @@ class _Check(HTMLParser):
                 value = values[attr]
                 hint = did_you_mean(value, list(options)) or "choose " + ", ".join(sorted(options))
                 self.error_at_tag(f"unknown {attr} value {value!r}", hint)
-        for attr in ("data-plume-share", "data-plume-scene"):
+        if TIMELINE in values and "data-plume-scene" in values:
+            self.error_at_tag("two scene owners", "put a custom scene and a timeline on separate roots")
+        for attr in ("data-plume-share", "data-plume-scene", TIMELINE, TRACK):
             if attr in values and not NAME.fullmatch(values[attr]):
                 self.error_at_tag(f"invalid {attr}", "use a literal lowercase name up to 48 characters")
         if "data-plume-show" in values and values.keys() & {"plume-show", "plume-hide", "x-show"}:
@@ -92,10 +96,12 @@ def check(source: str, report: Report, first: int = 1, *, rendered: bool = False
 
 
 @cache
-def assets(navigation: bool = False) -> dict[str, tuple[str, str]]:
+def assets(navigation: bool = False, *, timeline: bool = False) -> dict[str, tuple[str, str]]:
     result = {}
     for ext, mime in (("css", "text/css"), ("js", "text/javascript")):
         source = (files("plume") / "runtime" / f"motion.{ext}").read_text(encoding="utf-8")
+        if timeline and ext == "js":
+            source += (files("plume") / "runtime" / "timeline.js").read_text(encoding="utf-8")
         if navigation and ext == "js":
             source += (files("plume") / "runtime" / "navigation.js").read_text(encoding="utf-8")
         digest = hashlib.sha256(source.encode()).hexdigest()[:12]
@@ -104,12 +110,12 @@ def assets(navigation: bool = False) -> dict[str, tuple[str, str]]:
 
 
 @cache
-def inline(navigation: bool = False) -> str:
-    (css, _), (js, _) = assets(navigation).values()
+def inline(navigation: bool = False, *, timeline: bool = False) -> str:
+    (css, _), (js, _) = assets(navigation, timeline=timeline).values()
     return f'<style data-plume-motion-css>{css}</style><script data-plume-motion-js>{js}</script>'
 
 
-def tags(base: str, nonce: str | None = None, *, navigation: bool = False) -> str:
-    css, js = (html.escape(base + path) for path in assets(navigation))
+def tags(base: str, nonce: str | None = None, *, navigation: bool = False, timeline: bool = False) -> str:
+    css, js = (html.escape(base + path) for path in assets(navigation, timeline=timeline))
     n = f' nonce="{html.escape(nonce)}"' if nonce else ""
     return f'<link rel="stylesheet" href="{css}"><script data-plume-motion-js src="{js}" defer{n}></script>'

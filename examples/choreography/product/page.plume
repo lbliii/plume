@@ -1,0 +1,61 @@
+@plume 1
+title = "Orbit 50 · Inside the lens"
+
+@layout
+<style>
+.orbit .stage{overflow-y:auto;overscroll-behavior:contain;background:#090b12;scrollbar-width:thin;scrollbar-color:#7482a1 #151925}
+.orbit .stage:after{content:"";display:block;height:180%}
+.reel{position:sticky;top:0;height:100%;overflow:hidden;isolation:isolate;color:#fafafa;background:radial-gradient(ellipse at 73% 42%,#303443,#141622 37%,#090b12 76%)}
+.reel .bloom-light{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 68% 43%,#554bc7aa,#24346c77 28%,transparent 65%)}
+.reel .intro{position:absolute;top:9%;left:6%;z-index:1;pointer-events:none}
+.reel .mono{font-size:12px;letter-spacing:.17em;color:#b4c3e3}
+.reel h1{font:500 clamp(72px,9vw,164px)/1 system-ui,sans-serif;letter-spacing:-.055em;margin:22px 0 15px}
+.reel h1 i{font-style:normal;color:#adbaff;font-weight:300}
+.reel p{max-width:32ch;color:#ced1e2;font-size:clamp(15px,1.28vw,21px);line-height:1.55}
+.reel .caption{position:absolute;top:100%;left:0;width:min(32vw,450px)}
+.caption:not([data-plume-track="intro"]){opacity:0}
+.caption strong{display:block;font-size:clamp(23px,2.4vw,40px);font-weight:500;letter-spacing:-.04em;margin:12px 0}
+.optics{position:absolute;width:64%;height:91%;right:1%;top:1%;touch-action:pan-y;cursor:grab;user-select:none}
+.optics:active{cursor:grabbing}
+.marks{position:absolute;bottom:7%;left:6%;display:flex;gap:23px}
+.marks button{padding:16px 0 0;border-top:2px solid #535669;text-align:left;font-size:14px;color:#acafc4}
+.marks button[aria-pressed=true],.marks button:hover{border-color:#adbaff;color:white}
+.marks button b{font:11px monospace;display:block;margin-bottom:6px}
+.reel .hint{position:absolute;bottom:7%;right:5%;font:13px system-ui;color:#ced1e2}
+@media(max-width:850px){
+ .reel .intro{top:6%}
+ .reel h1{font-size:clamp(50px,10vw,72px);margin:9px 0}
+ .reel .mono{font-size:10px}
+ .reel .caption{width:87vw}
+ .caption strong{font-size:20px;margin:4px 0}
+ .reel p{font-size:14px;max-width:42ch}
+ .optics{width:100%;height:52%;top:31%;right:0}
+ .reel .hint{right:auto;left:6%;bottom:15%;font-size:12px}
+ .marks{bottom:4%;right:6%;gap:10px}
+ .marks button{font-size:13px;flex:1;padding:7px 0 0}
+ .marks button b{display:inline;margin-right:7px}
+}
+@media(max-width:380px){.marks button b{display:none}}
+</style>
+<main class="orbit" data-plume-timeline="orbit">
+ <div class="stage" role="region" aria-label="Scroll to explore the lens" tabindex="0">
+  <div class="reel">
+   <div class="bloom-light" data-plume-track="light"></div>
+   <header class="intro">
+    <span class="mono">Optical studies &nbsp; / &nbsp; No. 01</span>
+    <h1>Orbit <i>50</i></h1>
+    <div class="caption" data-plume-track="intro"><strong>A prime in three parts.</strong><p>Follow the light through a 50 mm lens, from the first reflection to the final image.</p></div>
+    <div class="caption" data-plume-track="glass"><strong>Between the surfaces.</strong><p>Light bends as it crosses each curved surface. A thin coating softens stray reflections.</p></div>
+    <div class="caption" data-plume-track="iris"><strong>An aperture of blades.</strong><p>Nine overlapping blades close around the axis, narrowing the opening that admits light.</p></div>
+   </header>
+   {{ lens() }}
+   <div class="marks" role="group" aria-label="Chapters">
+    <button><b>01</b>Assembly</button>
+    <button><b>02</b>Glass</button>
+    <button><b>03</b>Aperture</button>
+   </div>
+   <div class="hint">↓ Scroll to explore &nbsp; · &nbsp; ↔ Drag the lens</div>
+  </div>
+ </div>
+ {{ player() }}
+</main>
