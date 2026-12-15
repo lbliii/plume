@@ -1,6 +1,7 @@
 /*
 !/.gitignore
-!/starter.yaml
+!/brand.yaml
 !/assets/
 /assets/*
 !/assets/recovery.svg
+!/assets/feather-light.svg

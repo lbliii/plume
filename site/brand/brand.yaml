@@ -1,5 +1,15 @@
-# Public defaults for the site brand kit.
+# Public Plume identity. Keep the gallery and documentation on the same palette.
 version: 1
+identity:
+  name: Plume
+  logo: assets/recovery.svg
+  dark_logo: assets/feather-light.svg
+  favicon: assets/recovery.svg
+colors:
+  light: {accent: '#294ac7', background: '#f9fafc', text: '#141b31'}
+  dark: {accent: '#9db6ff', background: '#0e1220', text: '#edf2ff'}
+fonts: {headings: Georgia, body: Arial}
+social_pattern: contours
 system_pages:
   '404':
     headline: Page not found

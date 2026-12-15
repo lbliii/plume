@@ -132,3 +132,12 @@ def test_query_inputs_over_http(tmp_path):
             assert bad.status == 400 and "not a valid int" in bad.text
 
     asyncio.run(run())
+
+
+def test_route_app_names_its_folder_for_desktop_bundles():
+    packaging = pytest.importorskip("chirp.packaging")
+    app = route_app(APPS_DIR / "store", managed_assets="bundle")
+    bundle = packaging.collect_bundle(app)
+    if not hasattr(bundle, "resource_dirs"):
+        pytest.skip("this Chirp does not collect loader folders yet")
+    assert (APPS_DIR / "store").resolve() in bundle.resource_dirs

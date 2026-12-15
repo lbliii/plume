@@ -344,10 +344,11 @@ Done (all run with a hard timeout; every stream test asserts the hub ends with z
   first-paint recovery, draft preservation, feed trimming, topic isolation, and
   stream cleanup on a partial swap.
 
+* The desktop browser check launches a private Perch window session and verifies append trimming through its authenticated stream.
+* Run `PYTHON_GIL=0 .venv/bin/python tests/live_soak.py` on free-threaded Python with the test stack. It alternates publishers across two workers, verifies every cursor and payload for 48 clients over two minutes, and samples process RSS in KiB every ten seconds. Compare samples after warm-up. The runner times out stalled clients and tears down both workers.
+
 Still to do:
 
-* Browser coverage for append trimming in the desktop shell.
-* A soak test: many clients for minutes, with memory sampled, killed by a hard timeout.
 * Render once per (file, entry, topic, event) instead of once per connection when many
   clients watch the same topic.
 

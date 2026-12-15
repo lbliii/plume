@@ -124,3 +124,22 @@ def test_browser_reconnect_and_navigation(tmp_path):
             page.wait_for_function("location.pathname === '/' && !window.PlumeLive.connected")
             assert page.evaluate("window.marker") == "same document"
             page.wait_for_function("async () => (await (await fetch('/count')).text()) === '0'")
+
+
+def test_desktop_live_append_keeps_only_the_last_rows():
+    from test_routes_serving import _desktop_session
+
+    session = _desktop_session()
+    playwright = pytest.importorskip("playwright.sync_api")
+    app = make_app(APP)
+    app.freeze()
+    with session.serve_window(app, max_request_size=1024 * 1024) as launch:
+        with playwright.sync_playwright() as runtime, runtime.chromium.launch() as browser:
+            page = browser.new_page()
+            page.set_default_timeout(8000)
+            page.goto(launch)
+            page.goto(page.url.rstrip("/") + "/t/acme")
+            page.wait_for_function("window.PlumeLive?.connected")
+            assert page.evaluate("async () => (await fetch('/burst')).ok")
+            page.wait_for_selector("#feed li:text-is('row 54')")
+            assert page.locator("#feed li").all_text_contents() == [f"row {i}" for i in range(5, 55)]

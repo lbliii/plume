@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plume-pages"
-version = "0.2.0rc2"
+version = "0.2.0"
 description = "Single-file pages: data, layout and interactions in one .plume file, rendered by Kida"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -13,12 +13,12 @@ dependencies = ["kida-templates>=0.14.0,<0.16", "tinycss2>=1.4,<2", "esprima2>=6
 
 [project.urls]
 Homepage = "https://lbliii.github.io/plume/"
-Documentation = "https://lbliii.github.io/plume/docs.html"
+Documentation = "https://lbliii.github.io/plume/docs/"
 Repository = "https://github.com/lbliii/plume"
 
 [project.optional-dependencies]
 browser = ["playwright>=1.55,<2"]
-dev = ["pytest>=8", "hypothesis>=6.100"]
+dev = ["pytest>=8", "hypothesis>=6.100", "httpx>=0.28,<1"]
 stack-test = [
     "bengal-chirp[forms,sessions]>=0.13.1,<0.15",
     "bengal-pounce>=0.11.0,<0.12",

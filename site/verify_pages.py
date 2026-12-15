@@ -42,7 +42,13 @@ def verify() -> None:
         folder = public / url.removeprefix(prefix)
         if not (folder / "index.html").is_file():
             raise ValueError(f"Missing HTML for {url}")
-    for route in ("", "docs/", "docs/get-started/"):
+    search = json.loads((public / "search.json").read_text())
+    indexed = {entry["url"] for entry in search["entries"]}
+    guides = {"docs/", "docs/get-started/", "docs/review/", "docs/routes/", "docs/format/",
+              "docs/interactions/", "docs/hosting/", "docs/live/", "docs/delivery/", "docs/cli/"}
+    for route in sorted(guides | {""}):
+        if route and origin + route not in indexed:
+            raise ValueError(f"Missing search entry for {route}")
         index = public / route / "index.html"
         canonical = f'rel="canonical" href="{origin}{route}"'
         if (
@@ -50,6 +56,9 @@ def verify() -> None:
             or not (index.parent / "index.md").is_file()
         ):
             raise ValueError(f"Check canonical URL and Markdown for {index}")
+    kit = public / "docs-theme/kit"
+    if (site / "mark.svg").read_bytes() not in {icon.read_bytes() for icon in kit.glob("*.svg")}:
+        raise ValueError("The published Brand Kit must include the Plume gallery feather")
     for name in ("llms.txt", "sitemap.xml"):
         if not (public / name).stat().st_size:
             raise ValueError(f"Empty {name}")

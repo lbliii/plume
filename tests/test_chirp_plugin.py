@@ -136,3 +136,13 @@ def test_invalid_pages_are_left_out_of_the_loader_but_kept_for_the_check(tmp_pat
     plugin = PlumePlugin(tmp_path)
     assert plugin.loader().list_templates() == []
     assert plugin._analyses["bad.plume"].report.errors
+
+
+def test_loader_names_the_pages_folder_for_desktop_bundles(examples):
+    from plume.chirp_plugin import PlumePlugin
+
+    loader = PlumePlugin(examples / "desktop").loader()
+    (folder,) = loader.bundle_dirs()
+    assert folder == (examples / "desktop").resolve()
+    assert (folder / "player.plume").is_file()
+    assert (folder / "albums.json").is_file()

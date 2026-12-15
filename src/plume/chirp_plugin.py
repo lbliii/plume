@@ -37,8 +37,17 @@ _log = logging.getLogger("plume")
 class PlumeLoader:
     """A Kida loader over loaded pages."""
 
-    def __init__(self, sources: Mapping[str, str]) -> None:
+    def __init__(self, sources: Mapping[str, str], directory: Path | None = None) -> None:
         self._sources = sources
+        self._directory = directory
+
+    def bundle_dirs(self) -> tuple[Path, ...]:
+        """Folders a frozen desktop app must carry: the pages folder with its .plume and JSON files.
+
+        Perch reads this when it plans a PyInstaller bundle. Data files cannot leave the
+        page's folder (validate.read_json refuses), so the pages folder is enough.
+        """
+        return () if self._directory is None else (self._directory.resolve(),)
 
     def get_source(self, name: str) -> tuple[str, str]:
         try:
@@ -72,7 +81,10 @@ class PlumePlugin:
         return self._pages[relative_path]
 
     def loader(self) -> PlumeLoader:
-        return PlumeLoader({self.template_name(rel): page.template_source() for rel, page in self._pages.items()})
+        return PlumeLoader(
+            {self.template_name(rel): page.template_source() for rel, page in self._pages.items()},
+            self.directory,
+        )
 
     # -- Chirp plugin protocol -------------------------------------------
 
@@ -186,6 +198,9 @@ class PlumeRoutes:
             raise ValueError("Optimized document apps require the site root")
         tree = self.tree
         app.register_contract_check(self.check)
+        # Serves no templates. It tells Perch to bundle the route tree's folder, where
+        # every .plume file and its JSON data live, into a desktop app.
+        app.add_loader(PlumeLoader({}, tree.root))
         has_posts = tree.has_posts
 
         if tree.site.assets:

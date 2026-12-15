@@ -140,3 +140,36 @@ def test_cli_ambiguous_keys_do_not_write(tmp_path, capsys):
     result = run(capsys, "split", page, out, ok=False)
     assert "ambiguous" in result["error"]
     assert not out.exists()
+
+
+def test_store_review_preserves_dynamic_products_and_limits_shared_edits(tmp_path, examples):
+    store = examples / "routes" / "store"
+    draft = tmp_path / "store.plume-edit"
+    before = snapshot(store)
+    views = assemble(store, draft)["views"]
+    original = draft.read_bytes()
+    unchanged = tmp_path / "unchanged"
+    assert review(store, draft, unchanged)["views"] == []
+    assert snapshot(unchanged) == before
+
+    # Only the product detail template changes, leaving the listing and checkout intact.
+    products = sorted(path for path in views if path.startswith("/products/"))
+    assert "/products/glass-tumbler" in products and "/checkout" in views
+    draft.write_bytes(original.replace(b"Back to the shop", b"All products"))
+    owners = ["products/{id}/page.plume"]
+    rejected = tmp_path / "incomplete"
+    with pytest.raises(ValueError, match="Unapproved views"):
+        review(store, draft, rejected, owners, products[:-1])
+    assert not rejected.exists()
+    candidate = tmp_path / "candidate"
+    result = review(store, draft, candidate, owners, products)
+    assert result["owners"] == owners and result["views"] == products
+    old, new = RouteTree.load(store), RouteTree.load(candidate)
+    for path in views:
+        assert new.render(path) == old.render(path).replace("Back to the shop", "All products")
+
+    draft.write_bytes(original.replace(b"Free shipping over $60", b"Free shipping over $75"))
+    shared = review(store, draft)
+    assert shared["owners"] == ["_layout.plume"]
+    assert shared["views"] == sorted(views)
+    assert snapshot(store) == before
