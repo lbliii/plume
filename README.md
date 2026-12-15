@@ -76,7 +76,7 @@ Review compares rendered HTML and named blocks for known inputs. Test other stat
 ## Choose a starting point
 
 [Plume Motion](docs/motion.md) covers panels, cascades and shared artwork in the [print gallery](examples/motion).
-[Choreography](docs/motion.md#choreograph-a-scene) coordinates a whole layout on one reversible timeline. Try the [magazine, workspace and lens](examples/choreography).
+[Choreography](docs/motion.md#choreograph-a-scene) coordinates a whole layout on one reversible timeline. Combine [automatic shared layouts](docs/motion.md#automatic-shared-layouts) with [nested clips and sequences](docs/motion.md#compose-clips) in the [magazine, workspace and lens](examples/choreography).
 
 | Goal | Start here |
 | --- | --- |

@@ -1,6 +1,7 @@
 """Visual motion contracts. Seek real browser animations instead of sleeping."""
 
 import base64
+import json
 import os
 from pathlib import Path
 
@@ -246,6 +247,19 @@ def test_scene_trajectory(scene, duration, steps):
         continuous(before, after, (i, steps))
 
 
+def settle_layout(scene):
+    # Wait for ResizeObserver and the resulting layout effects only. Timeline
+    # tracks are paused deliberately and never resolve their finished promise.
+    scene.evaluate("""async () => {
+        const frame = () => new Promise(requestAnimationFrame);
+        await frame();
+        await frame();
+        const moves = document.getAnimations().filter(a=>a.effect.target.hasAttribute('data-plume-key'));
+        await Promise.allSettled(moves.map(a=>a.finished));
+        await frame();
+    }""")
+
+
 @pytest.mark.parametrize("route,duration", SCENES)
 @settings(max_examples=3)
 @given(cut=st.integers(21, 79), width=st.sampled_from([375, 768, 1030]))
@@ -254,6 +268,7 @@ def test_scene_trajectory(scene, duration, steps):
 def test_painted_scene(scene, tmp_path, duration, cut, width):
     scene.set_viewport_size({"width": width, "height": 760})
     scene.evaluate("clock.seek(0)")
+    settle_layout(scene)
     rest = pixels(scene)
     scene.evaluate("v => clock.seek(v)", cut / 100)
     direct = pixels(scene)
@@ -402,6 +417,216 @@ def test_timeline_failed_swap_does_not_strand_siblings(page):
     assert len(errors) == 1 and "Plume timeline book" in errors[0]
 
 
+@pytest.mark.parametrize("route,trigger,subject", [
+    ("/", ".studies button:nth-child(2)", ".studies button:nth-child(2)"),
+    ("/workspace", "#proof", ".paper"),
+    ("/product", ".bench-toggle", ".lens-frame"),
+])
+def test_scene_shared_layout(scene, route, trigger, subject):
+    if route == "/":
+        scene.click(".notes")
+        settle_layout(scene)
+    before = scene.locator(subject).bounding_box()
+    scene.click(trigger)
+    scene.wait_for_function("s=>document.querySelector(s).getAnimations().length > 0", arg=subject)
+    settle_layout(scene)
+    assert scene.locator(subject).bounding_box() != before
+    scene.emulate_media(reduced_motion="reduce")
+    scene.click(trigger)
+    assert scene.locator(subject).bounding_box() == pytest.approx(before, abs=.5)
+    assert scene.locator(subject).evaluate("el=>!el.getAnimations().length")
+
+
+@pytest.fixture
+def layout_page(browser):
+    p = browser.new_page(reduced_motion="no-preference")
+    p.set_content("""<style>
+        section {width:400px;height:300px;transform:scale(.8);position:relative}
+        div {position:absolute;inset:0}
+        b {display:block;position:absolute;left:10%;top:5%;width:110px;height:100px}
+        .wide b {left:43%;top:55%;width:200px;height:72px}
+        </style><section data-plume-layout="gallery"><div><b data-plume-key="photo"></b></div><div></div></section>
+    """ + motion.inline(layout=True))
+    yield p
+    p.close()
+
+
+@settings(max_examples=30)
+@given(steps=st.lists(st.tuples(st.sampled_from(["toggle","replace","reparent"]), CUT), min_size=2, max_size=7))
+@example(steps=[("replace", 30), ("toggle", 58), ("reparent", 81)])
+def test_shared_layout_interruptions(layout_page, steps):
+    cuts = layout_page.evaluate("""async steps => {
+      const root = document.querySelector('section');
+      const pose = () => {
+        const {x,y,width,height} = root.querySelector('b').getBoundingClientRect();
+        return [x,y,width,height];
+      };
+      root.className = '';
+      await Promise.resolve();
+      root.querySelector('b').getAnimations().forEach(a=>a.finish());
+      await Promise.resolve();
+      const cuts = [];
+      for (const [action,percent] of steps) {
+        const before = pose(), old = root.querySelector('b');
+        const change = () => {
+          root.classList.toggle('wide');
+          if (action==='replace') old.replaceWith(old.cloneNode());
+          if (action==='reparent') {
+            const [a,b] = root.children;
+            (a.contains(old) ? b : a).append(old);
+          }
+        };
+        if (action==='toggle') PlumeMotion.layout(root,change);
+        else change();
+        await Promise.resolve();
+        const effects = root.querySelector('b').getAnimations();
+        if (effects.length !== 1) throw Error('Missing or competing layout effects');
+        const [move] = effects;
+        move.pause();
+        move.currentTime = 0;
+        cuts.push([before,pose()]);
+        move.currentTime = move.effect.getTiming().duration*percent/100;
+      }
+      const el = root.querySelector('b'), [last] = el.getAnimations();
+      last.finish();
+      const landing = pose();
+      last.cancel();
+      cuts.push([landing,pose()]);
+      return cuts;
+    }""", steps)
+    for index, (old, new) in enumerate(cuts):
+        continuous(old, new, (index, steps))
+
+
+@pytest.mark.parametrize("route,selector,position,goal", [
+    ("/", ".read", .52, 1),
+    ("/workspace", "#inspect", .12, .5),
+])
+def test_scene_partial_seek_opens_visible_control(scene, selector, position, goal):
+    scene.emulate_media(reduced_motion="reduce")
+    scene.evaluate("p=>clock.seek(p)", position)
+    assert scene.get_attribute(selector, "aria-expanded") == "false"
+    scene.click(selector)
+    assert scene.get_attribute(selector, "aria-expanded") == "true"
+    assert scene.evaluate("clock.progress") == goal
+    scene.click(selector)
+    assert scene.evaluate("clock.progress") == 0
+
+
+def test_layout_scope_follows_attribute_and_parent_opt_out(layout_page):
+    layout_page.evaluate("""async () => {
+        const root=document.querySelector("section"), photo=root.querySelector("b");
+        async function check(n) {
+            await Promise.resolve();
+            if (photo.getAnimations().length!==n) throw Error("Expected "+n+" layout effects");
+        }
+        root.className="wide";
+        await check(1);
+        root.removeAttribute("data-plume-layout");
+        await check(0);
+        root.className="";
+        await check(0);
+        root.dataset.plumeLayout="again";
+        await check(0);
+        root.className="wide";
+        await check(1);
+        document.body.dataset.plumeMotion="none";
+        await check(0);
+        root.className="";
+        await check(0);
+        delete document.body.dataset.plumeMotion;
+        await check(0);
+        root.className="wide";
+        await check(1);
+    }""")
+
+
+def test_layout_duplicate_opt_out_and_teardown(layout_page):
+    layout_page.evaluate("""async () => {
+      const root = document.querySelector('section'), el = root.querySelector('b');
+      const duplicate = el.cloneNode();
+      root.append(duplicate);
+      root.className='wide';
+      await Promise.resolve();
+      if (el.getAnimations().length) throw Error('Duplicate keys matched');
+      duplicate.remove();
+      await Promise.resolve();
+      root.className='';
+      await Promise.resolve();
+      if (!el.getAnimations().length) throw Error('Missing transition');
+      root.dataset.plumeMotion='none';
+      await Promise.resolve();
+      if (el.getAnimations().length) throw Error('Unexpected opted-out animation');
+      delete root.dataset.plumeMotion;
+      await Promise.resolve();
+      root.className='wide';
+      await Promise.resolve();
+      root.remove();
+      await Promise.resolve();
+      if (el.getAnimations().length) throw Error('Leaked detached effect');
+    }""")
+
+
+@pytest.mark.parametrize("fallback", [False, True])
+def test_sequential_tracks_release_property_on_reverse(page, fallback):
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    actual = page.evaluate("""fallback => {
+        const root = document.querySelector('main');
+        root.dataset.plumeTimeline = 'light';
+        root.innerHTML = '<b data-plume-track="lamp"></b>';
+        const lamp = root.firstChild;
+        if (fallback) lamp.animate=undefined;
+        const fade = (a,b) => ({tracks:[{target:'lamp',frames:[{opacity:a},{opacity:b}]}]});
+        PlumeMotion.choreograph('light',{clips:[
+          {name:'down',at:.6,clip:fade(1,0)},
+          {name:'up',end:.4,clip:fade(0,1)}
+        ]});
+        const c=PlumeMotion.getTimeline(root);
+        return [0,.1,.5,.7,1,.7,.5,.1,0].map(p=>{
+          c.seek(p);
+          return Number(getComputedStyle(lamp).opacity);
+        });
+    }""", fallback)
+    expected = [0,0,1,1,0,1,1,0,0] if fallback else [0,.25,1,.75,0,.75,1,.25,0]
+    assert actual == pytest.approx(expected, abs=.001)
+
+
+def test_composed_timeline_markers_and_validation(page):
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    page.evaluate("""() => {
+      const {choreograph,getTimeline} = PlumeMotion;
+      const root = document.querySelector('main');
+      root.dataset.plumeTimeline = 'story';
+      root.innerHTML = '<b data-plume-track="title"></b><b data-plume-track="line"></b><b data-plume-track="line"></b>';
+      const fade = target => ({tracks:[{target,frames:[{opacity:0},{opacity:1}]}]});
+      const chapter = {sequence:[
+        {name:'heading',clip:fade('title')},
+        {name:'copy',weight:3,clip:{...fade('line'),markers:{middle:.5}}}
+      ]};
+      const nested = {clips:[{name:'main',at:.2,clip:chapter}]};
+      const cycle = {clips:[]};
+      cycle.clips.push({name:'loop',clip:cycle});
+      const bad = fade('line');
+      bad.tracks[0].stagger=.1;
+      for (const spec of [cycle,{...nested,tracks:fade('title').tracks},
+           {...nested,markers:{main:.3}}, {sequence:[{name:'bad',weight:0,clip:chapter}]},
+           {clips:[{name:'bad',end:.5,clip:bad}]}]) {
+        let failed=false;
+        try {choreograph('story',spec)} catch(e) {failed=e instanceof TypeError || e instanceof RangeError}
+        if (!failed || getTimeline(root)) throw Error('Invalid clip accepted');
+      }
+      choreograph('story',nested);
+      const c=getTimeline(root);
+      c.seek('main.copy.middle');
+      if (Math.abs(c.progress-.7)>1e-9 || getComputedStyle(root.firstChild).opacity!=='1' ||
+          Math.abs(Number(getComputedStyle(root.lastChild).opacity)-.5)>.001) throw Error('Bad local time');
+      c.to('main.heading.start');
+      if (c.destination!==.2) throw Error('Bad target');
+      try {c.seek('typo');throw Error('Missing marker accepted')} catch(e) {if (!(e instanceof RangeError)) throw e}
+      if (!c.playing || c.destination!==.2) throw Error('Failed seek changed playback');
+    }""")
+
+
 def test_timeline_without_web_animations(page):
     page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
     page.evaluate("""async () => {
@@ -465,3 +690,59 @@ def test_timeline_validation_nested_scope_and_cleanup(page):
         window.dispatchEvent(new Event('pagehide'));
         if (c.playing || c.progress !== 0) throw Error('Background playback');
     }""")
+
+
+@pytest.fixture
+def metrics(scene):
+    # CDP is optional. The same workload and structural checks run on WebKit.
+    if scene.context.browser.browser_type.name != "chromium":
+        yield lambda: {}
+        return
+    session = scene.context.new_cdp_session(scene)
+    session.send("Performance.enable")
+
+    def sample():
+        session.send("HeapProfiler.collectGarbage")
+        wanted = {"LayoutCount", "RecalcStyleCount", "JSHeapUsedSize", "Nodes", "JSEventListeners"}
+        return {m["name"]: m["value"] for m in session.send("Performance.getMetrics")["metrics"]
+                if m["name"] in wanted}
+
+    yield sample
+    session.detach()
+
+
+@pytest.mark.parametrize("route", [item[0] for item in SCENES])
+@settings(max_examples=int(os.environ.get("PLUME_PERF_EXAMPLES", "3")))
+@given(steps=st.lists(st.tuples(ACTIONS, st.integers(0, 100)), min_size=5, max_size=10))
+@example(steps=[("play", 0)] * 8)
+@example(steps=[("play", 1), ("reverse", 2), ("spring", 81), ("pause", 2), ("resume", 15), ("rate", 90)])
+def test_scene_performance(scene, route, metrics, steps):
+    hold = int(os.environ.get("PLUME_PERF_HOLD_FRAMES", "3"))
+    assert hold > 0
+    before = metrics()
+    probe = Path(__file__).with_name("scene_performance.js").read_text()
+    stats = scene.evaluate(probe, {"steps": steps, "hold": hold})
+    after = metrics()
+    stats.update({key: after[key] - start for key, start in before.items()})
+    record = {"route": route, "engine": scene.context.browser.browser_type.name, "steps": steps, **stats}
+    print(json.dumps(record))
+    if path := os.getenv("PLUME_PERF_REPORT"):
+        with Path(path).open("a", encoding="utf-8") as report:
+            report.write(json.dumps(record) + "\n")
+    # Changing inputs and resize notifications may measure. Free-running
+    # frames must not trigger a fresh FLIP for every animated property.
+    assert stats["transitions"] > 0
+    assert stats["frames"] == len(steps)*hold
+    assert stats["reads"] <= (stats["wrappers"]+1)*(len(steps)*4+2), stats
+    assert stats["peak"] <= stats["baseline"]+stats["wrappers"]
+    assert stats["remaining"] == 0 and stats["node_delta"] == 0 and not stats["running"]
+    if budget := os.getenv("PLUME_MOTION_MAX_FRAME_MS"):
+        assert stats["max_ms"] <= float(budget)
+    if budget := os.getenv("PLUME_PERF_P95_MS"):
+        assert stats["p95_ms"] <= float(budget)
+    if budget := os.getenv("PLUME_PERF_LISTENER_DELTA"):
+        assert "JSEventListeners" in stats, "Listener measurements require Chromium"
+        assert stats["JSEventListeners"] <= int(budget)
+    if budget := os.getenv("PLUME_PERF_HEAP_BYTES"):
+        assert "JSHeapUsedSize" in stats, "Heap measurements require Chromium"
+        assert stats["JSHeapUsedSize"] <= int(budget)

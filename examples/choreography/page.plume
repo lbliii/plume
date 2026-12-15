@@ -33,6 +33,32 @@ title = "Strata · A magazine in motion"
  .issue[data-reading] .read{left:3%;max-width:25%;gap:0;justify-content:center}
  .issue[data-reading] .read span{display:none}
 }
+.issue .notes{position:absolute;left:5%;bottom:calc(5% + 60px);border:1px solid #fff8;color:#fff;background:#14243bcc;border-radius:40px;padding:9px 17px;font-weight:550;font-size:14px}
+.sheet{width:min(1150px,93vw);height:min(780px,86svh);padding:clamp(18px,3vw,48px);background:#faf4e5;color:#192c43;border:0;margin:auto}
+.sheet::backdrop{background:#071320c9}
+.sheet header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.sheet h2{font:normal clamp(32px,4vw,74px)/1 Georgia;letter-spacing:-.045em}
+.sheet .close{font-size:24px;width:40px;height:40px;border:1px solid #182c4250;border-radius:50%}
+.sheet .studies{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));height:calc(100% - 120px);margin-bottom:16px}
+.studies button{position:relative;overflow:hidden;grid-row:span 2;min-width:0}
+.studies svg{height:100%;width:100%}
+.studies button:nth-child(1) svg{filter:hue-rotate(-21deg) saturate(.8) brightness(1.08)}
+.studies button:nth-child(3) svg{filter:hue-rotate(24deg) brightness(.75)}
+.studies .mono{position:absolute;bottom:12px;left:12px;padding:5px 10px;color:white;background:#14243bda}
+.studies:has([aria-pressed=true]) button{grid-row:auto}
+.studies button[aria-pressed=true]{grid-area:1/1/3/3;cursor:zoom-out}
+.studies button[aria-pressed=false]{cursor:zoom-in}
+.sheet p{font:italic 18px/1.4 Georgia,serif}
+@media(max-width:760px){
+ .issue .notes{font-size:12px;padding:8px 11px}
+ .issue[data-reading] .notes{left:3%;max-width:25%;line-height:1.1}
+ .sheet .studies{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+ .studies button{grid-column:span 2;grid-row:auto}
+ .studies:has([aria-pressed=true]) button{grid-column:auto}
+ .studies button[aria-pressed=true]{grid-area:1/1/3/3}
+ .studies .mono{font-size:10px;left:6px;bottom:6px}
+ .sheet p{font-size:16px}
+}
 </style>
 <main class="issue" data-plume-timeline="strata">
  <div class="stage">
@@ -52,6 +78,16 @@ title = "Strata · A magazine in motion"
     <p data-plume-track="paragraph">For seven minutes the river was the brightest thing in the valley. We sat on our packs and watched the last of the light take the long way out.</p>
     <div data-plume-track="paragraph" class="mono by">A field note by Mira Sol</div>
   </article>
+  <button class="notes" aria-haspopup="dialog">Field notes</button>
+  <dialog class="sheet" aria-labelledby="notes-title">
+    <header><h2 id="notes-title">Field notes</h2><button class="close" aria-label="Close field notes">×</button></header>
+    <div class="studies" data-plume-layout="contact-sheet">
+    {% for label,box in [("First light","290 50 660 410"),("Solstice","670 60 720 510"),("Riverbed","445 409 740 380")] %}
+      <button data-plume-key="{{ label }}" aria-pressed="false"><svg viewBox="{{ box }}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#terrain"/></svg><span class="mono">{{ label }}</span></button>
+    {% end %}
+    </div>
+    <p aria-live="polite">Select a study to enlarge it.</p>
+  </dialog>
   <button class="read" aria-controls="story" aria-expanded="false">Read story <span>↗</span></button>
  </div>
  {{ player() }}

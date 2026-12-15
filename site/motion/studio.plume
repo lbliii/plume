@@ -148,9 +148,9 @@ state = true
     <h2 id="scene-title">Choreography</h2>
     <p>Play a whole scene. Slow it down, scrub through the layers or reverse it mid-flight.</p>
     <div class="scene-links">
-      <a href="preview/choreography/index.html"><span class="desert" aria-hidden="true"></span><strong>Strata ↗</strong>Open a cover into a magazine spread.</a>
-      <a href="preview/choreography/workspace/index.html"><span class="scene-print" aria-hidden="true"></span><strong>Atelier ↗</strong>Rearrange layers and mix new inks.</a>
-      <a href="preview/choreography/product/index.html"><span class="lens" aria-hidden="true"></span><strong>Orbit 50 ↗</strong>Scroll through a lens, piece by piece.</a>
+      <a href="preview/choreography/index.html"><span class="desert" aria-hidden="true"></span><strong>Strata ↗</strong>Open the story and enlarge a field study.</a>
+      <a href="preview/choreography/workspace/index.html"><span class="scene-print" aria-hidden="true"></span><strong>Atelier ↗</strong>Mix inks and proof your print.</a>
+      <a href="preview/choreography/product/index.html"><span class="lens" aria-hidden="true"></span><strong>Orbit 50 ↗</strong>Take a lens apart on the optical bench.</a>
     </div>
   </section>
   <dialog id="snippet" aria-labelledby="snippet-name">

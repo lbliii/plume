@@ -83,13 +83,21 @@ def check_studio(page):
         "cards => new Set(cards.map(card=>card.clientWidth)).size === 1"
     )
     page.click(".scene-links a:first-child")
+    page.click(".notes")
+    page.click(".studies button:nth-child(2)")
+    assert page.get_attribute(".studies button:nth-child(2)", "aria-pressed") == "true"
+    page.keyboard.press("Escape")
     page.click(".read")
     assert page.get_attribute(".read", "aria-expanded") == "true"
     page.click('[data-link="atelier"]')
+    page.click("#proof")
+    assert page.is_visible(".proof-copy")
     page.click("#inspect")
     page.click(".deck")
     assert page.inner_text(".player output") == "100%"
     page.click('[data-link="orbit"]')
+    page.click(".bench-toggle")
+    assert page.is_visible(".readout")
     page.click(".marks button:nth-child(2)")
     assert page.inner_text(".player output") == "50%"
     page.click(".home")

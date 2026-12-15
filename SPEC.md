@@ -378,7 +378,7 @@ opt-in `load` data source. Both features retain the version 1 header.
 
 In the 0.3 preview, `data-plume-expanded` binds a boolean to `aria-expanded`.
 The [motion guide](docs/motion.md) defines the literal `data-plume-motion`,
-`data-plume-group` and `data-plume-navigation` values. A scene, timeline, track or share name
+`data-plume-group` and `data-plume-navigation` values. A scene, timeline, track, layout or share name
 is a lowercase ASCII letter followed by up to 47 lowercase letters, digits
 or hyphens. The `data-plume-key` on shared objects and direct reorder children
 may come from Kida. Shared name and key pairs are unique per document.
@@ -388,7 +388,11 @@ and duplicate identities in rendered route checks.
 A `data-plume-timeline` root owns the `data-plume-track` elements for which
 it is the closest timeline ancestor. A root cannot also own a
 `data-plume-scene`. The host registers a named schedule once and receives
-a clock per mounted root. Each property has a single track per target.
+a clock per mounted root. Nested clips and weighted sequences resolve to a single
+playhead. A property can have one active owner at a time per target.
+A stable `data-plume-layout` container matches descendants by public
+`data-plume-key`. The [layout and timeline guide](docs/design/layout-and-timelines.md)
+defines the matching boundary and how clips compose.
 The [choreography contract](docs/design/choreography.md) describes time,
 interruptions and teardown.
 

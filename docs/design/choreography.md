@@ -47,6 +47,8 @@ the same playhead, including while the reader changes direction.
   or htmx slots, the existing navigation adapter still owns the swap. A new
   root gets a new clock. Nothing holds a request open waiting for an animation.
 
+[Shared layout and clip composition](layout-and-timelines.md) extends this contract with named stops, sequences and overlapping clips.
+
 ## Acceptance scenes
 
 | Experience | Interaction | What must remain continuous |
