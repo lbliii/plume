@@ -24,6 +24,7 @@ A minimal file needs only the header and layout. [Render a page](/docs/get-start
 | `value = 3240` | Literal in the page |
 | `file = "products.json"` | JSON alongside the page |
 | `input = true` | Host input or route parameter |
+| `load = "run"` | Python loader in the 0.3 preview |
 | `shared = "authors"` | Route tree’s `_data/authors.json` |
 
 Use `type = "str?"` for optional text. Define records under `[types.Product]` and declare a collection with `type = "list[Product]"`. A state field needs `state = true` and an initial value.

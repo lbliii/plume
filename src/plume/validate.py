@@ -18,6 +18,7 @@ from plume.model import (
     SharedSource,
     InputSource,
     LiteralSource,
+    LoaderSource,
     PostEffect,
     SetEffect,
     ToggleEffect,
@@ -68,6 +69,11 @@ def validate_data(doc: PlumeDocument, env: SandboxedEnvironment, base_dir: Path 
             if not (isinstance(inner, Scalar) and inner.name != "any"):
                 report.error("BNG-225", f"{d.name}: state must be str, int, float or bool", d.line)
         _check_source(d, records, base_dir, check_files, report, shared)
+        if isinstance(d.source, LoaderSource):
+            for aname in d.source.args:
+                target = doc.data_by_name().get(aname)
+                if target is None or not isinstance(target.source, InputSource):
+                    report.error("BNG-252", f"{d.name}: args names {aname!r}, which must be an input of this file", d.line, f"declare [{aname}] with input = true (a route parameter, a query input or a host value)")
         if isinstance(d.source, (FileSource, SharedSource)) and d.source.pick is not None:
             for pname in d.source.pick:
                 target = doc.data_by_name().get(pname)
@@ -278,11 +284,12 @@ def validate_layout(
     referenced_by_interactions.update(
         name for d in doc.data if isinstance(d.source, FileSource) for name in d.source.pick or ()
     )
+    referenced_by_loaders = {a for d in doc.data if isinstance(d.source, LoaderSource) for a in d.source.args}
     from plume.live import placeholders as _placeholders
 
     referenced_by_interactions |= {s.data for s in doc.live} | {ph for s in doc.live for ph in _placeholders(s.topic)}
     for d in doc.data:
-        if d.name not in used_roots and d.name not in referenced_by_interactions and d.name not in reserved_names(env):
+        if d.name not in used_roots and d.name not in referenced_by_interactions and d.name not in referenced_by_loaders and d.name not in reserved_names(env):
             report.warn("BNG-313", f"{d.name!r} is declared but the layout never reads it", d.line, "remove it, or use it in the layout")
 
 

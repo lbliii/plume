@@ -160,7 +160,7 @@ class PlumeRoutes:
     shared, no current URL, or a history restore: a full load.
     """
 
-    def __init__(self, directory: str | Path, *, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None, optimize: bool = False) -> None:
+    def __init__(self, directory: str | Path, *, loaders: Any = None, services: Any = None, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None, optimize: bool = False) -> None:
         """actions: plume.actions.Actions for post interactions.
 
         live: a plume.live.LiveHub; turns on @live subscriptions (SSE on each page's own URL).
@@ -170,7 +170,7 @@ class PlumeRoutes:
         """
         from plume.routes import RouteTree
 
-        self.tree = RouteTree.load(directory)
+        self.tree = RouteTree.load(directory, loaders=loaders, services=services)
         self.optimizing = optimize
         self.generated: set[str] = set()
         if optimize:
@@ -191,7 +191,10 @@ class PlumeRoutes:
         from chirp import Request, Response
         from plume.diagnostics import PlumeQueryError
         from plume.regions import VARY, RegionNotOnRoute, UnknownRegion, region_from_target
+        from plume.loaders import PlumeLoaderError
         from plume.routes import SLOT_PREFIX, SWAP, RouteNotFound
+
+        log = logging.getLogger("plume.loaders")
 
         base = prefix.rstrip("/")
         if base and self.optimizing:
@@ -241,6 +244,10 @@ class PlumeRoutes:
             # a live stream (EventStream) has no headers API, and streams are never cached anyway
             return out.with_vary(*VARY) if hasattr(out, "with_vary") else out
 
+        def rendered(body: str, path: str) -> Any:
+            response = Response(body)
+            return response.with_header("Cache-Control", "no-store") if tree.dynamic(path) else response
+
         async def answer(request: Request) -> Any:
             path = request.path[len(base):] or "/"
             if "?" in request.url:
@@ -252,7 +259,9 @@ class PlumeRoutes:
                 region = region_from_target(target)
                 if region is not None:
                     try:
-                        return Response(tree.render_region_at(path, region))
+                        tree.region_owner(tree.match(path)[0], region)
+                        values = await tree.aresolve(path, request=request)
+                        return rendered(tree.render_region_at(path, region, values=values), path)
                     except UnknownRegion:
                         return Response(f"unknown region {region}", status=400).with_header("HX-Reswap", "none")
                     except RegionNotOnRoute:
@@ -268,18 +277,21 @@ class PlumeRoutes:
                     # never deeper than the slot the link sat in; shallower when that layout leaves
                     depth = min(asked, shared)
                     since = await live.current_seq() if live is not None else 0
-                    body = tree.render(path, from_slot=depth, csrf_field=_csrf_field(), namespace=self._namespace(request))
+                    body = await tree.arender(path, request=request, from_slot=depth, csrf_field=_csrf_field(), namespace=self._namespace(request))
                     if live is not None:
                         body += _manifest(tree, path, base, since, live.generation)
-                    response = Response(body)
+                    response = rendered(body, path)
                     if depth != asked:
                         response = response.with_header("HX-Retarget", f"#{SLOT_PREFIX}{depth}").with_header("HX-Reswap", SWAP)
                     return response
-                return Response(await self._document(request, path, base))
+                return rendered(await self._document(request, path, base), path)
             except RouteNotFound:
-                return Response("<h1>Not found</h1>", status=404)
+                return Response("<h1>Not found</h1>", status=404).with_header("Cache-Control", "no-store")
             except PlumeQueryError as e:
                 return Response(f"<h1>Bad address</h1><p>{html.escape(str(e))}</p>", status=400)
+            except PlumeLoaderError:
+                log.exception("plume loader failed for %s", request.path)
+                return Response("<h1>Something went wrong</h1>", status=500).with_header("Cache-Control", "no-store")
 
         if live is not None:
             async def live_script() -> Any:
@@ -303,8 +315,8 @@ class PlumeRoutes:
             token = _csrf_token()
             meta = f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else ""
             head = meta + script_tag(base or "/", nonce) + "\n"
-        body = self.tree.render(
-            path, inputs=inputs, head=head, csrf_field=_csrf_field(), namespace=self._namespace(request)
+        body = await self.tree.arender(
+            path, request=request, inputs=inputs, head=head, csrf_field=_csrf_field(), namespace=self._namespace(request)
         )
         if live is not None:
             attr = f' nonce="{html.escape(nonce)}"' if nonce else ""
@@ -314,6 +326,7 @@ class PlumeRoutes:
         return body
 
     def _register_posts(self, app: Any, base: str, Response: Any) -> None:
+        from plume.loaders import PlumeLoaderError
         from plume.actions import ActionContext, Redirect, call, cross_origin, match_path
         from plume.diagnostics import PlumeInputError, PlumeNotFound
         from plume.enhance import PAGE_FIELD
@@ -370,7 +383,8 @@ class PlumeRoutes:
                         if js or page is None:
                             if not js:
                                 return Response("", status=303).with_header("Location", base or "/")
-                            body = tree.render_region(rel, it.effect.replace, page_params | params, result.inputs, url=page, csrf_field=_csrf_field())
+                            values = await tree.aresolve(page, request=request, inputs={rel: result.inputs}) if page and tree.page(rel).loads else {}
+                            body = tree.render_region(rel, it.effect.replace, page_params | params, result.inputs, url=page, csrf_field=_csrf_field(), loaded=values.get(rel))
                             return (
                                 Response(body, status=result.status)
                                 .with_header("X-Plume-Region", it.effect.replace)
@@ -378,9 +392,12 @@ class PlumeRoutes:
                                 .with_header("Vary", "X-Plume")
                             )
                         body = await self._document(request, page, base, inputs={rel: result.inputs})
-                        return Response(body, status=result.status)
+                        return Response(body, status=result.status).with_header("Cache-Control", "no-store")
                     except (PlumeNotFound, RouteNotFound):
-                        return Response("Not found", status=404)
+                        return Response("Not found", status=404).with_header("Cache-Control", "no-store")
+                    except PlumeLoaderError:
+                        _log.exception("loader failed after action %s", pattern)
+                        return Response("Something went wrong.", status=500).with_header("Cache-Control", "no-store")
                     except PlumeInputError:
                         _log.exception("plume action %s returned inputs the page does not declare", pattern)
                         return Response("Something went wrong.", status=500)
@@ -465,6 +482,7 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
             ok = await ok
         if not ok:
             return Response("forbidden", status=403)
+    await tree.validate_subscription(path, plans, request=request)
     if not hub.can_connect(topics):
         return Response("live updates are busy; retry soon", status=503).with_header("Retry-After", "5")
     generation = request.query.get("generation")
@@ -509,16 +527,17 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
                     cursor = event.seq if event.checkpoint and plan is targets[-1] else None
                     sub = plan.sub
                     try:
+                        values = await tree.aresolve(plan.url, request=request) if tree.page(plan.file).loads else {}
                         if event.kind == "reset":
                             ring = event.payload if isinstance(event.payload, list) else []
                             if not ring:
                                 yield frame({"m": "resync", "s": sub.name}, cursor)
                                 continue
                             payload = _flatten_reset(ring, sub.keep) if sub.mode == "append" else ring[-1]
-                            html = tree.render_live(plan, payload)
+                            html = tree.render_live(plan, payload, loaded=values.get(plan.file))
                             yield frame({"m": "replace", "s": sub.name, "html": html}, cursor)
                         else:
-                            html = tree.render_live(plan, event.payload)
+                            html = tree.render_live(plan, event.payload, loaded=values.get(plan.file))
                             yield frame({"m": sub.mode, "s": sub.name, "html": html}, cursor)
                     except Exception:  # one bad render never kills the stream
                         log.exception("live entry %s on %s failed to render", sub.name, plan.url)
@@ -533,6 +552,8 @@ def route_app(
     directory: str | Path,
     *,
     prefix: str = "/",
+    loaders: Any = None,
+    services: Any = None,
     actions: Any = None,
     state_namespace: Any = None,
     live: Any = None,
@@ -551,6 +572,7 @@ def route_app(
 
         app = route_app("examples/routes/store")
         app.run()                                   # web
+        route_app("myapp", loaders=loaders, services=db)  # pages with load = ... entries
         chirp_desktop.serve_window(app, ...)        # desktop host, unchanged
     """
     from chirp import App, AppConfig
@@ -569,7 +591,7 @@ def route_app(
         # a per-process key when none is given: fine for the desktop host, sessions reset on restart
         app.add_middleware(SessionMiddleware(SessionConfig(secret_key=secret_key or secrets.token_hex(32))))
         app.add_middleware(CSRFMiddleware())
-    app.mount(prefix, PlumeRoutes(directory, actions=actions, live=live, live_authorize=live_authorize, state_namespace=state_namespace, optimize=optimize))
+    app.mount(prefix, PlumeRoutes(directory, loaders=loaders, services=services, actions=actions, live=live, live_authorize=live_authorize, state_namespace=state_namespace, optimize=optimize))
     return app
 
 

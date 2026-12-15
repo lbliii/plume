@@ -330,6 +330,8 @@ Rules:
 
 13. **Shared data and address state (draft, docs/design/shared-data-folder.md).** One read-only `_data/` folder at the app root holds .json and .toml files that any file reads with `shared = "name"` (no extension), with `pick` as for `file`. It loads once per tree into a snapshot, and each render gets a copy. Inputs marked `query = true` read typed scalars from `?name=value`; a bad value is a 400. Live data never comes from `_data/`. Codes BNG-240 to 248 and BNG-550 to 559, plus BNG-590.
 
+Python data (draft, docs/design/python-data-loaders.md): an entry can set load = "name" (with optional args naming inputs of the file) to take its value from a Python loader the app registers; the route tree calls it on every GET render and checks the value against the declared type. In the CLI, check, routes and build require explicit `--trust-loaders` before importing Python. Serve runs app code and is only for trusted folders.
+
 Not decided yet: loading and error pages per route, and whether this moves onto Chirp's own pages discovery once it accepts `.plume` files.
 
 ## 17. Live data subscriptions (DRAFT)

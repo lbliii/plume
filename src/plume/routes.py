@@ -24,15 +24,18 @@ import re
 from dataclasses import dataclass, field
 from difflib import get_close_matches
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from plume import enhance, local
 from plume.components import COMPONENTS_DIR, ComponentCatalog, TypeMode
-from plume.diagnostics import PlumeError, PlumeNotFound, PlumeQueryError
+from plume.diagnostics import PlumeError, PlumeNotFound, PlumeQueryError, did_you_mean
 from plume.model import FileSource, InputSource, Interaction, PostEffect, SharedSource
 from plume.shared import DATA_DIR, SharedData
 from plume.site import Site
+from plume.loaders import LOADERS_FILE, LoadContext, Loaders, PlumeLoaderError, key_combos
 from plume.page import Analysis, Page, analyze
+from plume.types import check_value, render_type
 from plume import validate
 from plume.regions import RegionNotOnRoute, UnknownRegion, wrap as wrap_region
 from plume import keep as keep_mod
@@ -120,6 +123,8 @@ class RouteTree:
     _dynamic: dict[int, list[Route]] = field(default_factory=dict, init=False, repr=False)
     _analyses: dict[str, Analysis] = field(default_factory=dict)
     _pages: dict[str, Page] = field(default_factory=dict)
+    loaders: Loaders | None = None  # Python loaders for load = ... entries; the host passes them
+    services: Any = None  # handed to loaders as ctx.services (a DB handle, app state)
     component_types: TypeMode = "error"  # how hard to check the values passed to shared components
     catalog: ComponentCatalog | None = None
     shared: SharedData = field(default_factory=SharedData.empty)
@@ -129,8 +134,8 @@ class RouteTree:
     # -- loading ---------------------------------------------------------
 
     @classmethod
-    def load(cls, root: str | Path, *, component_types: TypeMode = "error") -> "RouteTree":
-        tree = cls(Path(root), component_types=component_types)
+    def load(cls, root: str | Path, *, component_types: TypeMode = "error", loaders: Loaders | None = None, services: Any = None) -> "RouteTree":
+        tree = cls(Path(root), component_types=component_types, loaders=loaders, services=services)
         try:
             tree.site = Site.load(tree.root)
         except (OSError, ValueError) as exc:
@@ -200,6 +205,8 @@ class RouteTree:
                 layouts_at[rel_parts] = f"{rel_dir}/{LAYOUT_FILE}".lstrip("/")
             for f in sorted(filenames):
                 rel = f"{rel_dir}/{f}".lstrip("/")
+                if f == LOADERS_FILE and rel_parts:
+                    self._warn("BNG-764", rel, f"{LOADERS_FILE} below the app root is never run", f"move the loaders into the app root's {LOADERS_FILE}; Plume runs no Python from route folders")
                 if f.endswith(".plume") and f not in (PAGE_FILE, LAYOUT_FILE):
                     stem = f.removesuffix(".plume")
                     self._err("BNG-506", rel, f"{f} is not a route file", f"name routes page.plume inside a folder: {stem}/page.plume")
@@ -267,6 +274,7 @@ class RouteTree:
                 self._check_layout(rel, page)
         for route in self.routes:
             self._check_route(route)
+        self._check_loaders()
         self._check_keep_names()
         for rel, page in self._pages.items():
             folder = {m.group(1) for s in Path(rel).parent.parts if (m := _PARAM.match(s))}
@@ -308,10 +316,103 @@ class RouteTree:
         route, _ = self.match(path)
         return (*route.layouts, route.page)
 
-    def render_region(self, rel: str, block: str, params: dict[str, str], inputs: dict[str, object] | None = None, *, url: str | None = None, csrf_field: str = "") -> str:
+    def render_region(self, rel: str, block: str, params: dict[str, str], inputs: dict[str, object] | None = None, *, url: str | None = None, csrf_field: str = "", loaded=None) -> str:
         """One block of one file, for a post reply."""
         page = self.page(rel)
-        return page.render_block(block, _inputs(page, params) | dict(inputs or {}), path=url, query=_query(url or ""), csrf_field=csrf_field)
+        return page.render_block(block, _inputs(page, params) | dict(inputs or {}), path=url, query=_query(url or ""), csrf_field=csrf_field, loaded=loaded)
+
+
+    def _check_loaders(self) -> None:
+        used: set[str] = set()
+        for rel, page in sorted(self._pages.items()):
+            for name, src in page.loads:
+                line = page.document.data_by_name()[name].line
+                used.add(src.name)
+                if self.loaders is None:
+                    self._err("BNG-760", rel, f"{name} loads {src.name!r}, but the app has no loaders", "pass loaders= to route_app, or use --trust-loaders for a trusted app with loaders.py", line)
+                elif src.name not in self.loaders:
+                    known = self.loaders.names
+                    self._err("BNG-761", rel, f"{name} loads {src.name!r}, which no loader is registered as", did_you_mean(src.name, known) or ("registered: " + ", ".join(known) if known else "register it with @loaders.get(...)"), line)
+                else:
+                    problem = self.loaders[src.name].arg_problem(src.args)
+                    if problem:
+                        self._err("BNG-762", rel, f"{name}: loader {src.name!r} does not match args {list(src.args)}: {problem}", "the page's args and the function's parameters must name the same inputs", line)
+        if self.loaders is not None and self.ok:
+            for lname in self.loaders.names:
+                if lname not in used:
+                    self._warn("BNG-763", "", f"loader {lname!r} is registered but no page loads it")
+
+    # -- loaders ------------------------------------------------------------
+
+    def _load_calls(self, route: Route, params: dict[str, str], query: dict[str, str], inputs: dict[str, dict[str, object]] | None = None):
+        """Every (file, page, data name, loader name, args) the route's chain needs, outermost first."""
+        for rel in (*route.layouts, route.page):
+            page = self.page(rel)
+            typed = page.query_inputs(query)
+            if not page.loads:
+                continue
+            given = page.input_values(typed | _inputs(page, params) | (inputs or {}).get(rel, {}))
+            for name, src in page.loads:
+                yield rel, page, name, src.name, {a: given.get(a) for a in src.args}
+
+    def _ctx(self, path: str, params: dict[str, str], request: Any) -> LoadContext:
+        return LoadContext(path=path, params=dict(params), services=self.services, request=request)
+
+    def resolve(self, path: str, *, request: Any = None, inputs: dict[str, dict[str, object]] | None = None) -> dict[str, dict[str, object]]:
+        """Call every loader the route at path needs. Returns {file: {data name: value}}.
+
+        One loader with the same args is called once per render, even when the page and a
+        layout both load it. Live data re-runs this to refresh a region.
+        """
+        route, params = self.match(path)
+        return self._resolve(route, params, request, _query(path), inputs)
+
+    def _resolve(self, route: Route, params: dict[str, str], request: Any, query: dict[str, str], inputs: dict[str, dict[str, object]] | None = None) -> dict[str, dict[str, object]]:
+        calls = list(self._load_calls(route, params, query, inputs))
+        if not calls:
+            return {}
+        loaders = self._need_loaders()
+        ctx = self._ctx(route.url(params), params, request)
+        memo: dict[tuple[str, str], object] = {}
+        for _, _, _, lname, args in calls:
+            key = (lname, repr(sorted(args.items())))
+            if key not in memo:
+                memo[key] = loaders.call(lname, args, ctx)
+        return self._fill(calls, memo)
+
+    async def aresolve(self, path: str, *, request: Any = None, inputs: dict[str, dict[str, object]] | None = None) -> dict[str, dict[str, object]]:
+        route, params = self.match(path)
+        return await self._aresolve(route, params, request, _query(path), inputs)
+
+    async def _aresolve(self, route: Route, params: dict[str, str], request: Any, query: dict[str, str], inputs: dict[str, dict[str, object]] | None = None) -> dict[str, dict[str, object]]:
+        import asyncio
+
+        calls = list(self._load_calls(route, params, query, inputs))
+        if not calls:
+            return {}
+        loaders = self._need_loaders()
+        ctx = self._ctx(route.url(params), params, request)
+        keys: dict[tuple[str, str], tuple[str, dict[str, object]]] = {}
+        for _, _, _, lname, args in calls:
+            keys.setdefault((lname, repr(sorted(args.items()))), (lname, args))
+        results = await asyncio.gather(*(loaders.acall(n, a, ctx) for n, a in keys.values()))
+        return self._fill(calls, dict(zip(keys, results)))
+
+    def _need_loaders(self) -> Loaders:
+        if self.loaders is None:
+            raise PlumeLoaderError("?", "this tree has load = ... entries but no loaders; pass loaders=")
+        return self.loaders
+
+    def _fill(self, calls, memo) -> dict[str, dict[str, object]]:
+        out: dict[str, dict[str, object]] = {}
+        for rel, page, name, lname, args in calls:
+            value = memo[(lname, repr(sorted(args.items())))]
+            decl = page.document.data_by_name()[name]
+            problems = check_value(value, decl.type, page.document.record_map(), name)
+            if problems:
+                raise PlumeLoaderError(lname, f"returned a value that does not fit {name}: {render_type(decl.type)} ({problems[0]})")
+            out.setdefault(rel, {})[name] = value
+        return out
 
     def _check_layout(self, rel: str, page: Page) -> None:
         if SLOT not in page.blocks:
@@ -447,6 +548,7 @@ class RouteTree:
         head: str = "",
         csrf_field: str = "",
         namespace: str = "",
+        request: Any = None,
     ) -> str:
         """Render a URL with its layouts composed.
 
@@ -454,12 +556,20 @@ class RouteTree:
         namespace splits kept state (@keep) by tenant or user; see state-across-navigation.md.
         """
         route, params = self.match(path)
+        return self._compose(path, route, params, self._resolve(route, params, request, _query(path), inputs), document, from_slot, inputs, head, csrf_field, namespace)
+
+    async def arender(self, path: str, *, document: bool = True, from_slot: int | None = None, request: Any = None, inputs=None, head: str = "", csrf_field: str = "", namespace: str = "") -> str:
+        """render() for async hosts: async loaders are awaited, sync loaders run in a worker thread."""
+        route, params = self.match(path)
+        return self._compose(path, route, params, await self._aresolve(route, params, request, _query(path), inputs), document, from_slot, inputs, head, csrf_field, namespace)
+
+    def _compose(self, path: str, route: Route, params: dict[str, str], values: dict[str, dict[str, object]], document: bool, from_slot: int | None, inputs, head: str, csrf_field: str, namespace: str) -> str:
         url = route.url(params)
         query = _query(path)
         address = self._address(route, url, query)
         page = self.page(route.page)
         extra = inputs or {}
-        body = _render_with_regions(page, page.context(_inputs(page, params) | extra.get(route.page, {}), path=url, query=query), address)
+        body = _render_with_regions(page, page.context(_inputs(page, params) | extra.get(route.page, {}), path=url, query=query, loaded=values.get(route.page)), address)
         body = local.wrap(body, page.local_config)
         start = 0 if from_slot is None else from_slot + 1
         oob = ""
@@ -468,16 +578,16 @@ class RouteTree:
             for depth in range(0, min(from_slot + 1, len(route.layouts))):
                 layout = self.page(route.layouts[depth])
                 if NAV in layout.blocks:
-                    nav = layout.render_template.render_block(NAV, **layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query))
+                    nav = layout.render_template.render_block(NAV, **layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query, loaded=values.get(route.layouts[depth])))
                     oob += f'<div id="{NAV_PREFIX}{depth}" hx-swap-oob="true" style="display:contents">{nav}</div>'
                 if layout.document.meta.regions:
-                    ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query)
+                    ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query, loaded=values.get(route.layouts[depth]))
                     for name in layout.document.meta.regions:
                         oob += wrap_region(name, address, _region_inner(layout, name, ctx), oob=True)
         boost = "false" if self.site.document else "true"
         for depth in range(len(route.layouts) - 1, start - 1, -1):
             layout = self.page(route.layouts[depth])
-            ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query)
+            ctx = layout.context(_inputs(layout, params) | extra.get(route.layouts[depth], {}), path=url, query=query, loaded=values.get(route.layouts[depth]))
             slot = f'<div id="{SLOT_PREFIX}{depth}" class="plume-slot" data-plume-depth="{depth}">{body}</div>'
             blocks = {SLOT: slot}
             if NAV in layout.blocks:
@@ -518,6 +628,10 @@ class RouteTree:
             csrf_field,
         )
 
+    def dynamic(self, path: str) -> bool:
+        """True when the route at path calls a loader, so its HTML must not be cached."""
+        route, _ = self.match(path)
+        return any(self.page(rel).loads for rel in (*route.layouts, route.page) if rel in self._pages)
     # -- live data -------------------------------------------------------
 
     @property
@@ -542,10 +656,18 @@ class RouteTree:
                 out.append(LivePlan(rel, page.live_sub(name), topic, url))
         return out
 
-    def render_live(self, plan: "LivePlan", payload: object) -> str:
+    async def validate_subscription(self, path: str, plans: list["LivePlan"], *, request: Any) -> None:
+        """Confirm selected files and records exist after authorization and before streaming."""
+        route, params = self.match(path)
+        values = await self._aresolve(route, params, request, _query(path))
+        for rel in dict.fromkeys(plan.file for plan in plans):
+            page = self.page(rel)
+            page.context(_inputs(page, params), path=route.url(params), query=_query(path), loaded=values.get(rel))
+
+    def render_live(self, plan: "LivePlan", payload: object, *, loaded=None) -> str:
         page = self.page(plan.file)
         _, params = self.match(plan.url)
-        return page.render_live(plan.sub.name, payload, _inputs(page, params) | page.query_inputs(_query(plan.url)), path=plan.url.split("?", 1)[0])
+        return page.render_live(plan.sub.name, payload, _inputs(page, params) | page.query_inputs(_query(plan.url)), loaded=loaded, path=plan.url.split("?", 1)[0])
 
     # -- regions ----------------------------------------------------------
 
@@ -559,18 +681,22 @@ class RouteTree:
             raise RegionNotOnRoute(f"region {name!r} is not on {route.pattern}")
         raise UnknownRegion(f"no file declares region {name!r}")
 
-    def render_region_at(self, path: str, name: str) -> str:
+    def render_region_at(self, path: str, name: str, *, values=None) -> str:
         """Just the inside of one region, for an innerHTML swap into its element."""
         route, params = self.match(path)
         url = route.url(params)
-        page = self.page(self.region_owner(route, name))
-        return _region_inner(page, name, page.context(_inputs(page, params), path=url, query=_query(path)))
+        rel = self.region_owner(route, name)
+        page = self.page(rel)
+        if values is None:
+            values = self.resolve(path)
+        return _region_inner(page, name, page.context(_inputs(page, params), path=url, query=_query(path), loaded=values.get(rel)))
 
     def render_regions(self, path: str, names: list[str] | tuple[str, ...]) -> str:
         """Out-of-band markup for several regions, for a POST or stream reply to carry."""
         route, params = self.match(path)
         url = self._address(route, route.url(params), _query(path))
-        return "".join(wrap_region(n, url, self.render_region_at(url, n), oob=True) for n in names)
+        values = self.resolve(path)
+        return "".join(wrap_region(n, url, self.render_region_at(url, n, values=values), oob=True) for n in names)
 
     def swap_depth(self, path: str, previous: str | None) -> int | None:
         """The deepest layout that stays on screen going from previous to path, or None.
@@ -656,7 +782,16 @@ class RouteTree:
                     joined = found
                 else:
                     joined = _join_params(joined, found)
-        if joined is None or (joined and not set(route.params) <= set(joined[0])):
+        covered = set(route.params) if joined == [] else set(joined[0]) if joined else set()
+        missing = [p for p in route.params if p not in covered]
+        if missing and self.loaders is not None and all(self.loaders.has_keys(p) for p in missing):
+            try:
+                listed = key_combos(missing, self.loaders, self._ctx(route.pattern, {}, None))
+            except Exception as exc:
+                raise PlumeLoaderError(route.pattern, f'cannot list route keys: {exc}') from exc
+            joined = _join_params(joined or [{}], listed)
+            missing = []
+        if joined is None or missing:
             return None
         return joined
 
@@ -666,7 +801,10 @@ class RouteTree:
         issues = list(self.issues)
         if not self.ok:
             return issues
-        urls, enum_issues = self.urls()
+        try:
+            urls, enum_issues = self.urls()
+        except PlumeLoaderError as exc:
+            return issues + [RouteIssue("error", "BNG-767", LOADERS_FILE, str(exc), "check the registered key functions")]
         issues.extend(enum_issues)
         known = set(urls)
         documents: dict[str, str] = {}

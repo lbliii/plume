@@ -23,3 +23,7 @@ Plume keeps a page’s data, layout and interactions in a single file. As you ad
 ## Look up a detail
 
 Use the [page format](/docs/format/) for section order and data sources, or the [CLI reference](/docs/cli/) for diagnostics and journey checks. The [gallery](https://lbliii.github.io/plume/gallery.html) pairs rendered examples with source files.
+
+## Development preview
+
+Try [Python loaders](/docs/preview/) in the 0.3 checkout.

@@ -4,7 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from plume import parser
-from plume.model import InputSource, PostEffect
+from plume.model import InputSource, LoaderSource, PostEffect
 from plume.page import Analysis, analyze
 from plume.routes import RouteTree
 from plume.types import OptionalOf, SCALARS, render_type
@@ -21,6 +21,7 @@ def _file(analysis: Analysis) -> dict:
         entries[d.name] = {
             "type": render_type(d.type),
             "source": type(src).__name__.removesuffix("Source").lower(),
+            **({"loader": src.name, "args": list(src.args)} if isinstance(src, LoaderSource) else {}),
             "required_input": isinstance(src, InputSource)
             and not src.has_default
             and not isinstance(d.type, OptionalOf),

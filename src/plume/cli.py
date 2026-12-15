@@ -8,13 +8,21 @@ from pathlib import Path
 from plume import __version__
 from plume.diagnostics import Diagnostic, PlumeError, PlumeInputError
 from plume.page import Page, analyze
+from plume.loaders import PlumeLoaderError, load_app_module
 from plume.routes import PlumeRenderError, RouteIssue, RouteTree
 
 
-def _check_path(path: Path, component_types: str) -> list[RouteIssue | Diagnostic]:
+def _check_path(path: Path, component_types: str, trusted: bool) -> list[RouteIssue | Diagnostic]:
     try:
         if path.is_dir():
-            return list(RouteTree.load(path, component_types=component_types).check())
+            if trusted:
+                module = load_app_module(path)
+                if module.error:
+                    return [Diagnostic(module.error[0], "error", module.error[1])]
+                tree = RouteTree.load(path, component_types=component_types, loaders=module.loaders, services=module.services)
+            else:
+                tree = RouteTree.load(path, component_types=component_types)
+            return list(tree.check())
         report = analyze(path.read_text(encoding="utf-8"), path).report
     except (OSError, UnicodeDecodeError) as exc:
         source = exc.filename if isinstance(exc, OSError) and exc.filename else path
@@ -26,7 +34,7 @@ def _check(args: argparse.Namespace) -> int:
     results = []
     success = True
     for path in args.files:
-        issues = _check_path(path, args.component_types)
+        issues = _check_path(path, args.component_types, args.trust_loaders)
         ok = not issues if args.strict else not any(i.severity == "error" for i in issues)
         success = success and ok
         if args.json:
@@ -50,6 +58,17 @@ def _check(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps({"version": 1, "ok": success, "strict": args.strict, "results": results}))
     return 0 if success else 1
+
+
+def _tree(app: Path, *, trusted: bool, component_types="error") -> RouteTree | None:
+    """Load an app folder with the loaders and services its root loaders.py defines."""
+    if not trusted:
+        return RouteTree.load(app, component_types=component_types)
+    mod = load_app_module(app)
+    if mod.error:
+        print(f"{app}/loaders.py: error {mod.error[0]}: {mod.error[1]}", file=sys.stderr)
+        return None
+    return RouteTree.load(app, component_types=component_types, loaders=mod.loaders, services=mod.services)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -124,6 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     b = sub.add_parser("build", help="render every route of an app folder to OUT/<route>/index.html")
     b.add_argument("app", type=Path)
     b.add_argument("out", type=Path)
+    for command in (c, rt, b):
+        command.add_argument("--trust-loaders", action="store_true", help="import and run the app's trusted Python loaders")
     sv = sub.add_parser("serve", help="serve an app folder through Chirp, with partial swaps (needs bengal-chirp)")
     sv.add_argument("app", type=Path)
     sv.add_argument("--host", default="127.0.0.1")
@@ -142,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
 
         try:
             result = infer(args.app, out=args.out, include_scripts=args.include_scripts)
-        except (ValueError, OSError, PlumeError, PlumeRenderError) as exc:
+        except (ValueError, OSError, PlumeError, PlumeRenderError, PlumeLoaderError) as exc:
             result = {"version": 1, "ok": False, "error": str(exc)}
         print(json.dumps(result, sort_keys=True) if args.json else html_report(result) if args.html else summary(result))
         return 0 if result["ok"] else 1
@@ -194,7 +215,9 @@ def main(argv: list[str] | None = None) -> int:
         return _check(args)
 
     if args.cmd == "serve":
-        tree = RouteTree.load(args.app)
+        tree = _tree(args.app, trusted=True)
+        if tree is None:
+            return 1
         if not tree.ok:
             for i in tree.issues:
                 print(f"{args.app}/{i.format()}", file=sys.stderr)
@@ -202,8 +225,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from plume.chirp_plugin import route_app
 
-            app = route_app(args.app, actions=_load_actions(args.app), optimize=args.optimize)
-        except (ValueError, OSError, PlumeError, PlumeRenderError) as exc:
+            app = route_app(args.app, loaders=tree.loaders, services=tree.services, actions=_load_actions(args.app), optimize=args.optimize)
+        except (ValueError, OSError, PlumeError, PlumeRenderError, PlumeLoaderError) as exc:
             print(str(exc), file=sys.stderr)
             return 1
         except ImportError as e:
@@ -213,7 +236,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd in ("routes", "build"):
-        tree = RouteTree.load(args.app)
+        tree = _tree(args.app, trusted=args.trust_loaders)
+        if tree is None:
+            return 1
         if not tree.ok:
             for i in tree.issues:
                 print(f"{args.app}/{i.format()}", file=sys.stderr)
@@ -229,7 +254,7 @@ def main(argv: list[str] | None = None) -> int:
                 urls = build_optimized(tree, args.out)
             else:
                 urls = tree.build(args.out)
-        except (ValueError, OSError, PlumeError, PlumeRenderError) as exc:
+        except (ValueError, OSError, PlumeError, PlumeRenderError, PlumeLoaderError) as exc:
             print(str(exc), file=sys.stderr)
             return 1
         for url in urls:

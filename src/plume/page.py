@@ -4,6 +4,7 @@ import copy
 import json
 import re
 from contextlib import contextmanager
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from plume import layout as layout_mod
 from plume import regions as regions_mod
 from plume import validate
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, PlumeQueryError, Report
-from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource, SharedSource
+from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource, LoaderSource, SharedSource
 from plume.shared import SharedData
 from plume.output import check_contexts, check_links
 from plume.parser import parse
@@ -147,6 +148,25 @@ class Page:
 
     # -- data ------------------------------------------------------------
 
+    @property
+    def loads(self) -> list[tuple[str, LoaderSource]]:
+        """(data name, source) for every entry that a Python loader fills."""
+        return [(d.name, d.source) for d in self.document.data if isinstance(d.source, LoaderSource)]
+
+    def input_values(self, inputs: dict[str, object] | None = None) -> dict[str, object]:
+        """Every input of this file with its default or None filled in (what loader args read)."""
+        inputs = inputs or {}
+        out: dict[str, object] = {}
+        for d in self.document.data:
+            if isinstance(d.source, InputSource):
+                if d.name in inputs:
+                    out[d.name] = inputs[d.name]
+                elif d.source.has_default:
+                    out[d.name] = copy.deepcopy(d.source.default)
+                else:
+                    out[d.name] = None
+        return out
+
     def query_inputs(self, query: dict[str, str] | None) -> dict[str, object]:
         """Typed values for this file's query inputs, from ?name=value pairs. Unknown names are ignored."""
         out: dict[str, object] = {}
@@ -155,10 +175,11 @@ class Page:
                 out[d.name] = _from_query(d, query[d.name])
         return out
 
-    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, overrides: dict[str, object] | None = None) -> dict[str, object]:
+    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, loaded: Mapping[str, object] | None = None, overrides: dict[str, object] | None = None) -> dict[str, object]:
         """The values the layout renders with: every @data entry plus page.
 
         query holds the address's ?name=value pairs; query inputs read them, typed.
+
         Pass the same dict to Chirp's Template(...) or Page(...) to render through Chirp.
         """
         inputs = {**self.query_inputs(query), **(inputs or {})}
@@ -206,6 +227,12 @@ class Page:
                     if not isinstance(value, dict) or key not in value:
                         raise PlumeNotFound(f"_data/{src.name} has no entry {key!r} for {d.name}")
                     value = value[key]
+            elif isinstance(src, LoaderSource):
+                if d.name in inputs:
+                    raise PlumeInputError(f"{d.name!r} comes from loader {src.name!r} and cannot be passed in")
+                if loaded is None or d.name not in loaded:
+                    raise PlumeInputError(f"{d.name!r} comes from loader {src.name!r}; render through a route tree with loaders, or pass loaded=")
+                value = loaded[d.name]
             else:
                 assert isinstance(src, InputSource)
                 if d.name in inputs:
@@ -241,7 +268,7 @@ class Page:
         """Live entry name -> concrete topic, with placeholders filled from inputs."""
         from plume.live import resolve_topic
 
-        values = {k: v for k, v in self.context(inputs).items() if k != "page"}
+        values = self.input_values(inputs)  # topic placeholders must be inputs
         return {sub.name: resolve_topic(sub.topic, values) for sub in self.document.live}
 
     def live_check(self, name: str):
@@ -251,10 +278,10 @@ class Page:
         records = self.document.record_map()
         return lambda payload: check_value(payload, decl.type, records, f"{sub.name} payload")
 
-    def render_live(self, name: str, payload: object, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
+    def render_live(self, name: str, payload: object, inputs: dict[str, object] | None = None, *, path: str | None = None, loaded: Mapping[str, object] | None = None) -> str:
         """Render the block of one live entry with payload as its data entry."""
         sub = self.live_sub(name)
-        ctx = self.context(inputs, path=path, overrides={sub.data: payload})
+        ctx = self.context(inputs, path=path, loaded=loaded, overrides={sub.data: payload})
         with self._render_errors():
             return check_links(self._template.render_block(sub.block, **ctx))
 
@@ -308,16 +335,16 @@ class Page:
             merged.update(blocks)
             return check_links(tpl.render_with_blocks(merged, **ctx) if merged else tpl.render(**ctx))
 
-    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, csrf_field: str | None = "") -> str:
+    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, loaded: Mapping[str, object] | None = None, csrf_field: str | None = "") -> str:
         """csrf_field=None keeps the CSRF placeholder for a host that fills it later."""
-        out = self.render_with({}, self.context(inputs, path=path, query=query))
+        out = self.render_with({}, self.context(inputs, path=path, query=query, loaded=loaded))
         return out if csrf_field is None else enhance.fill_csrf(out, csrf_field)
 
-    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, csrf_field: str = "") -> str:
+    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, loaded: Mapping[str, object] | None = None, csrf_field: str = "") -> str:
         if name not in self.blocks:
             raise KeyError(f"no block {name!r}; blocks: {', '.join(self.blocks) or 'none'}")
         with self._render_errors():
-            return check_links(enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path, query=query)), csrf_field))
+            return check_links(enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path, query=query, loaded=loaded)), csrf_field))
 
     def render_document(self, inputs: dict[str, object] | None = None) -> str:
         with self._render_errors(layout_mod.WRAP_HEAD_LINES):

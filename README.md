@@ -95,6 +95,10 @@ app = route_app("examples/live/runs", live=hub, managed_assets="bundle")
 
 Use a single worker with `LiveHub`. For multiple workers on one machine, configure [SQLite replay](https://lbliii.github.io/plume/docs/live/). The host owns authorization, handlers and persistent state.
 
+## 0.3 development preview
+
+Try [Python loaders](docs/design/python-data-loaders.md) with `plume check --trust-loaders demos/monitor` in a trusted checkout. The flag executes application code.
+
 ## Contributing
 
 Use Kida 0.15 for new projects. On 0.14 a filtered top-level `let` can fail in a block or layout slot. Move the computation into typed data or upgrade.
