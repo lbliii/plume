@@ -39,7 +39,10 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
       }));
       const threshold=clock.resolve("article.reading");
       let reading;
-      on(button,"click", () => clock.to(clock.destination >= .5 ? 0 : 1));
+      on(button,"click", () => {
+        const open = clock.playing ? clock.destination >= threshold : reading;
+        clock.to(open ? "start" : "end");
+      });
       clock.subscribe(p => {
         const open = p >= threshold;
         if (reading === open) return;

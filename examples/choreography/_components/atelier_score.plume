@@ -149,14 +149,15 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
       on(visible,"change",()=>{layer(selected).style.display=visible.checked ? "" : "none";palette()});
       on(custom,"input",()=>paint(custom.value));
       on(find(".inkset"),"click",e=>{if (e.target.dataset.ink) paint(e.target.dataset.ink)});
-      on(inspect,"click",()=>clock.to(clock.destination > 0 ? 0 : inspectStop));
+      const intent=()=>clock.playing ? clock.destination : clock.progress;
+      on(inspect,"click",()=>clock.to(intent()>=showTools ? "start" : inspectStop));
       on(ink,"click",()=>clock.play());
       on(find("#inspector .close"),"click",()=>clock.to(0));
       on(find("#inks .close"),"click",()=>clock.to(inspectStop));
       on(root,"keydown",e=>{
         if (e.key==="Escape") {
-          if (clock.destination===0) showProof(false);
-          else clock.to(clock.destination>inspectStop ? inspectStop : 0);
+          if (intent()===0) showProof(false);
+          else clock.to(intent()>=showInk ? inspectStop : "start");
         }
       });
       let level;

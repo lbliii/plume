@@ -83,8 +83,9 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
           if (Math.abs(dx)<4 || Math.abs(dx)<Math.abs(e.clientY-drag.y)) return;
           drag.active=true;
           drag.p=clock.progress;
+          drag.distance=art.getBoundingClientRect().width*.68;
         }
-        const p=drag.p+dx/(art.getBoundingClientRect().width*.68);
+        const p=drag.p+dx/drag.distance;
         clock.seek(Math.max(0,Math.min(1,p)));
       });
       on(art,"pointerup",e=>{

@@ -66,7 +66,7 @@
       return result;
     }
     function update() {
-      if (!root.isConnected || !scopes.has(root)) return;
+      if (!root.isConnected || !root.matches(selector) || !scopes.has(root)) return;
       const next = measure();
       const moves = [];
       for (const [key,prev] of rows) {
@@ -113,7 +113,7 @@
     resize?.observe(root);
     for (const {el} of rows.values()) resize?.observe(el);
     changes.observe(root,{subtree:true,childList:true,attributes:true,
-      attributeFilter:["class","style","hidden","open","aria-pressed","data-plume-key","data-plume-motion"]});
+      attributeFilter:["class","style","hidden","open","aria-pressed","data-plume-key","data-plume-motion","data-plume-layout","data-plume-group"]});
     return scope;
   }
 
@@ -136,8 +136,23 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) quiet(); });
   window.addEventListener("pagehide",quiet);
   new MutationObserver(records => {
-    for (const [root,scope] of scopes) if (!root.isConnected) scope.destroy();
-    for (const r of records) for (const node of r.addedNodes) if (node.nodeType === 1) scan(node);
-  }).observe(document.documentElement,{childList:true,subtree:true});
+    for (const [root,scope] of scopes) {
+      if (!root.isConnected || !root.matches(selector)) scope.destroy();
+    }
+    for (const record of records) {
+      const node = record.target;
+      if (record.attributeName === "data-plume-layout") {
+        if (node.isConnected && node.matches(selector)) mount(node);
+      } else if (record.attributeName === "data-plume-motion") {
+        // A parent outside the scope can opt its entire subtree in or out.
+        for (const [root,scope] of scopes) {
+          if (node !== root && node.contains(root)) scope.update();
+        }
+      } else {
+        for (const child of record.addedNodes) if (child.nodeType === 1) scan(child);
+      }
+    }
+  }).observe(document.documentElement,{childList:true,subtree:true,attributes:true,
+    attributeFilter:["data-plume-layout","data-plume-motion"]});
   scan(document);
 })();

@@ -56,7 +56,11 @@ async ({steps, hold}) => {
   }
   clock.seek(0);
   clock.rate=1;
-  if (notes) notes.close();
+  if (notes) {
+    // Each generated workload starts with the same contact sheet.
+    notes.close();
+    notes.querySelector('[aria-pressed="true"]')?.click();
+  }
   for (const selector of ["#proof",".bench-toggle"]) {
     if (root.querySelector(selector)?.getAttribute("aria-pressed")==="true") click(selector);
   }

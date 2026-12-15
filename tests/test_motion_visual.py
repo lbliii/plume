@@ -498,6 +498,49 @@ def test_shared_layout_interruptions(layout_page, steps):
         continuous(old, new, (index, steps))
 
 
+@pytest.mark.parametrize("route,selector,position,goal", [
+    ("/", ".read", .52, 1),
+    ("/workspace", "#inspect", .12, .5),
+])
+def test_scene_partial_seek_opens_visible_control(scene, selector, position, goal):
+    scene.emulate_media(reduced_motion="reduce")
+    scene.evaluate("p=>clock.seek(p)", position)
+    assert scene.get_attribute(selector, "aria-expanded") == "false"
+    scene.click(selector)
+    assert scene.get_attribute(selector, "aria-expanded") == "true"
+    assert scene.evaluate("clock.progress") == goal
+    scene.click(selector)
+    assert scene.evaluate("clock.progress") == 0
+
+
+def test_layout_scope_follows_attribute_and_parent_opt_out(layout_page):
+    layout_page.evaluate("""async () => {
+        const root=document.querySelector("section"), photo=root.querySelector("b");
+        async function check(n) {
+            await Promise.resolve();
+            if (photo.getAnimations().length!==n) throw Error("Expected "+n+" layout effects");
+        }
+        root.className="wide";
+        await check(1);
+        root.removeAttribute("data-plume-layout");
+        await check(0);
+        root.className="";
+        await check(0);
+        root.dataset.plumeLayout="again";
+        await check(0);
+        root.className="wide";
+        await check(1);
+        document.body.dataset.plumeMotion="none";
+        await check(0);
+        root.className="";
+        await check(0);
+        delete document.body.dataset.plumeMotion;
+        await check(0);
+        root.className="wide";
+        await check(1);
+    }""")
+
+
 def test_layout_duplicate_opt_out_and_teardown(layout_page):
     layout_page.evaluate("""async () => {
       const root = document.querySelector('section'), el = root.querySelector('b');
