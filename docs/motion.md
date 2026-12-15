@@ -107,6 +107,10 @@ Use a dedicated wrapper for movement if the artwork already has its own transfor
 }
 ```
 
+Replay an entrance while it is moving to continue from the visible opacity, translation and scale. The new duration starts at that point. Once the element settles, replay starts the full entrance again. The stylesheet supplies the resting values. A local disclosure keeps control of its own open or close, including when it starts open.
+
+A shuffle can pick up a row during its cascade. The controller measures the row at its visible position and preserves its opacity and scale. For predictable movement use a group with ordinary layout or an axis-aligned positive scale. Put rotation and skew on an inner wrapper.
+
 The browser's reduced-motion preference takes precedence. Test the same actions with reduced motion on, including a change during a close. Every state change must still complete.
 
 See [design and acceptance scenes](design/motion.md) for architecture and longer-term goals.

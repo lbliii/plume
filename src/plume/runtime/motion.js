@@ -31,7 +31,7 @@
     if (!canMove(el) || !options.duration) { settle?.(); return; }
     let animation;
     try {
-      animation = el.animate(frames, {fill:"backwards", ...options});
+      animation = el.animate(frames, {fill:"both", ...options});
     } catch (err) {
       console.warn("Plume motion skipped", err);
       settle?.();
@@ -40,9 +40,18 @@
     const run = {animation, settle};
     runs.set(el, run);
     animation.oncancel = animation.onfinish = () => {
-      if (runs.get(el) === run) end(el);
+      if (runs.get(el) === run && ["finished","idle"].includes(animation.playState)) end(el);
     };
     return run;
+  }
+
+  // Copy values, not the live CSSStyleDeclaration. Canceling our old effect
+  // changes computed style immediately, even within a single frame.
+  function pose(el) {
+    const animation = runs.get(el)?.animation;
+    if (!animation || !["running","paused"].includes(animation.playState)) return;
+    const style = getComputedStyle(el);
+    return {opacity:style.opacity, translate:style.translate, scale:style.scale};
   }
 
   function appear(el, delay = 0, settle, closing = false) {
@@ -51,26 +60,40 @@
     const panel = kind.startsWith("panel-");
     const ms = panel ? duration(style, "panel", 260) : duration(style, "fade", 160);
     const easing = style.getPropertyValue("--plume-ease-enter").trim() || "cubic-bezier(.2,.75,.2,1)";
+    // A replay can change recipes mid-flight. Start at the displayed pose,
+    // then let the browser resolve the other endpoint from the underlying CSS.
     const start = {opacity:0};
-    const finish = {opacity:style.opacity};
     if (panel || ["rise","arrive","reveal"].includes(kind)) {
       start.translate = (style.getPropertyValue("--plume-x").trim() || "0px") + " " +
         (style.getPropertyValue("--plume-y").trim() || "0px");
-      finish.translate = style.translate;
     }
-    if (kind === "scale") { start.scale = ".94"; finish.scale = style.scale; }
-    return play(el, [start,finish], {duration:ms, delay, easing, direction:closing ? "reverse" : "normal"}, settle);
+    if (kind === "scale") start.scale = ".94";
+    return play(el, [pose(el) ?? start,{}], {duration:ms, delay, easing, direction:closing ? "reverse" : "normal"}, settle);
   }
 
   function enter(el, delay = 0) {
-    if (!canMove(el) || el.matches(":focus-within") || el.closest('[hidden],[inert],[x-show]') || !el.getClientRects().length) return;
+    // Only show() may interrupt a disclosure and take over its settle callback.
+    if (runs.get(el)?.visible !== undefined || !canMove(el) || el.matches(":focus-within") ||
+        el.closest('[hidden],[inert],[x-show]') || !el.getClientRects().length) return;
     const kind = el.dataset.plumeMotion;
-    if (presence.has(kind)) appear(el, delay);
-    else if (kind === "reveal" && !revealed.has(el)) observer?.observe(el);
-    else if (kind === "confirm") play(el, [{scale:".95"},{scale:"1.04"},{scale:"1"}], {duration:270,delay});
-    else if (["pulse","blink","pending"].includes(kind)) {
-      play(el, [{opacity:1},{opacity:kind === "blink" ? .2 : .55},{opacity:1}],
-        {duration:900, iterations:3, delay});
+    if (presence.has(kind)) {
+      const run = appear(el, delay);
+      // An initially open disclosure may be closed before its first paint
+      // completes. Let show() reverse that same entrance.
+      if (run && el.hasAttribute("data-plume-show")) {
+        Object.assign(run, {visible:true, inert:el.inert});
+      }
+    } else if (kind === "reveal" && !revealed.has(el)) observer?.observe(el);
+    else if (kind === "confirm") {
+      play(el, [pose(el) ?? {}, {scale:".95",composite:"add"}, {scale:"1.04",composite:"add"}, {}],
+        {duration:270,delay});
+    } else if (["pulse","blink","pending"].includes(kind)) {
+      const start = pose(el) ?? {};
+      end(el);
+      const base = {opacity:getComputedStyle(el).opacity};
+      const dim = {opacity:Number(base.opacity) * (kind === "blink" ? .2 : .55)};
+      // Only the first beat starts from the interrupted frame.
+      play(el, [start,dim,base,dim,base,dim,{}], {duration:2700,delay});
     }
   }
   const revealed = new WeakSet();
@@ -111,7 +134,15 @@
       destination?.focus({preventScroll:true});
     }
     const original = active?.inert ?? el.inert;
-    const settle = () => { el.hidden = !visible; el.inert = original; };
+    const settle = () => {
+      el.hidden = !visible;
+      el.inert = original;
+      // Keep children moving until the parent is actually hidden. Ending a
+      // delayed cascade when closing begins would flash every row at once.
+      if (!visible) {
+        for (const child of runs.keys()) if (child !== el && el.contains(child)) end(child);
+      }
+    };
     if (!presence.has(el.dataset.plumeMotion) || !canMove(el)) {
       end(el);
       settle();
@@ -129,19 +160,30 @@
       el.inert = !visible || original;
       const run = appear(el, 0, settle, !visible);
       if (run) Object.assign(run, {visible, inert:original});
+      if (visible && run) entrants(Array.from(el.children));
     }
-    if (visible && runs.has(el)) entrants(Array.from(el.children));
-    else for (const child of runs.keys()) if (child !== el && el.contains(child)) end(child);
   }
 
   // Position changes are measured in two batches, with the real swap in between.
-  function positions(root) {
+  function positions(root, old) {
     if (root.children.length > 24) return null;
     const map = new Map();
     for (const el of root.children) {
       const key = el.dataset.plumeKey?.trim();
       if (!key || map.has(key)) return null;
-      map.set(key, {el, box:el.getBoundingClientRect()});
+      const box = el.getBoundingClientRect();
+      const row = {el, box};
+      if (!old) row.pose = pose(el);
+      else {
+        // Compare the pivot, not the moving corner of a partially scaled row.
+        const prev = old.get(key);
+        if (prev?.pose && prev.pose.scale !== "none" && el.offsetWidth && el.offsetHeight) {
+          const [ox,oy] = getComputedStyle(el).transformOrigin.split(" ").map(parseFloat);
+          row.dx = (prev.box.width-box.width) * ox/el.offsetWidth;
+          row.dy = (prev.box.height-box.height) * oy/el.offsetHeight;
+        }
+      }
+      map.set(key, row);
     }
     return map;
   }
@@ -172,14 +214,27 @@
     if (!old) return;
     return () => {
       for (const child of root.children) if (runs.get(child)?.visible === undefined) end(child);
-      const next = positions(root);
+      const next = positions(root, old);
       if (!next) return;
-      for (const [key, {el, box}] of next) {
+      // Rects are viewport pixels. Translate is in local CSS pixels, and is
+      // additive so a row keeps its existing offset throughout the move.
+      const rect = root.getBoundingClientRect();
+      const ratio = (size, layout) => !layout || Math.round(size) === layout ? 1 : size/layout;
+      const sx = ratio(rect.width, root.offsetWidth), sy = ratio(rect.height, root.offsetHeight);
+      if (!sx || !sy) return;
+      for (const [key, {el, box, dx=0, dy=0}] of next) {
         const prev = old.get(key);
         if (!prev) { entrants([el]); continue; }
-        const x = prev.box.x-box.x, y = prev.box.y-box.y;
-        if ((x || y) && !runs.has(el)) play(el, [{translate:x+"px "+y+"px"}, {translate:"0px 0px"}],
-          {duration:260,easing:"cubic-bezier(.2,.75,.2,1)"});
+        const x = (prev.box.x-box.x+dx)/sx, y = (prev.box.y-box.y+dy)/sy;
+        if (runs.has(el) || (!x && !y && !prev.pose)) continue;
+        // A shuffle can interrupt a staggered entrance. Only the position
+        // delta is additive. Carry opacity and scale across the swap.
+        const frames = [{offset:0, translate:x+"px "+y+"px", composite:"add"}, {}];
+        if (prev.pose) {
+          const {opacity, scale} = prev.pose;
+          frames.unshift({offset:0, opacity, scale});
+        }
+        play(el, frames, {duration:260,easing:"cubic-bezier(.2,.75,.2,1)"});
       }
     };
   }
