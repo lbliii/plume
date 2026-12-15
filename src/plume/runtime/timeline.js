@@ -5,7 +5,7 @@
   if (!motion || motion.choreograph) return;
   const selector = "[data-plume-timeline]";
   const names = /^[a-z][a-z0-9-]{0,47}$/;
-  const definitions = new Map(), mounted = new Map();
+  const definitions = new Map(), mounted = new Map(), disposed = new WeakSet();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const clamp = p => Math.min(1, Math.max(0, p));
 
@@ -107,8 +107,7 @@
       if (!stops.has(value)) throw new RangeError("Unknown timeline marker " + value);
       return clamp(stops.get(value));
     }
-    function paint(p) {
-      progress = clamp(p);
+    function render() {
       for (const part of parts) {
         // A continuation contributes nothing before its start, including
         // when seeking backwards. The prior clip holds through any gap.
@@ -119,7 +118,17 @@
           part.animation.currentTime = t*1000;
         } else if (t >= 0) part.fallback(t);
       }
-      for (const listener of listeners) listener(progress);
+    }
+    let revision = 0;
+    function paint(p) {
+      progress = clamp(p);
+      render();
+      // A subscriber can seek or pause synchronously. The newer notification wins.
+      const current = ++revision;
+      for (const listener of listeners) {
+        if (revision !== current) break;
+        listener(progress);
+      }
     }
     function stop() {
       paused = false;
@@ -174,6 +183,13 @@
       },
       to, resolve,
       play() { to(1); },
+      replay(from = 0) {
+        if (signal.aborted) return;
+        // Validate before interrupting. Avoid emitting a transient start state
+        // to subscribers (including accessible controls) in static mode.
+        progress = resolve(from);
+        to(1);
+      },
       resume() { if (paused && !signal.aborted) resume(); },
       reverse() {
         if (request === null && !paused && (progress === 0 || progress === 1)) to(1-progress);
@@ -200,26 +216,64 @@
       }
     };
 
-    function destroy() {
-      stop();
-      owner.abort();
-      for (const part of parts) {
+    function release(keep) {
+      // Unwind sequential fallback styles in reverse order.
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const part = parts[i];
+        if (keep?.has(part.track)) continue;
         if (part.animation) part.animation.cancel();
         else part.restore();
+        parts.splice(i, 1);
       }
-      listeners.clear();
-      mounted.delete(root);
     }
-    mounted.set(root, {clock, destroy, settle});
-    try {
+    function destroy() {
+      if (signal.aborted) return;
+      stop();
+      mounted.delete(root);
+      owner.abort();
+      release();
+      listeners.clear();
+    }
+
+    // Track membership and order can change without changing timeline ownership.
+    // A rebind must not rerun setup, reset playback or notify subscribers.
+    let bound = new Map();
+    function reconcile() {
+      const next = new Map(tracks.map(({target}) => [target, []]));
+      for (const el of root.querySelectorAll("[data-plume-track]")) {
+        if (el.closest(selector) !== root) continue;
+        const key = el.dataset.plumeTrack;
+        next.get(key)?.push(el);
+      }
+      // A track's stagger is defined by DOM order. Preserve other groups,
+      // including their animation identity and any pending fallback styles.
+      const keep = new Set();
+      for (const [key, nodes] of next) {
+        const old = bound.get(key);
+        if (nodes.length && old?.length === nodes.length && nodes.every((el,i) => old[i] === el)) keep.add(key);
+      }
+      if (tracks.every(track => keep.has(track.target))) return;
+      release(keep);
+      bound = new Map();
+      try {
+        bind(next, keep);
+        render();
+        bound = next;
+      } catch (error) {
+        // Drop invalid bindings. A later insertion can repair a staged swap.
+        release();
+        throw error;
+      }
+    }
+    function bind(nodes, keep) {
       for (const {target, frames, props, previous, at, end, stagger, limit, easing = "linear"} of tracks) {
-        const elements = [...root.querySelectorAll('[data-plume-track="'+target+'"]')]
-          .filter(el => el.closest(selector) === root);
+        if (keep.has(target)) continue;
+        const elements = nodes.get(target) || [];
         if (!elements.length || end+(elements.length-1)*stagger > limit+1e-9) {
           throw new RangeError("Missing target or stagger outside timeline: " + target);
         }
         elements.forEach((el,i) => {
-          const part = {at:at+i*stagger, span:end-at, continues:previous.length>0};
+          const part = {track:target, at:at+i*stagger, span:end-at, continues:previous.length>0};
           if (previous.some(prev=>prev.end+i*prev.stagger > part.at+1e-9)) {
             throw new RangeError("Overlapping stagger on " + target);
           }
@@ -237,7 +291,10 @@
           parts.push(part);
         });
       }
-      paint(0);
+    }
+    mounted.set(root, {clock, destroy, settle, reconcile, name:root.dataset.plumeTimeline});
+    try {
+      reconcile();
       const cleanup = setup?.({root, signal, clock});
       if (typeof cleanup === "function") signal.addEventListener("abort", cleanup, {once:true});
     } catch (error) {
@@ -246,30 +303,38 @@
     }
   }
 
-  function mount(node, name) {
+  function ensure(root, strict = false) {
+    if (disposed.has(root)) return;
+    const name = root.dataset.plumeTimeline;
+    const scene = mounted.get(root);
+    if (scene && (scene.name !== name || !root.isConnected)) scene.destroy();
+    const spec = definitions.get(name);
+    if (!spec || !root.isConnected) return;
+    try {
+      const current = mounted.get(root);
+      if (current) current.reconcile();
+      else create(root, spec);
+      return mounted.get(root)?.clock;
+    } catch (error) {
+      if (strict) throw error;
+      console.error("Plume timeline", name, error);
+    }
+  }
+  function mount(node, name, strict = false) {
     if (!node.isConnected) return;
     const roots = [...node.querySelectorAll(selector)];
     if (node.matches?.(selector)) roots.unshift(node);
     for (const root of roots) {
       if (name && root.dataset.plumeTimeline !== name) continue;
-      const spec = definitions.get(root.dataset.plumeTimeline);
-      if (!spec || mounted.has(root)) continue;
-      try {
-        create(root, spec);
-      } catch (error) {
-        // Registration is atomic. A later swap can insert unrelated scenes
-        // together, so report its broken root and continue mounting siblings.
-        if (name) throw error;
-        console.error("Plume timeline", root.dataset.plumeTimeline, error);
-      }
+      if (!mounted.has(root)) ensure(root, strict);
     }
   }
-  motion.choreograph = (name, definition) => {
+  motion.choreograph = (name, definition, {isolate = false} = {}) => {
     const spec = compile(definition);
     validate(name, spec);
     definitions.set(name, spec);
     try {
-      mount(document, name);
+      mount(document, name, !isolate);
     } catch (error) {
       definitions.delete(name);
       for (const [root, scene] of mounted) {
@@ -279,17 +344,48 @@
     }
   };
   motion.getTimeline = root => mounted.get(root)?.clock;
+  motion.refreshTimeline = root => {
+    disposed.delete(root);
+    return ensure(root, true);
+  };
+  motion.disposeTimeline = root => {
+    disposed.add(root);
+    mounted.get(root)?.destroy();
+  };
   function quiet() {
     for (const scene of mounted.values()) if (scene.clock.playing) scene.settle();
   }
   reduced.addEventListener("change", () => { if (reduced.matches) quiet(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) quiet(); });
   window.addEventListener("pagehide", quiet);
+  const track = "[data-plume-track]";
   new MutationObserver(records => {
     if (!definitions.size) return;
-    for (const [root, scene] of mounted) if (!root.isConnected) scene.destroy();
-    for (const record of records) {
-      for (const node of record.addedNodes) if (node.nodeType === 1) mount(node);
+    const dirty = new Set(), added = new Set();
+    function mark(node) {
+      const root = node?.closest?.(selector);
+      if (root) dirty.add(root);
     }
-  }).observe(document.documentElement,{childList:true,subtree:true});
+    for (const record of records) {
+      if (record.type === "attributes") {
+        if (record.attributeName === "data-plume-timeline") dirty.add(record.target);
+        mark(record.target.parentElement);
+        continue;
+      }
+      // Ignore text writes from playhead subscribers.
+      for (const node of record.removedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches(track) || node.querySelector(track)) mark(record.target);
+      }
+      for (const node of record.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches(track) || node.querySelector(track)) mark(record.target);
+        if (node.matches(selector) || node.querySelector(selector)) added.add(node);
+      }
+    }
+    for (const [root, scene] of mounted) if (!root.isConnected) scene.destroy();
+    for (const root of dirty) ensure(root);
+    for (const node of added) mount(node);
+  }).observe(document.documentElement, {childList:true, subtree:true,
+    attributes:true, attributeFilter:["data-plume-track","data-plume-timeline"]});
 })();

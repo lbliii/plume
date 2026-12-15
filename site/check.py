@@ -119,8 +119,14 @@ def check(browser, out):
     def visit(name):
         page.goto((out / name).as_uri(), wait_until="load")
 
+    page.set_viewport_size({"width": 375, "height": 865})
     visit("index.html")
     page.click('[data-edit="1"]')
+    # Loading the example apps during first playback can stall WebKit.
+    assert page.locator("#picks iframe[src]").count() == 0
+    page.locator("#picks .thumb").first.scroll_into_view_if_needed()
+    page.wait_for_selector("#picks iframe[src]")
+    page.set_viewport_size({"width": 1280, "height": 720})
     assert page.locator("#marks a:not(.changed)").count() == 0
     page.click("#theme")
     rows = page.evaluate("window.examples")

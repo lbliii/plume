@@ -173,6 +173,7 @@ keyframe outside its window. See the [timing diagram](design/choreography.md).
 | Clock command | Effect |
 | --- | --- |
 | `clock.play()`, `clock.pause()`, `clock.resume()` | Travel toward 1, hold the current frame or continue a paused trip with its original destination and timing. |
+| `clock.replay()`, `clock.replay("print.start")` | Start at zero or a marker and travel to 1. Static playback emits only the destination, even for subscribers that update controls. |
 | `clock.reverse()` | Change direction from here. At rest on either end, travel to the other end. |
 | `clock.seek(.4)` | Stop and set progress directly. Use this for scroll and drag. |
 | `clock.to(.5, {spring: true})` | Settle at a chapter stop. The spring can overshoot an interior stop. Omit the options for linear travel. |
@@ -194,10 +195,45 @@ duplicate property owners and missing targets fail at registration or mount.
 Registration rolls back on failure. If a later swap inserts a malformed root,
 Plume cancels its effects, reports the error and mounts the remaining scenes.
 
-Targets bind on mount. Keep them stable while editing their contents. Replace
-the entire root to change the set of tracks. Partial navigation gets a fresh
-clock when it inserts a new root. Plume aborts the signal, cancels effects and
-runs any cleanup function returned by `setup` when the old root leaves.
+### Replace a track or a scene
+
+A track belongs to its nearest timeline. The root owns the clock. Plume batches
+insertions, removals and changes to track and timeline names at the DOM mutation
+checkpoint. Replacing a track preserves the clock's progress, direction, rate,
+destination and paused state. A stagger follows the new document order. Other
+track groups keep their Web Animations. Text edits leave the effects alone.
+
+```js
+const scene = document.querySelector("[data-plume-timeline]")
+const clock = PlumeMotion.getTimeline(scene)
+scene.querySelector('[data-plume-track="heading"]').replaceWith(newHeading)
+// Only needed if this same task must read the new frame immediately.
+PlumeMotion.refreshTimeline(scene)
+clock.replay("title.start")
+```
+
+Give the replacement the same track name. If a required group disappears or
+its stagger no longer fits, Plume releases the invalid bindings and reports
+the error. Inserting valid tracks repairs the binding at the current playhead.
+An explicit refresh throws on invalid markup. Setup runs once per mount.
+Delegate input events to the root when controls can be replaced. References
+captured by application code still point to the original elements.
+
+Replace the root for fresh state. Plume aborts the signal, cancels effects and
+runs the cleanup returned by `setup` when that root leaves. A host retaining
+an inactive root can call `PlumeMotion.disposeTimeline(root)` repeatedly.
+Automatic mounting stays disabled for that element until
+`PlumeMotion.refreshTimeline(root)` creates a fresh clock. A cloned root has
+its own lifetime.
+
+Registration remains atomic by default. For independent instances pass
+`{isolate: true}` as the third argument to `PlumeMotion.choreograph`.
+Malformed markup then produces a console error naming the timeline while
+healthy siblings mount. Invalid definitions still throw before any mount.
+Use a single `clock.replay()` in place of a seek followed by play to avoid
+transient start values in reduced motion. A synchronous seek in a subscriber
+supersedes the previous notification for later subscribers.
+
 Keep data changes outside progress callbacks. Use those callbacks for focus,
 inert regions and accessible labels, which must also work when playback skips
 straight to the destination.

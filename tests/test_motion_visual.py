@@ -746,3 +746,126 @@ def test_scene_performance(scene, route, metrics, steps):
     if budget := os.getenv("PLUME_PERF_HEAP_BYTES"):
         assert "JSHeapUsedSize" in stats, "Heap measurements require Chromium"
         assert stats["JSHeapUsedSize"] <= int(budget)
+
+@pytest.mark.parametrize("fallback", [False, True])
+def test_timeline_track_lifecycle(page, fallback):
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    page.evaluate("""async fallback => {
+        const root = document.querySelector('main');
+        root.dataset.plumeTimeline = 'stack';
+        root.innerHTML = '<b data-plume-track="tile" style="opacity:.8"></b>';
+        if (fallback) Element.prototype.animate = undefined;
+        let setups = 0, cleanups = 0, notifications = 0;
+        const {choreograph, refreshTimeline, disposeTimeline, getTimeline} = PlumeMotion;
+        choreograph("stack", {tracks:[{target:"tile", frames:[{opacity:0},{opacity:1}]}],
+          setup({clock}) {
+            setups++;
+            clock.subscribe(() => notifications++);
+            return () => cleanups++;
+          }});
+        const clock = getTimeline(root);
+        clock.rate = .5;
+        clock.seek(.75);
+        if (!fallback) { clock.reverse(); clock.pause(); }
+        const before = notifications;
+        const old = root.firstChild, fresh = document.createElement("b");
+        fresh.style.opacity = ".8";
+        fresh.dataset.plumeTrack = "tile";
+        old.replaceWith(fresh);
+        await Promise.resolve();
+        if (old.getAnimations().length || old.style.opacity !== "0.8") throw Error("Orphaned track");
+        if (getComputedStyle(fresh).opacity !== (fallback ? "1" : "0.75")) throw Error("Stale frame");
+        if (clock !== getTimeline(root) || setups !== 1 || notifications !== before ||
+            clock.rate !== .5 || (!fallback && (!clock.paused || clock.destination !== 0))) {
+          throw Error("Rebinding disturbed playback");
+        }
+        const effect = fresh.getAnimations()[0];
+        fresh.textContent = "Edit";
+        await Promise.resolve();
+        if (fresh.getAnimations()[0] !== effect) throw Error("Rebound a text edit");
+        fresh.remove();
+        await Promise.resolve();
+        if (fresh.getAnimations().length || fresh.style.opacity !== "0.8") throw Error("Detached effect");
+        root.append(fresh);
+        await Promise.resolve();
+        if (getComputedStyle(fresh).opacity !== (fallback ? "1" : "0.75")) throw Error("Recovery");
+        disposeTimeline(root);
+        disposeTimeline(root);
+        fresh.replaceWith(fresh.cloneNode(true));
+        await Promise.resolve();
+        if (getTimeline(root) || cleanups !== 1) throw Error("Disposal was not durable");
+        const next = refreshTimeline(root);
+        if (!next || next === clock || setups !== 2) throw Error("Failed explicit remount");
+        root.removeAttribute('data-plume-timeline');
+        await Promise.resolve();
+        if (getTimeline(root) || cleanups !== 2) throw Error("Changed ownership");
+    }""", fallback)
+
+
+def test_atomic_replay_and_isolated_registration(page):
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    page.evaluate("""() => {
+        document.body.innerHTML = '<div data-plume-timeline="story"></div>' +
+          '<main data-plume-timeline="story"><i data-plume-track="ink"></i></main>';
+        const root = document.querySelector('main');
+        PlumeMotion.choreograph('story', {
+          markers:{chapter:.4}, tracks:[{target:'ink',frames:[{opacity:0},{opacity:1}]}]
+        }, {isolate:true});
+        window.timeline = PlumeMotion.getTimeline(root);
+        window.seen = [];
+        timeline.subscribe(p => seen.push(p));
+        seen.length = 0;
+        timeline.replay('chapter');
+        if (!timeline.playing || String(seen) !== '0.4') throw Error('Non-atomic start');
+        const ink = root.firstChild;
+        ink.replaceWith(ink.cloneNode(true));
+        if (PlumeMotion.refreshTimeline(root) !== timeline || !timeline.playing ||
+            ink.getAnimations().length) throw Error('Interrupted playback');
+    }""")
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("!timeline.playing")
+    assert page.evaluate("""() => {
+        seen.length = 0;
+        timeline.replay('chapter');
+        return [seen, timeline.destination, timeline.playing];
+    }""") == [[1], 1, False]
+
+
+
+@given(swaps=st.lists(st.tuples(st.integers(1, 99), st.booleans()), min_size=2, max_size=8))
+@settings(max_examples=16, deadline=None)
+def test_timeline_partial_swaps_preserve_owned_effects(page, swaps):
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    page.evaluate("""async swaps => {
+        const {getTimeline, choreograph} = PlumeMotion;
+        const root = document.querySelector("main");
+        if (!getTimeline(root)) {
+          root.dataset.plumeTimeline = "pairs";
+          root.innerHTML = '<u data-plume-track="title"></u><i data-plume-track="line"></i>' +
+            '<i data-plume-track="line"></i>';
+          const frames = [{opacity:0},{opacity:1}];
+          choreograph("pairs", {tracks:[
+            {target:"title",frames}, {target:"line",frames,end:.75,stagger:.25}
+          ]});
+        }
+        const clock = getTimeline(root);
+        const title = root.firstElementChild.getAnimations()[0];
+        for (const [percent, replace] of swaps) {
+          const p = percent / 100;
+          clock.seek(p);
+          const old = root.lastElementChild;
+          if (replace) old.replaceWith(old.cloneNode());
+          else root.insertBefore(old, root.querySelector("i"));
+          await Promise.resolve();
+          if (replace && old.getAnimations().length) throw Error("Detached animation");
+          if (getTimeline(root) !== clock || clock.progress !== p ||
+              root.firstElementChild.getAnimations()[0] !== title) throw Error("Unrelated reset");
+          root.querySelectorAll("i").forEach((el,i) => {
+            const opacity = Math.min(1,Math.max(0,(p-i*.25)/.75));
+            if (el.getAnimations().length !== 1 ||
+                Math.abs(Number(getComputedStyle(el).opacity)-opacity) > .001) {
+              throw Error("Incorrect stagger after a partial swap");
+            }
+          });
+        }
+    }""", swaps)
