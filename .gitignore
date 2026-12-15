@@ -6,5 +6,5 @@ __pycache__/
 /build/
 /dist/
 
-# Isolated Furatena checkout for documentation
+# Isolated Furatena environment for documentation
 /.publisher/

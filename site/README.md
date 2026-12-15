@@ -36,13 +36,14 @@ The live playback test reports animation frame gaps with `pytest -s`. These timi
 The gallery owns the project home and the offline tutorial at `docs.html`.
 Furatena publishes the searchable guide under `/plume/docs/`. Keep its public
 identity in `brand/brand.yaml` and its feather in sync with `mark.svg`.
-Check out the Furatena revision pinned in the Verify Plume workflow under
-`.publisher/` and use a fresh output directory for each run.
+Use the same publisher lock as CI and a fresh output directory for each run.
 
 ```sh
 export PYTHON_GIL=0
 export FURA_OUTPUT_ROOT="$(mktemp -d)"
-uv sync --project .publisher --python 3.14t --locked --no-dev
+uv venv --python 3.14t .publisher/.venv
+uv pip install --python .publisher/.venv/bin/python -r site/publisher.txt
+uv pip check --python .publisher/.venv/bin/python
 fura=.publisher/.venv/bin/fura
 "$fura" --app-root site check --content-only --warnings-as-errors
 "$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
