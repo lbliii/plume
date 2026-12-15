@@ -85,32 +85,30 @@ jobs:
         run: |
           .venv/bin/python site/build.py "$RUNNER_TEMP/plume-gallery" --gilded site/gilded
           .venv/bin/python site/check.py "$RUNNER_TEMP/plume-gallery"
-      - name: Check out the Furatena publisher
+      - name: Install the isolated Furatena publisher
         if: matrix.job == 'wheel-kida-candidate'
-        uses: actions/checkout@v7
-        with:
-          repository: lbliii/furatena
-          ref: 90a8bdd935f3fca0cdf6b9b0eb42021d5063f237  # Furatena Docs core
-          path: .publisher
-          persist-credentials: false
+        run: |
+          uv venv --python 3.14t "$RUNNER_TEMP/publisher"
+          uv pip install --python "$RUNNER_TEMP/publisher/bin/python" -r site/publisher.txt
+          uv pip check --python "$RUNNER_TEMP/publisher/bin/python"
+
       - name: Build and check the guide alongside the gallery
         if: matrix.job == 'wheel-kida-candidate'
         env:
           PYTHON_GIL: "0"
         run: |
-          uv sync --project .publisher --python 3.14t --locked --no-dev
-          fura=.publisher/.venv/bin/fura
+          fura="$RUNNER_TEMP/publisher/bin/fura"
           "$fura" --app-root site check --content-only --warnings-as-errors
           "$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
-          .publisher/.venv/bin/python site/verify_pages.py
+          "$RUNNER_TEMP/publisher/bin/python" site/verify_pages.py
           for item in site/pages/*; do
             case "${item##*/}" in index.html) continue ;; esac
             test ! -e "$RUNNER_TEMP/plume-gallery/${item##*/}"
             cp -R "$item" "$RUNNER_TEMP/plume-gallery/"
           done
           test -s "$RUNNER_TEMP/plume-gallery/docs/get-started/index.html"
-          .publisher/.venv/bin/python site/gallery_previews.py "$RUNNER_TEMP/plume-gallery"
-          .publisher/.venv/bin/python -m furatena.catalog.preview_audit "$RUNNER_TEMP/plume-gallery" \
+          "$RUNNER_TEMP/publisher/bin/python" site/gallery_previews.py "$RUNNER_TEMP/plume-gallery"
+          "$RUNNER_TEMP/publisher/bin/python" -m furatena.catalog.preview_audit "$RUNNER_TEMP/plume-gallery" \
             --site-url https://lbliii.github.io/plume \
             --extra-page gallery.html --extra-page motion.html --extra-page how.html --extra-page docs.html
           .venv/bin/python site/check_guide.py "$RUNNER_TEMP/plume-gallery"
