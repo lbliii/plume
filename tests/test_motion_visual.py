@@ -869,3 +869,28 @@ def test_timeline_partial_swaps_preserve_owned_effects(page, swaps):
           });
         }
     }""", swaps)
+
+
+def test_timeline_setup_can_dispose_and_subscribers_can_redirect(page):
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    assert page.evaluate("""() => {
+        const root = document.querySelector('main');
+        root.dataset.plumeTimeline = 'chapter';
+        root.innerHTML = '<b data-plume-track="ink"></b>';
+        let cleanups = 0, first = true;
+        PlumeMotion.choreograph('chapter', {
+          tracks:[{target:'ink',frames:[{opacity:0},{opacity:1}]}],
+          setup({root}) {
+            if (first) PlumeMotion.disposeTimeline(root);
+            first = false;
+            return () => cleanups++;
+          }
+        });
+        const c = PlumeMotion.refreshTimeline(root);
+        const seen = [];
+        c.subscribe(p => { if (p === .4) c.seek(.7); });
+        c.subscribe(p => seen.push(p));
+        c.seek(.4);
+        PlumeMotion.disposeTimeline(root);
+        return [cleanups, seen, root.getAnimations({subtree:true}).length];
+    }""") == [2, [0, .7], 0]

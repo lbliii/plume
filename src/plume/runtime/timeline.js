@@ -232,6 +232,7 @@
       mounted.delete(root);
       owner.abort();
       release();
+      bound.clear();
       listeners.clear();
     }
 
@@ -296,7 +297,10 @@
     try {
       reconcile();
       const cleanup = setup?.({root, signal, clock});
-      if (typeof cleanup === "function") signal.addEventListener("abort", cleanup, {once:true});
+      if (typeof cleanup === "function") {
+        if (signal.aborted) cleanup();
+        else signal.addEventListener("abort", cleanup, {once:true});
+      }
     } catch (error) {
       destroy();
       throw error;

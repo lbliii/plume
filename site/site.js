@@ -55,7 +55,12 @@ if ($('study')) {
   buttons.forEach((b,i)=>b.onclick=()=>{
     edit(i);
     const clock=window.PlumeMotion?.getTimeline(study);
-    if (clock) clock.replay();
+    if (clock?.replay) clock.replay();
+    else if (clock) {
+      // A cached homepage may still embed the previous release.
+      if (PlumeMotion.canMove(study)) clock.seek(0);
+      clock.play();
+    }
   });
   if (window.PlumeMotion?.choreograph && marks.length) {
     // Bind once, after the gallery has created the persistent route links.
