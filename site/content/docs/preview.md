@@ -68,6 +68,6 @@ plume serve examples/choreography
 plume render --document examples/motion-study/page.plume > bloom.html
 ```
 
-For a complete scene, open [Motion Studio](https://lbliii.github.io/plume/motion.html) and choose Strata, Atelier or Orbit 50. Try reversing halfway through a layout change. Every part follows the same clock. The [choreography guide](https://github.com/lbliii/plume/blob/master/docs/motion.md#choreograph-a-scene) includes a working two-track example.
+For a complete scene, open [Motion Studio](https://lbliii.github.io/plume/motion.html) and choose Strata, Atelier or Orbit 50. Select a study in Field notes, proof a print or switch to the optical bench. [Shared layouts](https://github.com/lbliii/plume/blob/master/docs/motion.md#automatic-shared-layouts) follow keyed objects between positions. [Nested clips](https://github.com/lbliii/plume/blob/master/docs/motion.md#compose-clips) share one reversible playhead. The [choreography guide](https://github.com/lbliii/plume/blob/master/docs/motion.md#choreograph-a-scene) includes a working two-track example.
 
 The gallery connects the same print across routes. Bloom is a standalone scene with a draggable illustration and keyboard controls. See the [motion guide and diagrams](https://github.com/lbliii/plume/blob/master/docs/motion.md) for the recipes, integration points and limits.

@@ -20,6 +20,7 @@ HEAD = '@plume 1\ntitle = "Study"\n@layout\n'
     '<b data-plume-share="cover"></b>',
     f'<b data-plume-share="cover" data-plume-key="{"x" * 129}"></b>',
     '<b data-plume-scene="run()"></b>',
+    '<b data-plume-layout="NotValid"></b>',
     '<b data-plume-timeline="BadName"></b>',
     '<b data-plume-track="{{ page.title }}"></b>',
     '<b data-plume-scene="test" data-plume-timeline="also"></b>',
@@ -94,6 +95,18 @@ field = "open"
     assert "data-plume-local" not in html
 
 
+def test_layout_is_an_independent_document_extension(tmp_path):
+    html = HEAD + '<section data-plume-layout="prints"><div data-plume-key="sun"></div></section>'
+    (tmp_path / "page.plume").write_text(html)
+    tree = RouteTree.load(tmp_path)
+    assert tree.motion_layout and not tree.motion_timeline
+    assert motion.inline(layout=True) in tree.render("/")
+    assert motion.inline(layout=True) in Page.from_string(html).render_document()
+    assert "motion.layout =" not in motion.inline(timeline=True)
+    assert "choreograph" not in motion.inline(layout=True)
+    assert "motion.layout =" not in Page.from_string(html).render()
+
+
 def test_timeline_is_an_opt_in_document_extension():
     html = HEAD + '<div data-plume-timeline="open"><b data-plume-track="cover"></b></div>'
     page = Page.from_string(html)
@@ -103,7 +116,7 @@ def test_timeline_is_an_opt_in_document_extension():
     tree = RouteTree.load(ROOT / "examples/choreography")
     assert not tree.check()
     assert tree.motion_timeline and tree.motion_navigation
-    assert motion.inline(True, timeline=True) in tree.render("/")
+    assert motion.inline(True, timeline=True, layout=True) in tree.render("/")
     assert "data-plume-motion-js" not in tree.render("/product", from_slot=0)
 
 
@@ -120,11 +133,11 @@ def test_chirp_serves_versioned_assets_at_mount_prefix(name, timeline):
         async with TestClient(app) as client:
             html = (await client.get("/gallery/")).text
             urls = re.findall(r'"/gallery(/_plume/motion-[a-f0-9]+\.(?:css|js))"', html)
-            assert set(urls) == set(motion.assets(True, timeline=timeline))
+            assert set(urls) == set(motion.assets(True, timeline=timeline, layout=timeline))
             assert motion.inline(True) not in html
             for url in urls:
                 response = await client.get("/gallery" + url)
                 assert response.status == 200
-                assert response.text == motion.assets(True, timeline=timeline)[url][0]
+                assert response.text == motion.assets(True, timeline=timeline, layout=timeline)[url][0]
 
     asyncio.run(verify())

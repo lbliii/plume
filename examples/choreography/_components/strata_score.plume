@@ -7,21 +7,41 @@ title = "strata_score"
 document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}}) => {
   choreograph("strata", {
     duration:1450,
-    tracks:[
-      {target:"cover", end:.34, easing:ease, frames:[{opacity:1,scale:"1"},{opacity:0,scale:".92"}]},
-      {target:"plate", end:.2, frames:[{opacity:1},{opacity:0}]},
-      {target:"land", end:.85, easing:"cubic-bezier(.65,0,.18,1)", frames:[{width:"100%"},{width:"var(--fold,46%)"}]},
-      {target:"story", at:.5, end:.71, frames:[{opacity:0},{opacity:1}]},
-      {target:"headline", at:.44, end:.8, easing:ease, frames:[{translate:"12% 0"},{translate:"0 0"}]},
-      {target:"paragraph", at:.55, end:.82, stagger:.09, easing:ease, frames:[{opacity:0,translate:"0 24px"},{opacity:1,translate:"0 0"}]}
+    tracks:[{target:"land",end:.85,easing:"cubic-bezier(.65,0,.18,1)",frames:[{width:"100%"},{width:"var(--fold,46%)"}]}],
+    clips:[
+      {name:"cover",end:.34,clip:{tracks:[
+        {target:"cover",easing:ease,frames:[{opacity:1,scale:"1"},{opacity:0,scale:".92"}]},
+        {target:"plate",end:.6,frames:[{opacity:1},{opacity:0}]}
+      ]}},
+      {name:"article",at:.44,clip:{
+        markers:{reading:.2},
+        tracks:[
+          {target:"story",at:.1,end:.48,frames:[{opacity:0},{opacity:1}]},
+          {target:"headline",end:.64,easing:ease,frames:[{translate:"12% 0"},{translate:"0 0"}]}
+        ],
+        clips:[{name:"copy",at:.2,clip:{tracks:[
+          {target:"paragraph",end:.6,stagger:.2,easing:ease,frames:[{opacity:0,translate:"0 24px"},{opacity:1,translate:"0 0"}]}
+        ]}}]
+      }}
     ],
     setup(scene) {
       const on=controls(scene), {root,clock}=scene;
       const button=root.querySelector(".read"), article=root.querySelector("article");
+      const sheet=root.querySelector(".sheet"), studies=[...sheet.querySelectorAll(".studies button")];
+      const caption=sheet.querySelector("p"), hint=caption.textContent;
+      const notes=["The last stars give way to the morning flock.","A low sun traces the edge of the mesa.","Only the bend in the river is still bright."];
+      on(root.querySelector(".notes"),"click",()=>{clock.pause();sheet.showModal()});
+      on(sheet.querySelector(".close"),"click",()=>sheet.close());
+      studies.forEach((study,i)=>on(study,"click",()=>{
+        const expand=study.getAttribute("aria-pressed")!=="true";
+        studies.forEach(el=>el.setAttribute("aria-pressed",el===study && expand));
+        caption.textContent=expand ? notes[i] : hint;
+      }));
+      const threshold=clock.resolve("article.reading");
       let reading;
       on(button,"click", () => clock.to(clock.destination >= .5 ? 0 : 1));
       clock.subscribe(p => {
-        const open = p >= .55;
+        const open = p >= threshold;
         if (reading === open) return;
         reading = open;
         if (!open && article.contains(document.activeElement)) button.focus({preventScroll:true});

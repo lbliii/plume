@@ -133,6 +133,7 @@ class RouteTree:
     site: Site = field(default_factory=Site)
     has_motion: bool = field(default=False, init=False)
     motion_navigation: bool = field(default=False, init=False)
+    motion_layout: bool = field(default=False, init=False)
     motion_timeline: bool = field(default=False, init=False)
     _motion_layouts: set[str] = field(default_factory=set, init=False)
 
@@ -273,6 +274,7 @@ class RouteTree:
         for route in self.routes:
             if route.layouts and any(self.page(rel).motion_attrs for rel in (*route.layouts, route.page) if rel in self._pages):
                 self._motion_layouts.add(route.layouts[0])
+        self.motion_layout = any(motion.LAYOUT in p.motion_attrs for p in self._pages.values())
         self.motion_timeline = any(motion.TIMELINE in p.motion_attrs for p in self._pages.values())
         self.motion_navigation = any(motion.NAVIGATION in p.motion_attrs for p in self._pages.values())
         self._check_islands()
@@ -663,7 +665,7 @@ class RouteTree:
         else:
             transitions = ("" if self.site.document else "@view-transition{navigation:auto}") + _TRANSITION_CSS
         if self.uses_motion(route) and "data-plume-motion-js" not in head:
-            head += motion.inline(self.motion_navigation, timeline=self.motion_timeline)
+            head += motion.inline(self.motion_navigation, timeline=self.motion_timeline, layout=self.motion_layout)
         if any(p.local_config for p in self._pages.values()):
             # Ordinary route trees can navigate into a stateful page via partial swaps.
             if not self.site.document or any(self.page(rel).local_config for rel in (*route.layouts, route.page)):

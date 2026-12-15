@@ -7,11 +7,15 @@ title = "atelier_score"
 document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}}) => {
   choreograph("atelier", {
     duration:1200,
-    tracks:[
-      {target:"board", end:.47, easing:ease, frames:[{right:"0px"},{right:"var(--reserve)"}]},
-      {target:"drawer", end:.46, easing:ease, frames:[{translate:"104% 0"},{translate:"0 0"}]},
-      {target:"field", at:.13, end:.41, stagger:.045, easing:ease, frames:[{opacity:0,translate:"0 15px"},{opacity:1,translate:"0 0"}]},
-      {target:"inks", at:.5, easing:ease, frames:[{translate:"108% 0"},{translate:"0 0"}]}
+    sequence:[
+      {name:"inspect",clip:{markers:{visible:.6},tracks:[
+        {target:"board",end:.94,easing:ease,frames:[{translate:"0 0"},{translate:"calc(var(--reserve) / -2) 0"}]},
+        {target:"drawer",end:.92,easing:ease,frames:[{translate:"104% 0"},{translate:"0 0"}]},
+        {target:"field",at:.26,end:.82,stagger:.09,easing:ease,frames:[{opacity:0,translate:"0 15px"},{opacity:1,translate:"0 0"}]}
+      ]}},
+      {name:"ink",clip:{markers:{visible:.5},tracks:[
+        {target:"inks",easing:ease,frames:[{translate:"108% 0"},{translate:"0 0"}]}
+      ]}}
     ],
     setup(scene) {
       const {root,clock}=scene, on=controls(scene), find=s=>root.querySelector(s);
@@ -20,9 +24,28 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
       const original=[...list.children], byName=new Map([...art.children].map(el=>[el.dataset.art,el]));
       const layer=row=>byName.get(row.dataset.plumeKey);
       const opacity=find("#opacity"), visible=find(".visibility input"), custom=find(".custom input");
+      const proof=find("#proof"), board=find(".proof-grid");
+      const inspectStop=clock.resolve("inspect.end"), showTools=clock.resolve("inspect.visible"), showInk=clock.resolve("ink.visible");
+      function showProof(enabled) {
+        board.classList.toggle("proof",enabled);
+        proof.setAttribute("aria-pressed",enabled);
+        find(".format").textContent=enabled ? "400 × 500   /   Ink proof" : "400 × 500   /   Canvas";
+      }
+      on(proof,"click",()=>{
+        if (!board.classList.contains("proof")) clock.to("start");
+        showProof(!board.classList.contains("proof"));
+      });
+      function palette() {
+        [...list.children].forEach((row,i)=>{
+          const chip=find(".palette").children[i], g=layer(row);
+          chip.style.background=g.style.color || g.getAttribute("color");
+          chip.style.opacity=g.style.display==="none" ? ".15" : g.style.opacity;
+        });
+      }
       let selected=original[0];
       function select(row) {
         selected=row;
+        palette();
         const g=layer(row), color=g.style.color ? g.dataset.ink : g.getAttribute("color");
         for (const entry of original) entry.querySelector(".layer").setAttribute("aria-pressed",entry===row);
         find("#up").disabled=!row.previousElementSibling;
@@ -68,7 +91,7 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
       for (const row of original) {
         const handle=row.querySelector(".handle");
         row.querySelector("i").style.background=layer(row).getAttribute("color");
-        on(row.querySelector(".layer"),"click",()=>{select(row); clock.to(.5)});
+        on(row.querySelector(".layer"),"click",()=>{select(row); clock.to("inspect.end")});
         on(handle,"keydown",e=>{
           const shift={ArrowUp:-1,ArrowDown:1,ArrowLeft:-1,ArrowRight:1}[e.key];
           if (shift) {e.preventDefault(); move(row,index(row)+shift)}
@@ -114,22 +137,27 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
           row.querySelector("i").style.background=layer(row).getAttribute("color");
         }
         size(248);
+        showProof(false);
         reorder(original,original[0]);
         clock.to(0);
       });
       on(opacity,"input",()=>{
         layer(selected).style.opacity=opacity.value/100;
+        palette();
         find("#inspector output").value=opacity.value+"%";
       });
-      on(visible,"change",()=>{layer(selected).style.display=visible.checked ? "" : "none"});
+      on(visible,"change",()=>{layer(selected).style.display=visible.checked ? "" : "none";palette()});
       on(custom,"input",()=>paint(custom.value));
       on(find(".inkset"),"click",e=>{if (e.target.dataset.ink) paint(e.target.dataset.ink)});
-      on(inspect,"click",()=>clock.to(clock.destination > 0 ? 0 : .5));
+      on(inspect,"click",()=>clock.to(clock.destination > 0 ? 0 : inspectStop));
       on(ink,"click",()=>clock.play());
       on(find("#inspector .close"),"click",()=>clock.to(0));
-      on(find("#inks .close"),"click",()=>clock.to(.5));
+      on(find("#inks .close"),"click",()=>clock.to(inspectStop));
       on(root,"keydown",e=>{
-        if (e.key==="Escape") clock.to(clock.destination>.5 ? .5 : 0);
+        if (e.key==="Escape") {
+          if (clock.destination===0) showProof(false);
+          else clock.to(clock.destination>inspectStop ? inspectStop : 0);
+        }
       });
       let level;
       const compact=matchMedia("(max-width:700px)");
@@ -142,9 +170,10 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
       }
       on(compact,"change",syncRail);
       clock.subscribe(p=>{
-        const next=p>=.75 ? 2 : p>=.3 ? 1 : 0;
+        const next=p>=showInk ? 2 : p>=showTools ? 1 : 0;
         if (level===next) return;
         level=next;
+        board.classList.toggle("docked",level>0);
         const inside=drawer.contains(document.activeElement) || inks.contains(document.activeElement);
         drawer.inert=level!==1;
         inks.inert=level!==2;

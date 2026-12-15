@@ -11,7 +11,8 @@ title = "Atelier · Creative workspace"
 .atelier .bar b{font-size:20px;letter-spacing:-.04em}
 .atelier .bar .mono{font-size:11px;color:#716f82;border-left:1px solid #d5d3db;padding-left:16px;margin-left:8px}
 .tool{padding:8px 14px;border-radius:8px;background:var(--violet);color:white;font-size:14px;font-weight:550}
-.atelier #inspect{margin-left:auto}
+.atelier #proof{margin-left:auto;background:#efeff6;color:#372864}
+.atelier #proof[aria-pressed=true]{background:#22213c;color:white}
 .atelier #inspect[aria-expanded=true]{background:#eae3ff;color:#4623ae}
 .bench-area{position:relative;min-height:0;overflow:hidden}
 .rail{position:absolute;inset:0 auto 0 0;width:var(--rail);background:white;border-right:1px solid var(--edge);padding:22px 12px;display:flex;flex-direction:column}
@@ -39,7 +40,29 @@ title = "Atelier · Creative workspace"
 .stream button{margin-left:auto}
 .updates{width:100%;min-height:54px;color:#636278;overflow-wrap:anywhere}
 .board{position:absolute;inset:0 0 0 var(--rail);display:grid;place-items:center;background:radial-gradient(#c8c8d4 .8px,transparent 1px) center/16px 16px}
-.board svg{background:#fff2d6;box-shadow:0 16px 36px #37325327,0 2px 6px #34344816;max-width:84%;height:82%;aspect-ratio:4/5;position:absolute}
+.board svg{background:#fff2d6;box-shadow:0 16px 36px #37325327,0 2px 6px #34344816;width:100%;height:100%}
+.board{overflow:hidden}
+.proof-grid{position:absolute;inset:0;display:grid;place-items:center;container-type:size}
+.paper{height:min(82cqh,90cqw,calc((100cqw - var(--reserve)) * 1.12));aspect-ratio:4/5}
+.proof-grid .palette{position:absolute;display:flex;gap:5px;top:3%;align-items:center}
+.palette span{display:block;border:1px solid #0001;width:16px;height:16px;border-radius:50%}
+.proof-copy{display:none}
+.board:has(.proof){background:#211e35}
+.proof-grid.proof{color:#f7f6ff}
+.proof-grid.proof.docked{inset-inline:calc(var(--reserve) / 2)}
+.proof .paper{height:min(74cqh,65cqw);justify-self:start;margin-left:7%;border:9px solid #fff4db;box-shadow:0 16px 38px #100d20}
+.proof .palette{left:66%;top:54%;gap:7px}
+.proof .palette span{width:clamp(14px,4cqw,37px);height:clamp(24px,8cqw,74px);border-radius:3px}
+.proof .proof-copy{display:block;position:absolute;left:66%;top:34%}
+.proof-copy strong{font-size:clamp(23px,5cqw,60px);letter-spacing:-.06em;font-weight:550}
+.proof-grid.proof .mono{color:#cfcaef}
+.proof .proof-copy .mono{position:static;display:block}
+@container (max-width:580px){
+ .proof .paper{margin:5cqh 0 0;align-self:start;justify-self:center;height:min(57cqh,83cqw)}
+ .proof .proof-copy{left:8%;top:66%}
+ .proof .palette{left:auto;right:8%;top:68%}
+ .proof-grid.proof .format{bottom:5%;left:8%}
+}
 .board .mono{position:absolute;bottom:2.7%;font-size:10px;color:#59576c}
 .drawer{position:absolute;inset:0 0 0 auto;width:var(--drawer);background:#fff;padding:24px;border-left:1px solid var(--edge);overflow:auto;z-index:2}
 .drawer h2{margin-bottom:30px}
@@ -68,7 +91,11 @@ title = "Atelier · Creative workspace"
  .railhead button{background:#fff;padding:0 10px;border-radius:8px}
  .rail{inset:auto 0 0 0;width:100%;height:164px;display:block;padding:7px 10px}
  .board{inset:0 0 164px 0}
- .board svg{height:78%}
+ .atelier .bar{gap:6px}
+ .tool{font-size:13px;padding:7px 10px}
+ .proof-grid:not(.proof) .paper{height:min(78cqh,90cqw)}
+ .proof-grid:not(.proof) .palette{top:2%}
+ .proof .palette{top:68%;left:auto}
  .layers{display:flex;overflow-x:auto;gap:0}
  .layers li{flex:none;padding:4px 6px;gap:2px}
  .layers .layer{font-size:13px;gap:5px}
@@ -85,6 +112,7 @@ title = "Atelier · Creative workspace"
   <div class="bar">
    <svg width="29" height="29" viewBox="-16 -16 32 32" aria-hidden="true">{% for n in range(6) %}<rect x="-2" y="-15" width="4" height="30" fill="#6236d7" transform="rotate({{n*30}})"/>{% end %}</svg>
    <b>Atelier</b><span class="mono">Study 04 &nbsp; / &nbsp; Overlap</span>
+   <button class="tool" id="proof" aria-pressed="false">Proof</button>
    <button class="tool" aria-controls="inspector" aria-expanded="false" id="inspect">Inspector</button>
   </div>
   <div class="bench-area">
@@ -100,7 +128,9 @@ title = "Atelier · Creative workspace"
     <div class="stream"><b>Demo feed</b><button id="stream" aria-pressed="false">Start</button><div class="updates"></div></div>
     <div id="resize" tabindex="0" role="separator" aria-label="Layer rail width" aria-valuenow="248" aria-valuemin="192" aria-valuemax="360" aria-orientation="vertical"></div>
    </aside>
-   <div class="board" data-plume-track="board">
+   <div class="board">
+    <div class="proof-grid" data-plume-layout="print" data-plume-track="board">
+     <div class="paper" data-plume-key="print">
     <svg viewBox="0 0 400 500" role="img" aria-label="Abstract print of overlapping geometric shapes">
      <g id="art-layers">
       <g data-art="Grid" color="#b4a6f8">
@@ -115,7 +145,11 @@ title = "Atelier · Creative workspace"
      </g>
      <g fill="#241e42" font-family="Arial,sans-serif"><text x="17" y="476" font-size="39" letter-spacing="-2.5">Overlap</text><text x="370" y="474" font-size="18" text-anchor="end">04</text></g>
     </svg>
-    <span class="mono">400 × 500 &nbsp; · &nbsp; Canvas</span>
+     </div>
+     <div class="proof-copy"><span class="mono">Proof &nbsp; / &nbsp; 04</span><strong>Overlap</strong></div>
+     <div class="palette" data-plume-key="inks" aria-hidden="true">{% for i in range(5) %}<span></span>{% end %}</div>
+     <span class="mono format" data-plume-key="format">400 × 500 &nbsp; · &nbsp; Canvas</span>
+    </div>
    </div>
    <aside id="inspector" class="drawer" data-plume-track="drawer" inert>
     <button class="close" aria-label="Close inspector">×</button><h2>Inspector</h2>

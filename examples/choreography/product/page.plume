@@ -15,7 +15,7 @@ title = "Orbit 50 · Inside the lens"
 .reel .caption{position:absolute;top:100%;left:0;width:min(32vw,450px)}
 .caption:not([data-plume-track="intro"]){opacity:0}
 .caption strong{display:block;font-size:clamp(23px,2.4vw,40px);font-weight:500;letter-spacing:-.04em;margin:12px 0}
-.optics{position:absolute;width:64%;height:91%;right:1%;top:1%;touch-action:pan-y;cursor:grab;user-select:none}
+.optics{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;user-select:none}
 .optics:active{cursor:grabbing}
 .marks{position:absolute;bottom:7%;left:6%;display:flex;gap:23px}
 .marks button{padding:16px 0 0;border-top:2px solid #535669;text-align:left;font-size:14px;color:#acafc4}
@@ -29,27 +29,60 @@ title = "Orbit 50 · Inside the lens"
  .reel .caption{width:87vw}
  .caption strong{font-size:20px;margin:4px 0}
  .reel p{font-size:14px;max-width:42ch}
- .optics{width:100%;height:52%;top:31%;right:0}
  .reel .hint{right:auto;left:6%;bottom:15%;font-size:12px}
  .marks{bottom:4%;right:6%;gap:10px}
  .marks button{font-size:13px;flex:1;padding:7px 0 0}
  .marks button b{display:inline;margin-right:7px}
 }
 @media(max-width:380px){.marks button b{display:none}}
+.lens-frame{position:absolute;inset:1% 1% 8% 35%}
+.bench-toggle{position:absolute;top:5%;right:4%;z-index:2;padding:8px 15px;color:#dce6ff;border:1px solid #bccbff70;border-radius:40px;font-size:14px;background:#17192bcc}
+.bench-toggle[aria-pressed=true]{color:#15172a;background:#c1d1ff}
+.metrology{display:none;pointer-events:none}
+.bench .metrology{display:block;position:absolute;inset:0;background:linear-gradient(90deg,#bec7ff0d 1px,transparent 1px),linear-gradient(#bec7ff0d 1px,transparent 1px);background-size:32px 32px}
+.bench .lens-frame{inset:1% 28% 8% 0}
+.bench .intro{top:26%;left:74%;width:25%}
+.bench .intro .mono{display:none}
+.bench h1{font-size:4vw}
+.bench .caption{width:22vw}
+.bench .caption strong{font-size:clamp(18px,1.8vw,29px)}
+.bench .hint{display:none}
+.readout{position:absolute;left:5%;top:6%;color:#c6d8ff;font:13px ui-monospace,monospace;letter-spacing:.1em}
+.readout output{font-size:30px;letter-spacing:-.06em;display:block;margin-top:8px}
+.bench .marks{left:auto;right:5%;bottom:6%}
+.bench .marks button{padding-top:8px}
+.bench .ruler{position:absolute;bottom:8%;left:5%;width:51%;height:18px;background:repeating-linear-gradient(90deg,#98aee0 0 1px,transparent 1px 10%) left bottom/100% 100% no-repeat,repeating-linear-gradient(90deg,#98aee0 0 1px,transparent 1px 2%) left bottom/100% 40% no-repeat;border-bottom:1px solid #98aee0}
+@media(max-width:850px){
+ .lens-frame{inset:31% 0 17%}
+ .bench-toggle{top:3%;padding:6px 10px;font-size:12px}
+ .bench .lens-frame{inset:7% 0 34%}
+ .bench .intro{top:auto;bottom:25%;left:6%;width:90%}
+ .bench h1{font-size:26px;margin:0}
+ .bench .caption{width:87vw}
+ .bench .caption p{font-size:12px}
+ .bench .marks{bottom:4%;left:6%;right:6%}
+ .bench .ruler{bottom:36%;width:90%;height:12px}
+ .readout{font-size:10px;top:4%}
+ .readout output{font-size:20px}
+ .reel:not(.bench) .mono{letter-spacing:.03em}
+}
+@media(max-width:440px){.reel:not(.bench) .mono{font-size:9px}}
 </style>
 <main class="orbit" data-plume-timeline="orbit">
  <div class="stage" role="region" aria-label="Scroll to explore the lens" tabindex="0">
-  <div class="reel">
+  <div class="reel" data-plume-layout="optics">
    <div class="bloom-light" data-plume-track="light"></div>
-   <header class="intro">
+   <div class="metrology"><div class="readout">IRIS TRAVEL<output aria-live="off"></output></div><div class="ruler"></div></div>
+   <button class="bench-toggle" aria-pressed="false">Optical bench</button>
+   <header class="intro" data-plume-key="legend">
     <span class="mono">Optical studies &nbsp; / &nbsp; No. 01</span>
     <h1>Orbit <i>50</i></h1>
     <div class="caption" data-plume-track="intro"><strong>A prime in three parts.</strong><p>Follow the light through a 50 mm lens, from the first reflection to the final image.</p></div>
     <div class="caption" data-plume-track="glass"><strong>Between the surfaces.</strong><p>Light bends as it crosses each curved surface. A thin coating softens stray reflections.</p></div>
     <div class="caption" data-plume-track="iris"><strong>An aperture of blades.</strong><p>Nine overlapping blades close around the axis, narrowing the opening that admits light.</p></div>
    </header>
-   {{ lens() }}
-   <div class="marks" role="group" aria-label="Chapters">
+   <figure class="lens-frame" data-plume-key="assembly">{{ lens() }}</figure>
+   <div class="marks" data-plume-key="chapters" role="group" aria-label="Chapters">
     <button><b>01</b>Assembly</button>
     <button><b>02</b>Glass</button>
     <button><b>03</b>Aperture</button>

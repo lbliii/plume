@@ -14,25 +14,87 @@
     return value;
   }
 
+  function compile(spec) {
+    const tracks = [], stops = new Map(), path = new Set();
+    function visit(node, base, span, prefix) {
+      if (!node || typeof node !== "object" || path.has(node) || !(span > 0)) {
+        throw new TypeError("Invalid or cyclic timeline clip");
+      }
+      path.add(node);
+      const {tracks: own = [], clips = [], sequence = [], markers = {}} = node;
+      if (![own,clips,sequence].every(Array.isArray) || !(own.length || clips.length || sequence.length) ||
+          (prefix && ("duration" in node || "setup" in node))) throw new TypeError("Invalid clip contents");
+      const used = new Set();
+      function reserve(key) {
+        if (typeof key !== "string" || !names.test(key) || used.has(key)) {
+          throw new TypeError("Invalid or duplicate timeline marker or clip " + key);
+        }
+        used.add(key);
+      }
+      function mark(key, value) {
+        reserve(key);
+        stops.set(prefix+key, base+fraction(value)*span);
+      }
+      mark("start", 0);
+      mark("end", 1);
+      for (const [key,value] of Object.entries(markers)) mark(key,value);
+      for (const track of own) {
+        const {at=0,end=1,stagger=0} = track;
+        tracks.push({...track, at:base+span*fraction(at), end:base+span*fraction(end),
+          stagger:span*fraction(stagger), limit:base+span});
+      }
+      function child({name,clip}, at, end) {
+        reserve(name);
+        visit(clip,base+at*span,(end-at)*span,prefix+name+".");
+      }
+      for (const entry of clips) {
+        if ("weight" in entry) throw new TypeError("Weights belong in a sequence");
+        child(entry, fraction(entry.at ?? 0), fraction(entry.end ?? 1));
+      }
+      let total = 0;
+      for (const {weight=1,at,end} of sequence) {
+        if (!Number.isFinite(weight) || weight<=0 || at!==undefined || end!==undefined) {
+          throw new TypeError("Expected positive sequence weight without explicit times");
+        }
+        total += weight;
+      }
+      let cursor = 0;
+      for (const entry of sequence) {
+        const next = cursor + (entry.weight ?? 1);
+        child(entry,cursor/total,next/total);
+        cursor = next;
+      }
+      path.delete(node);
+    }
+    visit(spec,0,1,"");
+    return {tracks:tracks.sort((a,b)=>a.at-b.at), stops, setup:spec.setup, duration:spec.duration};
+  }
+
   function validate(name, {tracks, duration = 1000, setup}) {
     if (typeof name !== "string" || !names.test(name) || definitions.has(name)) throw new TypeError("Invalid or duplicate timeline name");
     if (!Array.isArray(tracks) || !tracks.length || !Number.isFinite(duration) || duration <= 0 ||
         (setup !== undefined && typeof setup !== "function")) throw new TypeError("Invalid timeline");
-    const properties = new Set();
-    for (const {target, at = 0, end = 1, frames, stagger = 0} of tracks) {
-      fraction(stagger);
-      if (typeof target !== "string" || !names.test(target) || fraction(at) >= fraction(end) ||
+    const properties = new Map();
+    for (const track of tracks) {
+      const {target, at, end, frames} = track;
+      if (typeof target !== "string" || !names.test(target) || at >= end ||
           !Array.isArray(frames) || frames.length < 2) throw new TypeError("Invalid timeline track");
-      for (const key of new Set(frames.flatMap(frame => Object.keys(frame)))) {
-        if (["offset","easing","composite"].includes(key)) continue;
-        const id = target + "." + key;
-        if (properties.has(id)) throw new TypeError("Duplicate timeline property " + id);
-        properties.add(id);
+      track.props = [...new Set(frames.flatMap(f => Object.keys(f)))]
+        .filter(k => !["offset","easing","composite"].includes(k));
+      track.previous = [];
+      for (const key of track.props) {
+        const id = target + "." + key, prev = properties.get(id);
+        if (prev && prev.end > at+1e-9) throw new TypeError("Overlapping timeline property " + id);
+        if (prev) track.previous.push(prev);
+        properties.set(id, track);
+      }
+      if (!track.props.length || (track.previous.length && track.previous.length !== track.props.length)) {
+        throw new TypeError("Separate new properties from continued properties on " + target);
       }
     }
   }
 
-  function create(root, {tracks, duration = 1000, setup}) {
+  function create(root, {tracks, stops, duration = 1000, setup}) {
     const owner = new AbortController();
     const {signal} = owner;
     const parts = [], listeners = new Set();
@@ -40,12 +102,22 @@
     let request = null, elapsed = 0, previous, start, spring, paused = false;
     const staticMode = () => !motion.canMove(root);
 
+    function resolve(value) {
+      if (typeof value !== "string") return fraction(value);
+      if (!stops.has(value)) throw new RangeError("Unknown timeline marker " + value);
+      return clamp(stops.get(value));
+    }
     function paint(p) {
       progress = clamp(p);
       for (const part of parts) {
-        const t = clamp((progress-part.at)/part.span);
-        if (part.animation) part.animation.currentTime = t*1000;
-        else part.fallback(t);
+        // A continuation contributes nothing before its start, including
+        // when seeking backwards. The prior clip holds through any gap.
+        const t = part.continues && progress < part.at ? -1 : clamp((progress-part.at)/part.span);
+        if (part.animation) {
+          if (part.last === t) continue;
+          part.last = t;
+          part.animation.currentTime = t*1000;
+        } else if (t >= 0) part.fallback(t);
       }
       for (const listener of listeners) listener(progress);
     }
@@ -74,7 +146,7 @@
     }
     function to(goal, options = {}) {
       if (signal.aborted) return;
-      destination = fraction(goal);
+      destination = resolve(goal);
       stop();
       start = progress;
       if (destination !== start) direction = Math.sign(destination-start);
@@ -100,7 +172,7 @@
         if (!Number.isFinite(value) || value <= 0) throw new RangeError("Expected a positive playback rate");
         rate = value;
       },
-      to,
+      to, resolve,
       play() { to(1); },
       resume() { if (paused && !signal.aborted) resume(); },
       reverse() {
@@ -115,7 +187,7 @@
       },
       seek(value) {
         if (signal.aborted) return;
-        destination = fraction(value);
+        destination = resolve(value);
         stop();
         paint(destination);
       },
@@ -140,20 +212,21 @@
     }
     mounted.set(root, {clock, destroy, settle});
     try {
-      for (const {target, frames, at = 0, end = 1, stagger = 0, easing = "linear"} of tracks) {
+      for (const {target, frames, props, previous, at, end, stagger, limit, easing = "linear"} of tracks) {
         const elements = [...root.querySelectorAll('[data-plume-track="'+target+'"]')]
           .filter(el => el.closest(selector) === root);
-        if (!elements.length || end+(elements.length-1)*stagger > 1+1e-9) {
+        if (!elements.length || end+(elements.length-1)*stagger > limit+1e-9) {
           throw new RangeError("Missing target or stagger outside timeline: " + target);
         }
         elements.forEach((el,i) => {
-          const part = {at:at+i*stagger, span:end-at};
+          const part = {at:at+i*stagger, span:end-at, continues:previous.length>0};
+          if (previous.some(prev=>prev.end+i*prev.stagger > part.at+1e-9)) {
+            throw new RangeError("Overlapping stagger on " + target);
+          }
           if (el.animate) {
-            part.animation = el.animate(frames, {duration:1000, fill:"both", easing});
+            part.animation = el.animate(frames, {duration:1000, fill:part.continues ? "forwards" : "both", easing});
             part.animation.pause();
           } else {
-            const props = [...new Set(frames.flatMap(f => Object.keys(f)))]
-              .filter(k => !["offset","easing","composite"].includes(k));
             const saved = props.map(k => el.style[k]);
             part.restore = () => props.forEach((k,j) => { el.style[k] = saved[j]; });
             part.fallback = t => {
@@ -191,7 +264,8 @@
       }
     }
   }
-  motion.choreograph = (name, spec) => {
+  motion.choreograph = (name, definition) => {
+    const spec = compile(definition);
     validate(name, spec);
     definitions.set(name, spec);
     try {

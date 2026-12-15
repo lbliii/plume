@@ -188,7 +188,7 @@ the nearest authored frame by index.
 Use literal lowercase names starting with a letter, up to 48 letters, digits
 and hyphens. A root owns either a timeline or a custom scene. Track names are
 local to the nearest timeline. Use explicit start and end values for each
-animated property and give each property one track. Times range from 0 to 1
+animated property and give each property one owner at a time. Times range from 0 to 1
 including the final stagger. Duration defaults to 1000 ms. Invalid schedules,
 duplicate property owners and missing targets fail at registration or mount.
 Registration rolls back on failure. If a later swap inserts a malformed root,
@@ -201,6 +201,89 @@ runs any cleanup function returned by `setup` when the old root leaves.
 Keep data changes outside progress callbacks. Use those callbacks for focus,
 inert regions and accessible labels, which must also work when playback skips
 straight to the destination.
+
+## Automatic shared layouts
+
+In Strata, open **Field notes** and select a study. In Atelier, choose **Proof**
+after editing a layer. In Orbit 50, open **Optical bench** while dragging the
+slider. Each example keeps the same objects, even when a different CSS layout
+positions them.
+
+Put a stable name on the container and give each moving wrapper a public key.
+
+```html
+<section data-plume-layout="prints">
+  <figure data-plume-key="sun">…</figure>
+  <figure data-plume-key="river">…</figure>
+</section>
+```
+
+Change the grid or flex rules with a class. Plume automatically matches keys
+and animates position and size. The same approach works when the DOM owner
+replaces or reparents wrappers within the scope in one update. Inserting a new
+key or removing an old one commits immediately. For navigation across documents
+use `data-plume-share` on the two pages.
+
+Plume watches element insertions and removals, class, style, hidden, open,
+aria-pressed, motion and key changes within the scope. ResizeObserver handles
+box resizes where available. For a synchronous change outside that set, such
+as an ancestor attribute, bracket the change explicitly.
+
+```js
+const prints = document.querySelector('[data-plume-layout="prints"]');
+PlumeMotion.layout(prints, () => document.body.toggleAttribute("data-reading"));
+```
+
+Keep the scope mounted. Use one layer of plain, non-inline HTML wrappers with
+distinct keys of up to 128 characters. Work in one axis-aligned coordinate
+space. A positive scale on the scope is supported. Place local rotation,
+timeline tracks and custom transforms on the content inside. Nested groups
+own their own keys. Duplicate, hidden, empty and transformed wrappers skip
+matching. CSS controls the final size and reading order. Scaling can stretch
+text temporarily, so keep long text out of the scaled wrapper. The layout
+transition runs for 460 ms, independently of the timeline. Reduced motion
+commits directly. A new layout interrupts from the visible pose.
+
+## Compose clips
+
+A clip is a plain JavaScript object. Use `clips` to overlap intervals, or
+`sequence` to divide the parent interval among consecutive children. Nested
+times are always local to their clip. Here's a background light that brightens
+and dims while the title appears.
+
+```js
+const fade = (target, from, to) => ({
+  tracks: [{target, frames: [{opacity: from}, {opacity: to}]}]
+});
+PlumeMotion.choreograph("lighting", {
+  duration: 1800,
+  sequence: [
+    {name: "rise", weight: 2, clip: fade("light", .1, 1)},
+    {name: "fall", weight: 1, clip: fade("light", 1, .4)}
+  ],
+  clips: [
+    {name: "title", at: .2, end: .8, clip: {
+      markers: {halfway: .5},
+      ...fade("heading", 0, 1)
+    }}
+  ]
+});
+```
+
+The root needs `data-plume-timeline="lighting"` with `light` and `heading`
+track descendants. Register after the runtime loads. Use the same clock to
+control every clip. `clock.seek("title.halfway")` lands at 50% of the whole
+timeline. `clock.to("rise.end")` travels to two thirds, and
+`clock.resolve("fall.start")` returns that same position. The root and each
+child reserve `start` and `end`. Markers and sibling names must be unique.
+Sequence weights default to one and must be positive. Keep duration and setup
+on the root. Clips share its lifetime and playhead.
+
+Two tracks can take turns controlling the same property. Leave no overlap,
+including the stagger of repeated targets. Match the endpoints for a seamless
+handoff. The earlier track holds through a gap and regains control on reverse.
+Separate newly animated properties from continued properties on another track.
+See the [design and acceptance criteria](design/layout-and-timelines.md).
 
 ## Direct an illustration
 

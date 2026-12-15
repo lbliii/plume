@@ -27,6 +27,31 @@ PLUME_FUZZ=random PLUME_FUZZ_EXAMPLES=600 uv run --extra dev --extra browser pyt
 
 Use `-k scene` on the visual suite to exercise the [choreography examples](../examples/choreography). A test clock advances real browser effects through generated actions, comparing every track's opacity and bounds before and after interruptions. A smaller raster pass compares the full scene on a direct seek and a reverse traversal at the same progress, then checks the return to rest. Failed images go to the pytest temporary directory. Native playback, drag, focus, scrolling, reduced motion and remounting have separate checks.
 
+### Scene performance
+
+```sh
+PLUME_FUZZ=random PLUME_PERF_EXAMPLES=20 PLUME_PERF_HOLD_FRAMES=10 \
+PLUME_PERF_REPORT=scene-perf.jsonl uv run --extra dev --extra browser \
+  pytest -q -s tests/test_motion_visual.py -k scene_performance --hypothesis-seed=4821
+```
+
+The [performance probe](../tests/scene_performance.js) runs generated actions on
+real frame callbacks, switching layouts during playback. It reports median,
+95th percentile and maximum frame gaps in milliseconds, estimated missed
+intervals against an idle sample, time spent issuing commands, geometry reads
+and concurrent effects. This estimates browser pacing. It cannot count physical
+display drops. Chromium also reports layout and style recalculations, listener
+and node deltas and heap change after garbage collection. A heap delta includes
+browser caches and warmup. Investigate trends over repeated runs.
+
+CI checks bounded geometry reads, effects and cleanup. Runs default to three
+generated examples plus fixed interruption and repeated-toggle cases per scene and three frames
+between commands. A JSON Lines report appends one record per workload, including
+the action list. On dedicated hardware set `PLUME_PERF_P95_MS` or
+`PLUME_MOTION_MAX_FRAME_MS` for timing gates. `PLUME_PERF_HEAP_BYTES` gates
+Chromium heap growth per workload. Set `PLUME_PERF_LISTENER_DELTA=0` to catch
+additional listeners. Omit the heap and listener budgets on WebKit.
+
 The state tests cover which items are visible and where focus lands. The [visual suite](../tests/test_motion_visual.py) interrupts real animations, samples opacity and rectangle edges, and checks continuity at the cut, along the path and at rest. Hypothesis shrinks failing recipe sequences and interruption times. Keep the minimized case as an explicit example. The [browser probe](../tests/motion_probe.js) reads the rendered elements without accessing the controller's internal state.
 
 The smaller screenshot pass compares the same browser's pixels before and after a replay and against its own resting frame. A movement check catches a missing animation. Failures save the resting, interrupted, restarted and final PNGs in the reported pytest directory. The fixture keeps the tile on one composited layer to avoid changes in edge antialiasing. No baseline images or image libraries are required.
