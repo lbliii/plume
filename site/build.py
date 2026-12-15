@@ -304,6 +304,8 @@ def main(out, gilded=None):
         "docs": "Two-edit tutorial",
     }.items():
         rendered = page.render_document({"screen": screen})
+        if screen == "index":
+            rendered = rendered.replace("<!-- review motion -->", motion.inline(timeline=True))
         if screen == "motion":
             rendered = rendered.replace("<!-- motion studio -->", studio(out))
         (out / (screen + ".html")).write_text(

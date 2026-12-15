@@ -27,6 +27,13 @@ if ($('study')) {
   const changes = gilded ? [['Publish one guide.', 'Publish one page.'], ['aria-label="Site"', 'aria-label="Main navigation"']]
     : [['First light.', 'Daybreak.'], ['Ridge journal','Trail journal']];
   const buttons = document.querySelectorAll('[data-edit]');
+  const routes=Object.keys(target.files).sort();
+  const marks=routes.map(route=>{
+    const a=text($('marks'),'a','');
+    a.href='gallery.html#'+target.id+'/preview'+route;
+    a.dataset.plumeTrack='route';
+    return a;
+  });
   function edit(i) {
     buttons.forEach((button,index)=>active(button,index===i));
     const result = target.edits[i];
@@ -34,20 +41,41 @@ if ($('study')) {
     $('old').textContent='−  '+changes[i][0];
     $('new').textContent='+  '+changes[i][1];
     $('owner').textContent=result.owners.join(', ');
-    $('marks').replaceChildren();
-    const routes=Object.keys(target.files).sort();
     $('count').textContent=result.views.length+' of '+routes.length;
-    routes.forEach(route=>{
-      const a=text($('marks'),'a','');
-      a.href='gallery.html#'+target.id+'/preview'+route;
+    routes.forEach((route,index)=>{
+      const a=marks[index];
       a.className=result.views.includes(route)?'changed':'';
       a.title=route+(a.className?' changed':' unchanged');
       a.setAttribute('aria-label',a.title);
     });
     $('study-link').href='gallery.html#'+target.id+'/owners';
   }
-  buttons.forEach((b,i)=>b.onclick=()=>edit(i));
   edit(0);
+  const study=$('study');
+  buttons.forEach((b,i)=>b.onclick=()=>{
+    edit(i);
+    const clock=window.PlumeMotion?.getTimeline(study);
+    if (clock) { clock.seek(0); clock.play(); }
+  });
+  if (window.PlumeMotion?.choreograph && marks.length) {
+    // Bind once, after the gallery has created the persistent route links.
+    study.dataset.plumeTimeline='plume-review';
+    $('new').dataset.plumeTrack='diff';
+    $('owner').dataset.plumeTrack='source';
+    $('count').dataset.plumeTrack='count';
+    const easing='cubic-bezier(.2,.72,.22,1)';
+    PlumeMotion.choreograph('plume-review',{
+      duration:720,
+      tracks:[
+        {target:'diff',end:.35,easing,frames:[{opacity:.3,transform:'translateX(-12px)'},{opacity:1,transform:'none'}]},
+        {target:'source',at:.16,end:.5,easing,frames:[{opacity:.3},{opacity:1}]},
+        {target:'route',at:.32,end:.64,stagger:.35/marks.length,easing,
+          frames:[{transform:'scaleY(.22)'},{transform:'scaleY(1)'}]},
+        {target:'count',at:.55,easing,frames:[{opacity:.3},{opacity:1}]}
+      ],
+      setup({clock}) { clock.seek(1); }
+    });
+  }
 }
 if ($('case-study')) {
   const host=$('case-study');
