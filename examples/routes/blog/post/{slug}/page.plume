@@ -17,7 +17,7 @@ input = true
 
 [post]
 type = "Post"
-file = "posts.json"
+shared = "posts"
 pick = "slug"
 
 @layout

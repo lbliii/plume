@@ -1,0 +1,23 @@
+[
+  {
+    "handle": "glasshouse",
+    "name": "Glass House",
+    "hue": "#cfe6ff",
+    "initials": "GH",
+    "bio": "Lampwork studio notes."
+  },
+  {
+    "handle": "mothlamp",
+    "name": "Moth and Lamp",
+    "hue": "#fff0c9",
+    "initials": "ML",
+    "bio": "Night photos, warm light."
+  },
+  {
+    "handle": "softfocus",
+    "name": "Soft Focus",
+    "hue": "#ffd9e4",
+    "initials": "SF",
+    "bio": "Film grain forever."
+  }
+]

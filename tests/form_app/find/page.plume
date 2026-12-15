@@ -1,0 +1,20 @@
+@plume 1
+title = "Find"
+
+@data
+[found]
+type = "str"
+input = true
+default = ""
+
+@layout
+<form id="find-form" method="post" action="/find"><input id="find-q" name="q" autocomplete="off"></form>
+{% block found %}<p id="found">{{ found }}</p>{% end %}
+
+@interactions
+[find]
+on = "input"
+element = "find-form"
+do = "post"
+path = "/find"
+replace = "found"

@@ -1,21 +1,31 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "plume-pages"
-version = "0.0.1"
+version = "0.3.0.dev0"
 description = "Single-file pages: data, layout and interactions in one .plume file, rendered by Kida"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"
-dependencies = ["kida-templates>=0.14.0,<0.15"]
+dependencies = ["kida-templates>=0.14.0,<0.16", "tinycss2>=1.4,<2", "esprima2>=6,<7"]
 
 [project.urls]
+Homepage = "https://lbliii.github.io/plume/"
+Documentation = "https://lbliii.github.io/plume/docs/"
 Repository = "https://github.com/lbliii/plume"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "hypothesis>=6.100"]
+browser = ["playwright>=1.55,<2"]
+dev = ["pytest>=8", "hypothesis>=6.100", "httpx>=0.28,<1"]
+stack-test = [
+    "bengal-chirp[forms,sessions]>=0.13.1,<0.15",
+    "bengal-pounce>=0.11.0,<0.12",
+    "patitas[syntax]>=0.4.0,<0.5",
+    "rosettes>=0.2.0,<0.3",
+    "playwright>=1.55,<2",
+]
 
 [project.scripts]
 plume = "plume.cli:main"
@@ -24,7 +34,7 @@ plume = "plume.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-plume = ["py.typed", "keep.js", "runtime/*.js", "static/*.js"]
+plume = ["py.typed", "journeys.html", "analysis.html", "ownership.html", "keep.js", "runtime/*.js", "static/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

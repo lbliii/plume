@@ -1,0 +1,73 @@
+{
+  "full": {
+    "alert": null,
+    "pinned": {
+      "who": "glasshouse",
+      "text": "Community rules, updated."
+    },
+    "posts": [
+      {
+        "who": "mothlamp",
+        "kind": "photo",
+        "text": "Porch at 2 a.m.",
+        "hue": "#fff0c9",
+        "options": null
+      },
+      {
+        "who": "irisstatic",
+        "kind": "poll",
+        "text": "Best synth for pads?",
+        "hue": null,
+        "options": [
+          "Juno",
+          "Prophet",
+          "OB-6"
+        ]
+      },
+      {
+        "who": "softfocus",
+        "kind": "text",
+        "text": "Grain is light admitting it was there.",
+        "hue": null,
+        "options": null
+      }
+    ]
+  },
+  "partial": {
+    "alert": null,
+    "pinned": null,
+    "posts": [
+      {
+        "who": "pearlwave",
+        "kind": "text",
+        "text": "Just one post today.",
+        "hue": null,
+        "options": null
+      }
+    ]
+  },
+  "empty": {
+    "alert": null,
+    "pinned": null,
+    "posts": []
+  },
+  "live": {
+    "alert": {
+      "level": "warning",
+      "text": "Kiln room closed until 3 p.m."
+    },
+    "pinned": null,
+    "posts": [
+      {
+        "who": "glasshouse",
+        "kind": "poll",
+        "text": "Reopen at 3 or 4?",
+        "hue": null,
+        "options": [
+          "3 p.m.",
+          "4 p.m."
+        ]
+      }
+    ]
+  }
+}

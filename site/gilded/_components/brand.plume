@@ -1,0 +1,6 @@
+@plume 1
+title = "brand"
+lang = "en"
+
+@layout
+{% def brand() %}<a class="brand" href="/"><i></i>Furatena</a>{% end %}

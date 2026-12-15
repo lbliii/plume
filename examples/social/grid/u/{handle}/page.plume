@@ -1,0 +1,41 @@
+@plume 1
+title = "Profile · Nacre"
+
+@data
+[types.Comment]
+who = "str"
+text = "str"
+
+[types.Photo]
+id = "str"
+who = "str"
+a = "str"
+b = "str"
+caption = "str"
+likes = "int"
+comments = "list[Comment]"
+prev = "str?"
+next = "str?"
+
+[types.Profile]
+handle = "str"
+name = "str"
+hue = "str"
+initials = "str"
+bio = "str"
+photos = "list[Photo]"
+
+[handle]
+type = "str"
+input = true
+
+[profile]
+type = "Profile"
+file = "people.json"
+pick = "handle"
+
+@layout
+{% def tile(p: dict) %}<a href="/p/{{ p.id }}" class="glass" style="display:block;aspect-ratio:1;border-radius:18px;background:radial-gradient(circle at 28% 22%,#fff 0,{{ p.a }} 38%,{{ p.b }} 110%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 18px 36px -20px {{ p.b }}" aria-label="{{ p.caption }}"></a>{% end %}
+<section class="stack"><div class="glass opal sheen card row" style="padding:26px"><span class="av" style="background:radial-gradient(circle at 30% 25%,#fff,{{ profile.hue }} 72%)">{{ profile.initials }}</span><div><h1>{{ profile.name }}</h1><p class="muted">{{ profile.bio }}</p><p class="small muted">{{ profile.photos | length }} posts</p></div></div>
+<div class="grid" style="grid-template-columns:repeat(3,1fr)">{% for p in profile.photos %}{{ tile(p) }}{% end %}</div></section>
+<span hidden data-handle="{{ handle }}"></span>

@@ -1,0 +1,78 @@
+{
+  "inbox": {
+    "name": "Inbox",
+    "messages": [
+      {
+        "id": "m1",
+        "sender": "Glass House",
+        "subject": "Kiln schedule for Saturday",
+        "snippet": "Firing starts at 9. Bring your annealed pieces.",
+        "unread": true,
+        "time": "Dec 9"
+      },
+      {
+        "id": "m2",
+        "sender": "Iris Static",
+        "subject": "Patch 41 stems",
+        "snippet": "Here are the stems you asked for.",
+        "unread": true,
+        "time": "Dec 8"
+      },
+      {
+        "id": "m3",
+        "sender": "Soft Focus",
+        "subject": "Darkroom booking",
+        "snippet": "You're on for Thursday evening.",
+        "unread": false,
+        "time": "Dec 7"
+      }
+    ]
+  },
+  "starred": {
+    "name": "Starred",
+    "messages": [
+      {
+        "id": "m4",
+        "sender": "Pearl Wave",
+        "subject": "Studio sublet details",
+        "snippet": "Keys are under the opal-colored pot.",
+        "unread": false,
+        "time": "Dec 6"
+      }
+    ]
+  },
+  "sent": {
+    "name": "Sent",
+    "messages": [
+      {
+        "id": "m5",
+        "sender": "Moth and Lamp",
+        "subject": "Re: porch photos",
+        "snippet": "These are wonderful, can I print one?",
+        "unread": false,
+        "time": "Dec 5"
+      }
+    ]
+  },
+  "archive": {
+    "name": "Archive",
+    "messages": [
+      {
+        "id": "m6",
+        "sender": "Glass House",
+        "subject": "Invoice: borosilicate rods",
+        "snippet": "Paid, thank you.",
+        "unread": false,
+        "time": "Dec 4"
+      },
+      {
+        "id": "m7",
+        "sender": "Iris Static",
+        "subject": "Old firmware",
+        "snippet": "Archived for reference.",
+        "unread": false,
+        "time": "Dec 3"
+      }
+    ]
+  }
+}

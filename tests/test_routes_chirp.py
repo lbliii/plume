@@ -33,5 +33,7 @@ def test_route_tree_serves_full_pages_and_partial_swaps(tmp_path):
     assert full.status == 200 and "<!doctype html>" in full.text.lower() and ">Prism</a>" in full.text
     assert swap.status == 200 and ">Prism</a>" not in swap.text and "Frederick" in swap.text and 'id="plume-nav-0"' in swap.text
     assert inner.status == 200 and "<h1>Settings</h1>" not in inner.text and "Weekly email digest" in inner.text
-    assert away.status == 200 and {k.lower(): v for k, v in away.headers}.get("hx-redirect") == "/"
+    # leaving settings from its sub-nav swaps the shell's slot instead of a full load
+    away_headers = {k.lower(): v for k, v in away.headers}
+    assert away.status == 200 and away_headers.get("hx-retarget") == "#plume-slot-0" and "hx-redirect" not in away_headers
     assert missing.status == 404

@@ -1,0 +1,21 @@
+@plume 1
+title = "Latest · Facet"
+
+@data
+[types.Row]
+id = "str"
+cat = "str"
+title = "str"
+author = "str"
+
+[forum]
+type = "str"
+input = true
+
+[threads]
+type = "list[Row]"
+file = "threads.json"
+pick = "forum"
+
+@layout
+<section class="glass">{% for t in threads %}<a class="row between hr" style="padding:14px 18px;display:flex" href="/f/{{ forum }}/t/{{ t.id }}"><strong>{{ t.title }}</strong><span class="small muted">{{ t.cat }} · {{ t.author }}</span></a>{% end %}</section>

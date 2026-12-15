@@ -137,9 +137,10 @@ def test_undo_without_history():
     assert "BNG-729" in codes(text)
 
 
-def test_raw_alpine_is_banned_even_without_islands():
+def test_raw_alpine_only_conflicts_with_declared_islands():
     text = HEAD + '@layout\n<div x-data="{ open: false }">{{ note.body }}</div>\n'
-    assert "BNG-731" in codes(text)
+    assert "BNG-731" not in codes(text)
+    assert "BNG-731" in codes(src().replace("<p>", '<p x-data="{}">'))
 
 
 def test_over_limit_island_is_rejected():
@@ -246,3 +247,49 @@ def test_islands_and_saved_fields_share_a_page():
     assert page.document.keeps[0].target == "draft"
     assert page.document.islands[0].name == "sketch"
     assert "x-data" in page.render()
+
+
+def test_island_runtime_with_request_loader_and_saved_field(tmp_path):
+    pytest.importorskip("chirp.ext.alpine_islands")
+    playwright = pytest.importorskip("playwright.sync_api")
+    from pounce.testing import TestServer
+    from plume.chirp_plugin import route_app
+    from plume.loaders import Loaders
+
+    registry = Loaders()
+
+    @registry.get("note")
+    def note():
+        return {"body": "from host"}
+
+    source = src(layout=GOOD_LAYOUT + '<input id="draft" name="draft">\n')
+    source = source.replace('value = { body = "hello" }', 'load = "note"')
+    source += '\n@keep\n[message]\nfield = "draft"\n'
+    (tmp_path / "page.plume").write_text(source)
+    app = route_app(tmp_path, loaders=registry, managed_assets="bundle")
+    with TestServer(app) as server, playwright.sync_playwright() as runtime:
+        with runtime.chromium.launch() as browser:
+            page = browser.new_page()
+            page.set_default_timeout(4000)
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(server.url + "/")
+            page.wait_for_function("document.querySelector('#text').value === 'from host'")
+            page.fill("#text", "Edited")
+            page.click("#undo")
+            assert page.input_value("#text") == "from host"
+            for _ in range(6):
+                page.click("#plus")
+            assert page.inner_text("output") == "5"
+            page.reload()
+            page.wait_for_function("document.querySelector('output').textContent === '5'")
+            assert not errors
+
+
+@pytest.mark.parametrize("change", ['field = ["text"]', 'field = { name = "text" }'])
+def test_malformed_handler_reports_a_diagnostic(change):
+    assert "BNG-706" in codes(src().replace('field = "text"', change))
+
+
+def test_invalid_toml_initial_value_cannot_break_spec_serialization():
+    assert "BNG-722" in codes(src().replace("seed =", "init = { count = 2026-01-01 }\nseed ="))

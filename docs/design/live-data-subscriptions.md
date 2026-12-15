@@ -24,7 +24,7 @@ it mounts).
 
 ### 2.1 In the .plume file: the @live section
 
-A new optional section, last in the file: `@plume, @data, @layout, @interactions, @live`.
+An optional section after `@interactions` and before `@keep`.
 TOML, one table per subscription.
 
 ```
@@ -141,7 +141,8 @@ Frames, all with `event: plume`:
 
 | data | id | meaning |
 |---|---|---|
-| `{"m":"hello"}` | none | first frame; carries `retry:` (default 3000 ms) |
+| `{"m":"hello"}` | none | first frame for a matching hub, carries `retry:` (default 3000 ms) |
+| `{"m":"restart"}` | none | different hub, fetch the current page and reconnect |
 | `{"m":"replace","s":"status_feed","html":"..."}` | event id | set the element's content |
 | `{"m":"append","s":"terminal_feed","html":"..."}` | event id | add to the end, then trim to keep |
 | `{"m":"resync","s":"..."}` | event id | missed events are gone; refetch the region |
@@ -165,7 +166,16 @@ Chirp's (every 15 s). The stream runs on Chirp's `EventStream`; no Chirp change 
 ### 3.4 Reconnects
 
 * While the browser's EventSource is reconnecting, it sends `Last-Event-ID` itself; the server
-  replays missed events from the topic's ring.
+  merges the page's replay rings in publication order. A single cursor covers all
+  topics. Only the last frame of a multi-target event or a reset group advances it.
+  A client consuming the Python API saves `event.seq` only when `event.checkpoint` is true.
+* Each page manifest includes the hub's random `generation`. The browser sends it
+  with `since`. A different hub returns `{"m":"restart"}` after authorization,
+  even when its sequence numbers overlap. The browser fetches the page again,
+  replaces its live elements, and subscribes from the new manifest. Legacy clients
+  without a generation retain numeric replay only.
+* The default `LiveHub` is local to one event loop. For multiple workers on
+  the same host, use `SQLiteLiveHub` (section 3.6).
 * If the server refuses (503 when full, 403), EventSource stops; the runtime reopens with
   exponential backoff from 1 s to 30 s with jitter, passing `since`.
 * Streams have a bounded lifetime (default 15 minutes). The server ends the stream and the
@@ -178,8 +188,47 @@ Every connection has a bounded queue (default 256). When a slow reader fills it,
 is dropped and the connection is marked overflowed; its next read gets one **reset** per
 topic instead of the backlog. A reset renders the block from the topic's replay ring (the
 newest value for replace, the last `keep` rows for append) as a `replace`. If the ring is
-empty, the browser gets `resync` and refetches the region. Memory per slow client is capped
-at the queue size; a slow client never slows the publisher or other clients.
+empty, the browser gets `resync` and refetches the region. A snapshot holds at most one ring of
+payload references per subscribed topic, separate from the bounded event queue.
+If any missed ring has a gap, the hub sends snapshots for the affected topics
+together so a second disconnect can repeat the entire reset safely.
+
+### 3.6 Shared history for Pounce workers
+
+`plume.live_sqlite.SQLiteLiveHub(path)` works with the same `route_app(live=...)`,
+`@live` declarations and browser protocol as the in-memory hub. All workers
+must open the same dedicated local file. The file contains topic names and
+JSON payloads. Store it outside the web root in the application's private data
+directory. Use separate files for separate apps or environments.
+
+* A SQLite transaction assigns the event id, writes the payload, trims history
+  and updates the high-water mark together. `await hub.publish_async(topic, payload)`
+  validates on the calling loop and runs the transaction off that loop. Synchronous
+  producers can use `hub.publish`. A cancelled caller can still have a committed
+  write. Make retries idempotent when duplicate appends would matter.
+* A page reads the committed cursor before rendering. Each worker loop runs one
+  reader while it has subscribers. It polls every 50 ms by default, reads each
+  changed topic once per poll and dispatches to authorized connections on that
+  loop. Adjust `poll_interval` in seconds to trade latency for disk activity.
+  A commit on the same hub wakes its readers early. They batch nearby writes
+  for up to 3 ms and increase the spacing between queries during bursts, up to
+  50 ms or the configured interval, whichever is shorter. A quiet poll resets
+  the spacing. A slow subscriber can also request a catch-up read after draining
+  a skipped batch. This can increase reads during active use. Other processes
+  still rely on polling. Every event comes from committed SQLite history.
+  Each transaction opens and closes its own SQLite connection.
+* The database keeps its generation across worker restarts. Stream authorization
+  runs on every reconnect. On a read error the reader logs the error and closes
+  streams so the browser retries. A replacement database has a new generation.
+  Restart all workers when replacing the file.
+* All writers must agree on `replay`, `max_topics` and `max_payload_bytes`.
+  The SQLite topic limit evicts the least recently published topic, including
+  topics watched in other processes. Missing history triggers a snapshot or a
+  page refetch. The connection cap applies per hub instance in each process.
+* SQLite serializes writes. Use this backend for one host with local storage.
+  The event log is bounded. Applications still own their durable data and
+  first-paint queries. Database changes in the application and a publication
+  are separate transactions.
 
 ## 4. Per-tenant isolation
 
@@ -201,7 +250,7 @@ Recommended topic shape for multi-tenant apps: `tenants/{tenant}/...`.
 | open connections per hub | 200 | 503 with Retry-After: 5; the browser backs off |
 | queue per connection | 256 events | drop queue, send resets (3.5) |
 | replay ring per topic | 64 events | older events fall out; a reconnect past them gets a reset |
-| topics remembered | 4096 | idle topics (no subscribers) evicted oldest first |
+| topics remembered | 4096 | idle topics evicted oldest first, 503 if new subscriptions cannot fit |
 | payload size | 256 KB JSON | publish raises PayloadRejected |
 | stream lifetime | 900 s | server ends the stream; browser reconnects |
 | rows kept in the browser (append) | 500, max 5000 | oldest element children removed |
@@ -219,7 +268,7 @@ disconnect, a cancelled task or a render error always unregisters the connection
 | Unknown topic at publish | `UnknownTopic` raised: no page declares a topic like it (strict by default; `strict_topics=False` turns it off). |
 | Unknown or malformed topic in a file | Check error (BNG-607, BNG-608, BNG-614) with a hint. |
 | Payload of the wrong type / too big / not JSON | `PayloadRejected` at publish, with the type problem. |
-| A block fails to render for one event | Logged; that frame is skipped; the stream stays up. |
+| A block fails to render for one event | Logged. The stream asks the browser to refetch the affected element. |
 | Element missing in the DOM (user navigated) | Runtime ignores the frame; the next manifest replaces the stream. |
 | Page with no live entries asked for a stream | 404. Unknown URL: 404. Authorize hook says no: 403. |
 | Hub forgot a topic while a client was away | Reset with an empty ring, so the browser does resync (refetch the page, copy the element). |
@@ -287,11 +336,19 @@ Done (all run with a hard timeout; every stream test asserts the hub ends with z
   full; 404 for no-live and unknown URLs; publish-time type errors; no hub means no change;
   30 short streams leave zero connections and a bounded topic table.
 
+* The multi-worker tests cover concurrent writers, bounded replay, cleanup,
+  topic isolation, and delivery to Chromium across Pounce workers. They
+  reconnect to the second worker and then restart the entire supervisor
+  against the same file on Python 3.14 and 3.14t.
+* The installed-stack test uses Chromium to verify reconnect after a Pounce restart,
+  first-paint recovery, draft preservation, feed trimming, topic isolation, and
+  stream cleanup on a partial swap.
+
+* The desktop browser check launches a private Perch window session and verifies append trimming through its authenticated stream.
+* Run `PYTHON_GIL=0 .venv/bin/python tests/live_soak.py` on free-threaded Python with the test stack. It alternates publishers across two workers, verifies every cursor and payload for 48 clients over two minutes, and samples process RSS in KiB every ten seconds. Compare samples after warm-up. The runner times out stalled clients and tears down both workers.
+
 Still to do:
 
-* A browser test of `plume-live.js` (reconnect, trimming, swap handoff) in the desktop shell or
-  a headless browser. It has only been syntax-checked so far.
-* A soak test: many clients for minutes, with memory sampled, killed by a hard timeout.
 * Render once per (file, entry, topic, event) instead of once per connection when many
   clients watch the same topic.
 

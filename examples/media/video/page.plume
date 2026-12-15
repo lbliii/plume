@@ -1,0 +1,31 @@
+@plume 1
+title = "Home · Lumen"
+
+@data
+[types.Video]
+id = "str"
+channel = "str"
+title = "str"
+views = "str"
+age = "int"
+length = "str"
+a = "str"
+desc = "str"
+
+[types.Me]
+subscriptions = "list[str]"
+
+[videos]
+type = "list[Video]"
+file = "videos.json"
+
+[me]
+type = "Me"
+file = "me.json"
+
+@layout
+{% def thumb(v: dict) %}<a href="/watch/{{ v.id }}" class="stack" style="display:block"><div class="glass" style="position:relative;aspect-ratio:16/9;border-radius:16px;background:radial-gradient(circle at 25% 20%,#fff 0,{{ v.a }} 45%,#1c2133 130%)"><span class="pill" style="position:absolute;right:8px;bottom:8px">{{ v.length }}</span></div><div><strong>{{ v.title }}</strong><div class="small muted">{{ v.channel }} · {{ v.views }} · {{ v.age }}d</div></div></a>{% end %}
+<section class="stack"><h2>From your subscriptions</h2>
+<div class="grid" style="grid-template-columns:repeat(4,1fr)">{% for v in videos | sort(attribute="age") %}{% if v.channel in me.subscriptions %}{{ thumb(v) }}{% end %}{% end %}</div>
+<h2>Recommended</h2>
+<div class="grid" style="grid-template-columns:repeat(4,1fr)">{% for v in videos %}{% if v.channel not in me.subscriptions %}{{ thumb(v) }}{% end %}{% end %}</div></section>

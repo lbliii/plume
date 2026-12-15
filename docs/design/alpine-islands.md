@@ -1,12 +1,16 @@
-# Alpine islands (gap 8)
+# Interactive islands
 
-Status: draft, implemented on branch `plume/alpine-islands` in lbliii/plume (compiler and checker) and lbliii/chirp (the `chirp.ext.alpine_islands` plugin). Builds on the drafted proposal "Three Plume design questions, answered against the code", question 3.
+The Plume 0.3 preview uses Chirp’s [companion extension](https://github.com/lbliii/chirp/pull/1146).
+Install a Chirp checkout containing `chirp.ext.alpine_islands` for hosted
+interactions. The base reader can check declarations without Chirp.
+The host loads island definitions before Alpine’s deferred DOM scan.
+Standalone rendering and static export do not supply the host runtime.
 
 ## 1. What an island is
 
 An island is a small interactive section of a server-rendered Plume page: a menu that opens, a counter, a text box with undo, a seek bar. It is **declared as data**: typed state, handlers from a closed list, hard limits. The author writes no JavaScript and no Alpine. Plume checks the declaration against the layout, rewrites `plume-*` attributes into Alpine attributes that only name generated properties, and hands each island to Chirp as JSON. Chirp serves one generic runtime for the whole app.
 
-Today stock Alpine works inside a Plume layout and nothing checks it. This gap adds the guardrail and makes raw Alpine an error.
+Existing templates without declarations keep their current behavior. In a file that declares islands, use only generated bindings.
 
 ## 2. Interface
 
@@ -67,7 +71,7 @@ do = "undo"
 ## 3. Compile behaviour
 
 1. **Parse.** `plume.islands.parse_islands` turns the TOML into frozen `Island` and `Handler` objects on `PlumeDocument.islands`. Shape errors are BNG-701 to BNG-706.
-2. **Raw Alpine ban (every file).** Any author attribute starting with `x-`, `@` or `:` is BNG-731. In a file that declares islands, an inline executable `<script>` is BNG-732 (JSON script types are allowed).
+2. **Raw Alpine ban (files with islands).** Any author attribute starting with `x-`, `@` or `:` is BNG-731. In a file that declares islands, an inline executable `<script>` is BNG-732 (JSON script types are allowed).
 3. **Element tree.** The layout is parsed with Kida tags masked to same-length filler, so offsets and line numbers match the source. Each element knows its ancestors.
 4. **Checks per island:** root exists (BNG-712) and carries `plume-island` with the same name (BNG-713); stray `plume-island` names (BNG-714); state names and types (BNG-720, BNG-721); init fits (BNG-722); seed names a scalar `@data` value or record field (BNG-723); history (BNG-724); handler count, events, keys, element inside the island, event fits the element, action arguments (BNG-725 to BNG-729); bindings only inside an island (BNG-733), only known bindings (BNG-734), only declared state (BNG-735, with "did you mean"); size, nesting, loops (BNG-740 to BNG-742); an island inside a block that a `post` interaction replaces needs `reseed = true` (BNG-743).
 5. **App-wide (route trees):** names unique across all files (BNG-745), count (BNG-746).
@@ -81,7 +85,7 @@ do = "undo"
 
 ## 4. How Alpine is loaded
 
-Chirp stays the only Alpine injector. `route_app` turns on `AppConfig(alpine=True)` when the route tree declares any island, and `PlumeRoutes` mounts `AlpineIslands` with the tree's islands. Chirp injects Alpine (CDN, or the pinned bundle with `managed_assets="bundle"` for desktop) plus one `<script defer src="/_chirp/alpine-islands.js?v=<hash>" data-chirp="alpine-islands">` tag, nonced when CSP nonces are on. The islands script is same-origin, content-hashed and needs neither `unsafe-inline` nor `unsafe-eval`.
+Chirp stays the only Alpine injector. `route_app` turns on `AppConfig(alpine=True)` when the route tree declares any island, and `PlumeRoutes` mounts `AlpineIslands` with the tree's islands. Chirp injects Alpine (CDN, or the pinned bundle with `managed_assets="bundle"` for desktop) plus one `<script src="/_chirp/alpine-islands.js?v=<hash>" data-chirp="alpine-islands">` tag, nonced when CSP nonces are on. The islands script is same-origin, content-hashed and needs neither `unsafe-inline` nor `unsafe-eval`.
 
 Registration works whatever the script order: declarations queue until `alpine:init`; if Alpine already started, they register with `Alpine.data` and start any island roots Alpine skipped.
 
@@ -115,7 +119,7 @@ With `keep = "tab"` the runtime saves the island's fields (debounced on change, 
 
 * No expressions anywhere. Bindings are names; handlers are entries in a closed list; the runtime interprets JSON. There is no `eval` and no `new Function`.
 * A binding may name only its own island's state. No stores, no `window`, no network, no timers.
-* Raw Alpine and inline scripts in author layouts are errors.
+* Files declaring islands reject raw Alpine and executable scripts.
 * JSON in the served script escapes `</`.
 * Seeds pass through Kida's autoescaping into a data attribute, then through the type check.
 * Islands are progressive enhancement: the server renders the page complete; islands only add local behaviour.
@@ -133,29 +137,3 @@ With `keep = "tab"` the runtime saves the island's fields (debounced on change, 
 | Alpine on but the islands script missing | Roots stay inert; `chirp check` reports islands registered with Alpine off. |
 | Tampered or stale saved state | Re-checked and clamped, or dropped on version mismatch. |
 | Duplicate names across files | BNG-745 in Plume; Chirp's registry also refuses duplicates. |
-
-## 8. Overlap with sibling gaps
-
-* **State across navigation** (`plume/state-across-navigation`) owns keys, the per-tab store and its limits. Islands reuse `Plume.keep` in the browser (section 5.1). Open: compute keys server-side with `plume.keep.storage_key` once that module lands on master, and mark live page islands with `hx-preserve` so they ride across swaps rather than restore.
-* **Form submissions** (`plume/form-submissions`) owns the shared runtime core `plume/runtime/plume.js` with plug-ins and init hooks (section 7). Islands currently ship their own small runtime through Chirp. Once the core lands, the islands runtime can register as a `Plume.use("islands", ...)` plug-in and start roots from `Plume.init` after swaps; the Chirp plugin keeps serving it.
-* **Live data** (`plume/live-data-subscriptions`, `window.PlumeLive`): no overlap today. An island could later take a server push as one more seed source.
-* The old `set` / `toggle` interactions still parse and warn; islands replace them.
-
-## 9. Test plan
-
-Plume (`tests/test_islands.py`): the good island compiles, every generated Alpine value is a bare name, configs pass Chirp's `validate_spec`, line numbers survive the rewrite, server-side hidden state, one test per failure code (BNG-704, 712, 713, 720, 723 to 729, 731 to 735, 740 to 745), route-tree lifetimes and unique names, and `route_app` serving the script with Alpine on.
-
-Chirp (`tests/test_alpine_islands.py`): the vocabulary and limits, registry refusals, JSON-only script with escaped `</`, ETag changes with declarations, script route with 304, injection into full pages only, nonce, contract check, and a Node harness that runs the real runtime against a fake Alpine to prove seeding, clamping, truncation, undo, getters, reload restore, tamper-resistance, version drop and reset.
-
-Still to add: a real-browser test (WebKit and Chromium) for script order, the CSP Alpine build, and a reload through the desktop host.
-
-## 10. Decisions for Lawrence
-
-1. Raw Alpine attributes are an error in every Plume file, not just files with islands.
-2. Inline scripts are an error only in files that declare islands.
-3. Loops inside an island are banned outright, to keep the size bounded.
-4. `push` (list state) from the proposal is left out: state stays scalar.
-5. `keep` offers only `"tab"` (per tab, like `@keep`), with no device-wide option.
-6. Limits: 8 fields, 8 handlers, 80 elements, 4 islands per file, 16 per app, 2 KB kept.
-7. The old `set` and `toggle` interactions stay for now with a warning, to be retired later.
-8. The runtime lives in Chirp as a generic declarative island runtime that Plume feeds JSON, instead of Plume generating JavaScript.

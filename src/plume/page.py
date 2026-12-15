@@ -1,19 +1,25 @@
 """Analyze, load and render a .plume file."""
 
 import copy
+import json
+import re
+from contextlib import contextmanager
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from kida import SandboxedEnvironment, Template
+from kida import SandboxedEnvironment, Template, TemplateError
 
-from plume import enhance
+from plume import enhance, local
 from plume import components as components_mod
 from plume import layout as layout_mod
 from plume import regions as regions_mod
 from plume import validate
 from plume import islands as islands_mod
-from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, Report
-from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource
+from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, PlumeQueryError, Report
+from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource, LoaderSource, SharedSource
+from plume.shared import SharedData
+from plume.output import check_contexts, check_links
 from plume.parser import parse
 from plume.types import OptionalOf, check_value, fill_optional, render_type
 
@@ -39,6 +45,7 @@ def analyze(
     island_key_by: str = "path",
     components: "components_mod.ComponentCatalog | None" = None,
     component_types: "components_mod.TypeMode" = "error",
+    shared: SharedData | None = None,
 ) -> Analysis:
     """Parse and validate without raising. The same checks the Chirp plugin runs.
 
@@ -53,7 +60,7 @@ def analyze(
     if doc is None:
         return Analysis(report, None, None)
     base = base_dir or (path.parent if path else None)
-    validate.validate_data(doc, env, base, check_files, report)
+    validate.validate_data(doc, env, base, check_files, report, shared)
     name = (path.name if path else "page") + ".html"
     scan = layout_mod.scan_tags(doc.layout.source)
     source = doc.layout.source
@@ -74,12 +81,13 @@ def analyze(
     if template is not None and validate.check_tags(doc, scan, report):
         called = frozenset(components_mod.called_names(template))
         validate.validate_layout(doc, template, scan, env, report, names, called)
+        check_contexts(doc, report)
         validate.validate_interactions(doc, template, report)
         first = doc.layout.first_line - 1
         regions_mod.check_regions(doc, template, report, {n: ln + first for n, ln in scan.blocks})
         validate.validate_keeps(doc, report)
         validate.validate_live(doc, template, report)
-        if components is not None and names:
+        if names or scan.defs:
             components_mod.check_calls(template, components, doc.data_by_name(), report, doc.layout.first_line, component_types, exclude=set())
         plan = islands_mod.validate_islands(doc, set(template.list_blocks()), report, key_by=island_key_by)
         if plan is not None:
@@ -109,9 +117,12 @@ class Page:
         report: Report,
         base_dir: Path | None,
         layout_source: str | None = None,
+        shared: SharedData | None = None,
     ) -> None:
         self.document = document
+        self.local_config = local.manifest(document)
         self._layout_source = layout_source if layout_source is not None else document.layout.source
+        self._shared = shared
         self.report = report
         self._template = template
         self._env = env
@@ -121,17 +132,17 @@ class Page:
         self._live: Template | None = None
 
     @classmethod
-    def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None) -> "Page":
+    def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None, shared: SharedData | None = None) -> "Page":
         p = Path(path)
-        return cls.from_string(p.read_text(encoding="utf-8"), p, env=env)
+        return cls.from_string(p.read_text(encoding="utf-8"), p, env=env, shared=shared)
 
     @classmethod
-    def from_string(cls, text: str, path: Path | None = None, *, base_dir: Path | None = None, env: SandboxedEnvironment | None = None) -> "Page":
+    def from_string(cls, text: str, path: Path | None = None, *, base_dir: Path | None = None, env: SandboxedEnvironment | None = None, shared: SharedData | None = None) -> "Page":
         env = env or layout_mod.make_environment()
-        result = analyze(text, path, base_dir=base_dir, env=env)
+        result = analyze(text, path, base_dir=base_dir, env=env, shared=shared)
         if not result.report.ok or result.document is None or result.template is None:
             raise PlumeError(result.report, str(path) if path else None)
-        page = cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None))
+        page = cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None), shared=shared)
         page._islands = result.islands or {}
         return page
 
@@ -156,12 +167,41 @@ class Page:
 
     # -- data ------------------------------------------------------------
 
-    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, overrides: dict[str, object] | None = None) -> dict[str, object]:
+    @property
+    def loads(self) -> list[tuple[str, LoaderSource]]:
+        """(data name, source) for every entry that a Python loader fills."""
+        return [(d.name, d.source) for d in self.document.data if isinstance(d.source, LoaderSource)]
+
+    def input_values(self, inputs: dict[str, object] | None = None) -> dict[str, object]:
+        """Every input of this file with its default or None filled in (what loader args read)."""
+        inputs = inputs or {}
+        out: dict[str, object] = {}
+        for d in self.document.data:
+            if isinstance(d.source, InputSource):
+                if d.name in inputs:
+                    out[d.name] = inputs[d.name]
+                elif d.source.has_default:
+                    out[d.name] = copy.deepcopy(d.source.default)
+                else:
+                    out[d.name] = None
+        return out
+
+    def query_inputs(self, query: dict[str, str] | None) -> dict[str, object]:
+        """Typed values for this file's query inputs, from ?name=value pairs. Unknown names are ignored."""
+        out: dict[str, object] = {}
+        for d in self.document.data:
+            if isinstance(d.source, InputSource) and d.source.query and query and d.name in query:
+                out[d.name] = _from_query(d, query[d.name])
+        return out
+
+    def context(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, loaded: Mapping[str, object] | None = None, overrides: dict[str, object] | None = None) -> dict[str, object]:
         """The values the layout renders with: every @data entry plus page.
+
+        query holds the address's ?name=value pairs; query inputs read them, typed.
 
         Pass the same dict to Chirp's Template(...) or Page(...) to render through Chirp.
         """
-        inputs = dict(inputs or {})
+        inputs = {**self.query_inputs(query), **(inputs or {})}
         records = self.document.record_map()
         declared = {d.name for d in self.document.data}
         for extra in sorted(set(inputs) - declared):
@@ -182,12 +222,36 @@ class Page:
                     raise PlumeInputError(f"{d.name!r} comes from {src.path} and cannot be passed in")
                 if self._base_dir is None:
                     raise PlumeInputError(f"{d.name!r} reads {src.path}, but this page has no folder")
-                value = validate.read_json(self._base_dir, src.path)
+                try:
+                    value = validate.read_json(self._base_dir, src.path)
+                except json.JSONDecodeError as exc:
+                    raise PlumeInputError(
+                        f"{d.name}: invalid JSON in {src.path} at line {exc.lineno}, column {exc.colno}: {exc.msg}"
+                    ) from exc
+                except (OSError, ValueError) as exc:
+                    raise PlumeInputError(f"{d.name}: cannot read {src.path} ({type(exc).__name__})") from exc
                 for pname in src.pick or ():
                     key = given.get(pname)
                     if not isinstance(value, dict) or key not in value:
                         raise PlumeNotFound(f"{src.path} has no entry {key!r} for {d.name}")
                     value = value[key]
+            elif isinstance(src, SharedSource):
+                if d.name in inputs:
+                    raise PlumeInputError(f"{d.name!r} comes from shared {src.name!r} and cannot be passed in")
+                if self._shared is None or not self._shared.has(src.name):
+                    raise PlumeInputError(f"{d.name!r} reads shared {src.name!r}, but no app _data/ folder supplies it")
+                value = self._shared.get(src.name)  # a copy: renders never change the snapshot
+                for pname in src.pick or ():
+                    key = given.get(pname)
+                    if not isinstance(value, dict) or key not in value:
+                        raise PlumeNotFound(f"_data/{src.name} has no entry {key!r} for {d.name}")
+                    value = value[key]
+            elif isinstance(src, LoaderSource):
+                if d.name in inputs:
+                    raise PlumeInputError(f"{d.name!r} comes from loader {src.name!r} and cannot be passed in")
+                if loaded is None or d.name not in loaded:
+                    raise PlumeInputError(f"{d.name!r} comes from loader {src.name!r}; render through a route tree with loaders, or pass loaded=")
+                value = loaded[d.name]
             else:
                 assert isinstance(src, InputSource)
                 if d.name in inputs:
@@ -200,7 +264,8 @@ class Page:
                     raise PlumeInputError(f"input {d.name!r} ({render_type(d.type)}) is required")
             problems = check_value(value, d.type, records, d.name)
             if problems:
-                raise PlumeInputError("; ".join(problems[:3]))
+                origin = f"{src.path}: " if isinstance(src, FileSource) and d.name not in overrides else ""
+                raise PlumeInputError(origin + "; ".join(problems[:3]))
             ctx[d.name] = fill_optional(value, d.type, records)
         meta = self.document.meta
         ctx["page"] = {"title": meta.title, "lang": meta.lang, "description": meta.description, "route": meta.route, "path": path}
@@ -222,7 +287,7 @@ class Page:
         """Live entry name -> concrete topic, with placeholders filled from inputs."""
         from plume.live import resolve_topic
 
-        values = {k: v for k, v in self.context(inputs).items() if k != "page"}
+        values = self.input_values(inputs)  # topic placeholders must be inputs
         return {sub.name: resolve_topic(sub.topic, values) for sub in self.document.live}
 
     def live_check(self, name: str):
@@ -232,11 +297,12 @@ class Page:
         records = self.document.record_map()
         return lambda payload: check_value(payload, decl.type, records, f"{sub.name} payload")
 
-    def render_live(self, name: str, payload: object, inputs: dict[str, object] | None = None, *, path: str | None = None) -> str:
+    def render_live(self, name: str, payload: object, inputs: dict[str, object] | None = None, *, path: str | None = None, loaded: Mapping[str, object] | None = None) -> str:
         """Render the block of one live entry with payload as its data entry."""
         sub = self.live_sub(name)
-        ctx = self.context(inputs, path=path, overrides={sub.data: payload})
-        return self._template.render_block(sub.block, **ctx)
+        ctx = self.context(inputs, path=path, loaded=loaded, overrides={sub.data: payload})
+        with self._render_errors():
+            return check_links(self._template.render_block(sub.block, **ctx))
 
     # -- rendering -------------------------------------------------------
 
@@ -257,29 +323,56 @@ class Page:
                 self._live = live
         return self._live
 
+    @contextmanager
+    def _render_errors(self, wrapper_lines: int = 0):
+        """Translate Kida's layout locations to the file the author edits."""
+        try:
+            yield
+        except TemplateError as exc:
+            line = getattr(exc, "lineno", None)
+            source = self.document.path or Path("page.plume")
+            name = getattr(exc, "template_name", None)
+            if name and name.startswith("components/"):
+                # Shared components have a separate source, not this page's offset.
+                source = Path("_components") / (name.removeprefix("components/") + ".plume")
+                line = None
+            elif line is not None:
+                line += self.document.layout.first_line - 1 - wrapper_lines
+                if line < self.document.layout.first_line:
+                    line = None
+            message = getattr(exc, "message", None) or str(exc).splitlines()[0]
+            hint = getattr(exc, "suggestion", None)
+            report = Report()
+            report.error("BNG-315", re.sub(r"\x1b\[[0-9;]*m", "", message), line, hint)
+            raise PlumeError(report, str(source)) from exc
+
     def render_with(self, blocks: dict[str, str], ctx: dict[str, object]) -> str:
         """Render with pre-rendered blocks; every block a post replaces is wrapped in region markers."""
-        tpl = self.render_template
-        merged = {n: enhance.mark(n, tpl.render_block(n, **ctx)) for n in enhance.targets(self.document) if n not in blocks}
-        merged.update(blocks)
-        return tpl.render_with_blocks(merged, **ctx) if merged else tpl.render(**ctx)
+        with self._render_errors():
+            tpl = self.render_template
+            merged = {n: enhance.mark(n, tpl.render_block(n, **ctx)) for n in enhance.targets(self.document) if n not in blocks}
+            merged.update(blocks)
+            return check_links(tpl.render_with_blocks(merged, **ctx) if merged else tpl.render(**ctx))
 
-    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str | None = "") -> str:
+    def render(self, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, loaded: Mapping[str, object] | None = None, csrf_field: str | None = "") -> str:
         """csrf_field=None keeps the CSRF placeholder for a host that fills it later."""
-        out = self.render_with({}, self.context(inputs, path=path))
+        out = self.render_with({}, self.context(inputs, path=path, query=query, loaded=loaded))
         return out if csrf_field is None else enhance.fill_csrf(out, csrf_field)
 
-    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, csrf_field: str = "") -> str:
+    def render_block(self, name: str, inputs: dict[str, object] | None = None, *, path: str | None = None, query: dict[str, str] | None = None, loaded: Mapping[str, object] | None = None, csrf_field: str = "") -> str:
         if name not in self.blocks:
             raise KeyError(f"no block {name!r}; blocks: {', '.join(self.blocks) or 'none'}")
-        return enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path)), csrf_field)
+        with self._render_errors():
+            return check_links(enhance.fill_csrf(self.render_template.render_block(name, **self.context(inputs, path=path, query=query, loaded=loaded)), csrf_field))
 
     def render_document(self, inputs: dict[str, object] | None = None) -> str:
-        return self.document_template().render(**self.context(inputs))
+        with self._render_errors(layout_mod.WRAP_HEAD_LINES):
+            return check_links(self.document_template().render(**self.context(inputs)))
 
     def template_source(self) -> str:
         """The standalone page as plain Kida source, for hosts that own a Kida environment."""
-        return layout_mod.wrap_document(self._layout_source)
+        body = local.wrap(self._layout_source, self.local_config)
+        return layout_mod.wrap_document(body + (local.runtime_tag() if self.local_config else ""))
 
     def document_template(self) -> Template:
         if self._doc_template is None:
@@ -289,3 +382,30 @@ class Page:
             )
             assert self._doc_template is not None
         return self._doc_template
+
+
+_TRUE = ("true", "1", "yes", "on")
+_FALSE = ("false", "0", "no", "off")
+
+
+def _from_query(d, raw: str) -> object:
+    t = d.type.inner if isinstance(d.type, OptionalOf) else d.type
+    kind = getattr(t, "name", "str")
+    try:
+        if kind == "int":
+            return int(raw)
+        if kind == "float":
+            value = float(raw)
+            if value != value or value in (float("inf"), float("-inf")):
+                raise ValueError(raw)
+            return value
+        if kind == "bool":
+            low = raw.strip().lower()
+            if low in _TRUE:
+                return True
+            if low in _FALSE:
+                return False
+            raise ValueError(raw)
+    except ValueError:
+        raise PlumeQueryError(f"?{d.name}={raw[:40]!r} is not a valid {kind}") from None
+    return raw

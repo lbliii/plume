@@ -1,0 +1,290 @@
+{
+  "lampwork": {
+    "lampwork-t1": {
+      "id": "lampwork-t1",
+      "title": "Beginner torch recommendations?",
+      "n": 1,
+      "pages": 1,
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        }
+      ]
+    },
+    "lampwork-t2": {
+      "id": "lampwork-t2",
+      "title": "Show your bench",
+      "n": 1,
+      "pages": 2,
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 4: here's what worked for me, in order, with photos.",
+          "when": "Dec 4"
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 5: here's what worked for me, in order, with photos.",
+          "when": "Dec 5"
+        }
+      ]
+    },
+    "lampwork-t3": {
+      "id": "lampwork-t3",
+      "title": "Annealing schedule help",
+      "n": 1,
+      "pages": 3,
+      "replies": [
+        {
+          "who": "mothlamp",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 4: here's what worked for me, in order, with photos.",
+          "when": "Dec 4"
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 5: here's what worked for me, in order, with photos.",
+          "when": "Dec 5"
+        }
+      ]
+    }
+  },
+  "synths": {
+    "synths-t1": {
+      "id": "synths-t1",
+      "title": "Weekly patch swap",
+      "n": 1,
+      "pages": 1,
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 4: here's what worked for me, in order, with photos.",
+          "when": "Dec 4"
+        }
+      ]
+    },
+    "synths-t2": {
+      "id": "synths-t2",
+      "title": "Repair log: old poly",
+      "n": 1,
+      "pages": 2,
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 4: here's what worked for me, in order, with photos.",
+          "when": "Dec 4"
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 5: here's what worked for me, in order, with photos.",
+          "when": "Dec 5"
+        }
+      ]
+    },
+    "synths-t3": {
+      "id": "synths-t3",
+      "title": "MIDI clock drift",
+      "n": 1,
+      "pages": 3,
+      "replies": [
+        {
+          "who": "mothlamp",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 4: here's what worked for me, in order, with photos.",
+          "when": "Dec 4"
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 5: here's what worked for me, in order, with photos.",
+          "when": "Dec 5"
+        }
+      ]
+    }
+  },
+  "darkroom": {
+    "darkroom-t1": {
+      "id": "darkroom-t1",
+      "title": "Fixer exhausted?",
+      "n": 1,
+      "pages": 1,
+      "replies": [
+        {
+          "who": "pearlwave",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 4: here's what worked for me, in order, with photos.",
+          "when": "Dec 4"
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 5: here's what worked for me, in order, with photos.",
+          "when": "Dec 5"
+        }
+      ]
+    },
+    "darkroom-t2": {
+      "id": "darkroom-t2",
+      "title": "Fiber vs RC paper",
+      "n": 1,
+      "pages": 2,
+      "replies": [
+        {
+          "who": "glasshouse",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "mothlamp",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 4: here's what worked for me, in order, with photos.",
+          "when": "Dec 4"
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 5: here's what worked for me, in order, with photos.",
+          "when": "Dec 5"
+        }
+      ]
+    },
+    "darkroom-t3": {
+      "id": "darkroom-t3",
+      "title": "Enlarger alignment",
+      "n": 1,
+      "pages": 3,
+      "replies": [
+        {
+          "who": "mothlamp",
+          "text": "Reply 1: here's what worked for me, in order, with photos.",
+          "when": "Dec 1"
+        },
+        {
+          "who": "irisstatic",
+          "text": "Reply 2: here's what worked for me, in order, with photos.",
+          "when": "Dec 2"
+        },
+        {
+          "who": "softfocus",
+          "text": "Reply 3: here's what worked for me, in order, with photos.",
+          "when": "Dec 3"
+        },
+        {
+          "who": "pearlwave",
+          "text": "Reply 4: here's what worked for me, in order, with photos.",
+          "when": "Dec 4"
+        },
+        {
+          "who": "glasshouse",
+          "text": "Reply 5: here's what worked for me, in order, with photos.",
+          "when": "Dec 5"
+        }
+      ]
+    }
+  }
+}

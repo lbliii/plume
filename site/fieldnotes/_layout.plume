@@ -1,0 +1,6 @@
+@plume 1
+title = "Field notes"
+
+@layout
+{{ masthead() }}
+{% block content %}{% end %}

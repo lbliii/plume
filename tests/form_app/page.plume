@@ -13,7 +13,7 @@ input = true
 
 @layout
 <form id="send-form" method="post" action="/send">
-  <textarea name="text"></textarea>
+  <textarea id="composer" name="text"></textarea>
   <button type="submit">Send</button>
   <p data-plume-error></p>
 </form>
@@ -38,3 +38,8 @@ element = "archive-btn"
 do = "post"
 path = "/archive"
 replace = "messages"
+
+@keep
+[draft]
+field = "composer"
+clear = "submit"

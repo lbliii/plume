@@ -1,0 +1,23 @@
+@plume 1
+title = "Trail counter"
+
+@layout
+<main>
+  <h1>{{ page.title }}</h1>
+  <section id="trail" plume-island="counter">
+    <button type="button" id="step">Add a stop</button>
+    <output plume-text="stops">0</output> of 3 stops
+  </section>
+</main>
+
+@islands
+[counter]
+root = "trail"
+state = { stops = "int(0..3)" }
+keep = "tab"
+
+[[counter.on]]
+event = "click"
+element = "step"
+do = "increment"
+field = "stops"

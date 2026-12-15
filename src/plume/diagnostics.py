@@ -7,7 +7,8 @@ says how to fix it. Codes:
 * BNG-2xx  the @data block
 * BNG-3xx  the @layout block
 * BNG-4xx  the @interactions block
-* BNG-5xx  route trees (routes.py)
+* BNG-5xx  route trees (routes.py); BNG-760..769 Python loaders (loaders.py)
+* BNG-250..253  load = ... entries in @data
 * BNG-6xx  the @live block (live data subscriptions)
 * BNG-7xx  the @islands block (islands.py)
 """
@@ -77,6 +78,10 @@ class PlumeError(Exception):
 
 class PlumeInputError(ValueError):
     """Raised when values passed to render() do not match the @data declarations."""
+
+
+class PlumeQueryError(PlumeInputError):
+    """Raised when a ?name=value in the address does not fit the query input's type. Hosts answer 400."""
 
 
 class PlumeNotFound(LookupError):

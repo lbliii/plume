@@ -1,0 +1,21 @@
+{
+  "public_search": true,
+  "reviewed_svg": [
+    "b8123854d810446004cfa429042a177b3cb90b56275a1b46cbc97ac901aff3bd",
+    "575657add611bc303bafbfd8f1007f782ce13eed8131b95d9a06ff711ec783c1",
+    "1d2af3685834cfc431ff9cb6b0cc62e681a6877148c6bbdd8f5848c75ae47bfc",
+    "3cfe3e880feb78e177e919d0aa4368466b4dac696dd0773ff00801e8b9cce5e2"
+  ],
+  "owners": {
+    "reader.css": [
+      "_components/views_guides.plume"
+    ],
+    "reader.js": [
+      "_components/views_guides.plume"
+    ]
+  },
+  "prefetch": [
+    "/docs/quickstart",
+    "/product/publishing"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "inbox": {
+    "m1": {
+      "id": "m1",
+      "sender": "Glass House",
+      "subject": "Kiln schedule for Saturday",
+      "snippet": "Firing starts at 9. Bring your annealed pieces.",
+      "unread": true,
+      "time": "Dec 9",
+      "html": "<p>Hi,</p><p>Firing starts at 9. Bring your annealed pieces.</p><blockquote style='border-left:3px solid #cfe6ff;margin:0;padding-left:12px;color:#61697f'>Sent from a very shiny laptop.</blockquote><p>See <a href='/inbox'>your inbox</a> for the rest.</p>"
+    },
+    "m2": {
+      "id": "m2",
+      "sender": "Iris Static",
+      "subject": "Patch 41 stems",
+      "snippet": "Here are the stems you asked for.",
+      "unread": true,
+      "time": "Dec 8",
+      "html": "<p>Hi,</p><p>Here are the stems you asked for.</p><blockquote style='border-left:3px solid #cfe6ff;margin:0;padding-left:12px;color:#61697f'>Sent from a very shiny laptop.</blockquote><p>See <a href='/inbox'>your inbox</a> for the rest.</p>"
+    },
+    "m3": {
+      "id": "m3",
+      "sender": "Soft Focus",
+      "subject": "Darkroom booking",
+      "snippet": "You're on for Thursday evening.",
+      "unread": false,
+      "time": "Dec 7",
+      "html": "<p>Hi,</p><p>You're on for Thursday evening.</p><blockquote style='border-left:3px solid #cfe6ff;margin:0;padding-left:12px;color:#61697f'>Sent from a very shiny laptop.</blockquote><p>See <a href='/inbox'>your inbox</a> for the rest.</p>"
+    }
+  },
+  "starred": {
+    "m4": {
+      "id": "m4",
+      "sender": "Pearl Wave",
+      "subject": "Studio sublet details",
+      "snippet": "Keys are under the opal-colored pot.",
+      "unread": false,
+      "time": "Dec 6",
+      "html": "<p>Hi,</p><p>Keys are under the opal-colored pot.</p><blockquote style='border-left:3px solid #cfe6ff;margin:0;padding-left:12px;color:#61697f'>Sent from a very shiny laptop.</blockquote><p>See <a href='/inbox'>your inbox</a> for the rest.</p>"
+    }
+  },
+  "sent": {
+    "m5": {
+      "id": "m5",
+      "sender": "Moth and Lamp",
+      "subject": "Re: porch photos",
+      "snippet": "These are wonderful, can I print one?",
+      "unread": false,
+      "time": "Dec 5",
+      "html": "<p>Hi,</p><p>These are wonderful, can I print one?</p><blockquote style='border-left:3px solid #cfe6ff;margin:0;padding-left:12px;color:#61697f'>Sent from a very shiny laptop.</blockquote><p>See <a href='/inbox'>your inbox</a> for the rest.</p>"
+    }
+  },
+  "archive": {
+    "m6": {
+      "id": "m6",
+      "sender": "Glass House",
+      "subject": "Invoice: borosilicate rods",
+      "snippet": "Paid, thank you.",
+      "unread": false,
+      "time": "Dec 4",
+      "html": "<p>Hi,</p><p>Paid, thank you.</p><blockquote style='border-left:3px solid #cfe6ff;margin:0;padding-left:12px;color:#61697f'>Sent from a very shiny laptop.</blockquote><p>See <a href='/inbox'>your inbox</a> for the rest.</p>"
+    },
+    "m7": {
+      "id": "m7",
+      "sender": "Iris Static",
+      "subject": "Old firmware",
+      "snippet": "Archived for reference.",
+      "unread": false,
+      "time": "Dec 3",
+      "html": "<p>Hi,</p><p>Archived for reference.</p><blockquote style='border-left:3px solid #cfe6ff;margin:0;padding-left:12px;color:#61697f'>Sent from a very shiny laptop.</blockquote><p>See <a href='/inbox'>your inbox</a> for the rest.</p>"
+    }
+  }
+}

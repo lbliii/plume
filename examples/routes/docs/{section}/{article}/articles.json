@@ -2,7 +2,7 @@
   "getting-started": {
     "install": {
       "title": "Install",
-      "body": "Plume needs Python 3.14 and Kida 0.14. Install it into a virtual environment.",
+      "body": "Use Python 3.14 and Kida 0.15. From the Plume 0.2 checkout, run uv sync and then uv run plume check examples/hello.plume.",
       "subs": [
         {
           "slug": "macos",

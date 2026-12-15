@@ -1,0 +1,6 @@
+@plume 1
+title = "Get started"
+lang = "en"
+
+@layout
+{{ view_start() }}

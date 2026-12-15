@@ -1,0 +1,45 @@
+@plume 1
+title = "Feed · Vantage"
+
+@data
+[types.Alert]
+level = "str"
+text = "str"
+
+[types.Pin]
+who = "str"
+text = "str"
+
+[types.Post]
+who = "str"
+kind = "str"
+text = "str"
+hue = "str?"
+options = "list[str]?"
+
+[types.Feed]
+alert = "Alert?"
+pinned = "Pin?"
+posts = "list[Post]"
+
+[role]
+type = "str"
+input = true
+
+[shape]
+type = "str"
+input = true
+
+[feed]
+type = "Feed"
+file = "shapes.json"
+pick = "shape"
+
+@layout
+<section class="stack" data-role="{{ role }}" data-shape="{{ shape }}">
+{% if feed.alert %}<div class="glass card row" style="border-left:4px solid #e2557b"><span class="ico" aria-label="Alert" title="Alert">!</span><strong>{{ feed.alert.text }}</strong></div>{% end %}
+{% if feed.pinned %}<div class="glass opal card"><span class="ico" aria-label="Pinned" title="Pinned">📌</span><p><strong>{{ feed.pinned.who }}</strong> {{ feed.pinned.text }}</p></div>{% end %}
+{% if feed.posts | length == 1 %}<article class="glass opal sheen tilt card" style="padding:36px"><strong>{{ feed.posts[0].who }}</strong><p style="font-size:24px">{{ feed.posts[0].text }}</p>{% if feed.posts[0].options %}<div class="row">{% for o in feed.posts[0].options %}<span class="pill">{{ o }}</span>{% end %}</div>{% end %}</article>
+{% elif feed.posts %}<div class="grid" style="grid-template-columns:repeat(2,1fr)">{% for p in feed.posts %}<article class="glass card stack" style="{{ 'grid-column:span 2' if p.kind == 'photo' else '' }}"><strong>{{ p.who }}</strong>{% if p.kind == 'photo' %}<div class="tilt" style="height:200px;border-radius:14px;background:radial-gradient(circle at 70% 20%,#fff,{{ p.hue }} 45%,#2b2350 120%)"></div>{% end %}<p>{{ p.text }}</p>{% if p.options %}<div class="stack">{% for o in p.options %}<div class="pill" style="display:block">{{ o }}</div>{% end %}</div>{% end %}</article>{% end %}</div>
+{% else %}<div class="glass opal sheen card" style="padding:48px;text-align:center"><p style="font-size:40px;margin:0">☾</p></div>{% end %}
+</section>

@@ -15,12 +15,14 @@ from plume.model import (
     PlumeDocument,
     DataDecl,
     FileSource,
+    SharedSource,
     Interaction,
     LiveSub,
     InputSource,
     Keep,
     Layout,
     LiteralSource,
+    LoaderSource,
     PageMeta,
     PostEffect,
     RecordType,
@@ -34,13 +36,15 @@ SECTION_ORDER = ("plume", "data", "layout", "interactions", "islands", "live", "
 RESERVED_SECTIONS = ("style", "head")
 # CSS at-rules that may start a line inside @layout (<style> blocks) without being a section.
 CSS_AT_RULES = frozenset(
-    "media supports keyframes font-face import layer container property page charset namespace scope starting-style".split()
+    "media supports keyframes font-face import layer container property page charset namespace scope starting-style "
+    "counter-style view-transition font-palette-values position-try font-feature-values".split()
 )
 _HEADER = re.compile(r"^@([A-Za-z][A-Za-z0-9_-]*)(?:[ \t]+(\S.*?))?[ \t]*$")
 _TOML_LINE = re.compile(r"\(at line (\d+)")
+_LOADER_NAME = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$")
 
 META_KEYS = ("title", "lang", "description", "route", "regions")
-DATA_KEYS = ("type", "value", "file", "input", "default", "state", "doc", "pick")
+DATA_KEYS = ("type", "value", "file", "shared", "input", "default", "state", "doc", "pick", "query", "load", "args")
 INTERACTION_KEYS = ("on", "element", "do", "path", "replace", "swap", "reset", "state", "to")
 LIVE_KEYS = ("topic", "block", "element", "data", "mode", "keep", "doc")
 LIVE_MODES = ("replace", "append")
@@ -141,7 +145,8 @@ def _split(text: str, report: Report) -> list[_Raw]:
             if name in RESERVED_SECTIONS:
                 report.error("BNG-103", f"@{name} is reserved for a later Plume version", lineno, "remove it for now; milestone one has no @" + name)
             else:
-                hint = did_you_mean(name, SECTION_ORDER) or f"sections are {known}"
+                nearby = [s for s in SECTION_ORDER if abs(len(s) - len(name)) <= 2]
+                hint = did_you_mean(name, nearby) or f"sections are {known}"
                 if cur is not None and cur.name == "layout":
                     hint += "; if this line is literal text in the layout, indent it"
                 report.error("BNG-102", f"unknown section @{name}", lineno, hint)
@@ -182,7 +187,11 @@ def _toml(raw: _Raw, report: Report) -> dict[str, object] | None:
     except tomllib.TOMLDecodeError as e:
         m = _TOML_LINE.search(str(e))
         line = raw.first_line + int(m.group(1)) - 1 if m else raw.header_line
-        report.error("BNG-110", f"@{raw.name}: {e}", line, f"the @{raw.name} section is TOML; check quotes, brackets and commas")
+        hint = f"the @{raw.name} section is TOML; check quotes, brackets and commas"
+        fraction = re.match(r"([+-]?)(\.\d+)", raw.body[e.pos:])
+        if fraction:
+            hint = f"use a leading zero, for example {fraction[1]}0{fraction[2]}"
+        report.error("BNG-110", f"@{raw.name}: {e}", line, hint)
         return None
 
 
@@ -285,21 +294,22 @@ def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: R
     except TypeSyntaxError as e:
         report.error("BNG-205", f"{name}: {e}", line)
         return None
-    sources = [k for k in ("value", "file", "input") if k in entry]
+    sources = [k for k in ("value", "file", "shared", "input", "load") if k in entry]
     if len(sources) != 1:
         report.error(
             "BNG-208",
-            f"data entry {name!r} needs exactly one of value, file or input" + (f" (found {', '.join(sources)})" if sources else ""),
+            f"data entry {name!r} needs exactly one of value, file, shared, input or load" + (f" (found {', '.join(sources)})" if sources else ""),
             line,
-            'value = ... writes it here; file = "x.json" loads it; input = true lets the host supply it',
+            'value = ... writes it here; file = "x.json" loads it from this folder; shared = "x" loads _data/x.json; input = true lets the host supply it; load calls a Python loader',
         )
         return None
     source: ValueSource
     if sources[0] == "value":
         source = LiteralSource(entry["value"])
-    elif sources[0] == "file":
-        if not isinstance(entry["file"], str):
-            report.error("BNG-209", f"{name}: file must be a string path", line)
+    elif sources[0] in ("file", "shared"):
+        kind = sources[0]
+        if not isinstance(entry[kind], str):
+            report.error("BNG-209" if kind == "file" else "BNG-240", f"{name}: {kind} must be a string" + (" path" if kind == "file" else ' naming a file in _data/, such as "products"'), line)
             return None
         pick = entry.get("pick")
         if isinstance(pick, str):
@@ -307,14 +317,34 @@ def _parse_decl(name: str, entry: dict[str, object], line: int | None, report: R
         if pick is not None and (not isinstance(pick, list) or not pick or not all(isinstance(p, str) for p in pick)):
             report.error("BNG-214", f"{name}: pick must name an input, or list inputs for nested objects", line, 'pick = "slug" or pick = ["section", "article"]')
             return None
-        source = FileSource(entry["file"], tuple(pick) if pick else None)
+        source = FileSource(entry["file"], tuple(pick) if pick else None) if kind == "file" else SharedSource(entry["shared"], tuple(pick) if pick else None)
+    elif sources[0] == "load":
+        lname = entry["load"]
+        if not isinstance(lname, str) or not _LOADER_NAME.match(lname):
+            report.error("BNG-250", f"{name}: load must name a loader, such as \"runs\" or \"chat.messages\"", line, "lower_snake_case words joined by dots; the app registers it with @loaders.get(...)")
+            return None
+        args = entry.get("args", [])
+        if isinstance(args, str):
+            args = [args]
+        if not isinstance(args, list) or not all(isinstance(a, str) for a in args) or len(set(args)) != len(args):
+            report.error("BNG-251", f"{name}: args must list inputs of this file, each once", line, 'args = ["thread"] or args = ["project", "page_no"]')
+            return None
+        source = LoaderSource(lname, tuple(args))
     else:
         if entry["input"] is not True:
             report.error("BNG-210", f"{name}: input must be true", line, "write input = true, or remove it")
             return None
-        source = InputSource(has_default="default" in entry, default=entry.get("default"))
-    if "pick" in entry and sources[0] != "file":
-        report.error("BNG-215", f"{name}: pick only goes with file = ...", line, "pick chooses one entry from a JSON object file")
+        query = entry.get("query", False)
+        if not isinstance(query, bool):
+            report.error("BNG-241", f"{name}: query must be true or false", line)
+            query = False
+        source = InputSource(has_default="default" in entry, default=entry.get("default"), query=query)
+    if "pick" in entry and sources[0] not in ("file", "shared"):
+        report.error("BNG-215", f"{name}: pick only goes with file = ... or shared = ...", line, "pick chooses one entry from a JSON object file")
+    if "query" in entry and sources[0] != "input":
+        report.error("BNG-242", f"{name}: query only goes with input = true", line, "write input = true and query = true to read ?" + name + "= from the address")
+    if "args" in entry and sources[0] != "load":
+        report.error("BNG-253", f"{name}: args only goes with load = ...", line, "args passes inputs to a Python loader")
     if "default" in entry and sources[0] != "input":
         report.error("BNG-211", f"{name}: default only goes with input = true", line, "use value = ... for a fixed value")
     state = entry.get("state", False)

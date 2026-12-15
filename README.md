@@ -1,99 +1,112 @@
-# Plume
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lbliii/plume/master/site/brand/assets/feather-light.svg">
+    <img src="https://raw.githubusercontent.com/lbliii/plume/master/site/mark.svg" width="76" height="76" alt="">
+  </picture>
+</p>
 
-Plume is the declarative single-file page format in Lawrence's stack. One
-`.plume` file holds a page's typed data, a sandboxed Kida layout, and its
-declared interactions. Kida renders the page, and Chirp serves it.
+<h1 align="center">Plume</h1>
 
-Status: early and unreleased. This is milestone one. Interactions are read and
-checked but do not change the page yet.
+<p align="center"><strong>One edit. Every affected page.</strong></p>
 
-## File shape
+<p align="center">
+  <a href="https://lbliii.github.io/plume/docs/">Documentation</a> ·
+  <a href="https://lbliii.github.io/plume/gallery.html">Gallery</a> ·
+  <a href="https://github.com/lbliii/plume/blob/master/SPEC.md">Format</a> ·
+  <a href="https://pypi.org/project/plume-pages/">PyPI</a>
+</p>
 
-A Plume file has up to four sections, always in this order:
+Plume is a page format and toolkit for Python. Write typed data, a Kida template and interactions in one `.plume` file. When the project grows, split it into pages and shared components. You can still edit it as one document and see which routes change before accepting a diff.
 
-```
+## Render your first page
+
+Use Python 3.14 or later. Install the latest stable reader with `python -m pip install plume-pages`. For the 0.2 workflow below, run the examples from a checkout.
+
+Save this as `ridge.plume`.
+
+```text
 @plume 1
-title = "Join the newsletter"
-route = "/signup"
+title = "Field log"
 
 @data
-[message]
-type = "str?"
-input = true
+[altitude]
+type = "int"
+value = 3240
 
 @layout
 <main>
-  <form id="signup-form" method="post" action="/subscribe">
-    <input name="email" type="email" required>
-    <button type="submit">Subscribe</button>
-  </form>
-  {% block status %}<p id="status">{% if message %}{{ message }}{% end %}</p>{% end %}
+  <h1>{{ page.title }}</h1>
+  <p>Elevation {{ altitude }} m</p>
 </main>
-
-@interactions
-[subscribe]
-on = "submit"
-element = "signup-form"
-do = "post"
-path = "/subscribe"
-replace = "status"
 ```
 
-* `@plume 1`: the header, with the title and optional route.
-* `@data`: typed data, from a value, a JSON file, or the host.
-* `@layout`: plain Kida, compiled in a sandboxed environment.
-* `@interactions`: what a click or submit should do.
-
-SPEC.md describes the format in full.
-
-## Install
-
-Needs Python 3.14. The package is not on PyPI yet, so install from this repository:
-
-```
-git clone https://github.com/lbliii/plume
-cd plume
-uv venv --python 3.14 && uv pip install -e ".[dev]"
+```sh
+plume check --strict ridge.plume
+plume render ridge.plume
 ```
 
-## Command line
+The result includes `<p>Elevation 3240 m</p>`. Put quotes around `3240` and the checker catches the type mismatch before a browser opens.
 
-```
-plume check examples/*.plume                 # validate, with the file line and a hint for each problem
-plume render examples/tasks.plume            # render the layout
-plume render examples/signup.plume --block status --input message=Thanks
+## See where a change lands
+
+From a [source checkout](https://github.com/lbliii/plume), assemble the two-page Field notes example. Open `draft.plume-edit` and change one phrase. Keep the source markers intact.
+
+```sh
+uv run plume assemble site/fieldnotes draft.plume-edit
+# Replace First light. with Daybreak. in the draft.
+uv run plume review site/fieldnotes draft.plume-edit
 ```
 
-From Python:
+| Edit | Source | Affected routes |
+| --- | --- | --- |
+| Change **First light.** to **Daybreak.** | `field/page.plume` | `/field` |
+| Rename the **Ridge journal** link in the masthead | `_components/masthead.plume` | `/` and `/field` |
+
+For the first edit, allow exactly one file and one route. Plume writes a separate candidate and leaves the original in place.
+
+```sh
+uv run plume review site/fieldnotes draft.plume-edit --owner field/page.plume --view /field --out candidate
+uv run plume check candidate
+```
+
+Review compares rendered HTML and named blocks for known inputs. Test other states, visual changes and interactions in a browser. Drafts contain real data, so share them only with trusted reviewers.
+
+[Walk through both edits](https://lbliii.github.io/plume/docs/review/) · [Try the interactive demo](https://lbliii.github.io/plume/)
+
+## Choose a starting point
+
+| Goal | Start here |
+| --- | --- |
+| Add a button that works offline | [Local state](https://lbliii.github.io/plume/docs/interactions/) |
+| Build a multi-page site | [Routes and components](https://lbliii.github.io/plume/docs/routes/) |
+| Find a broken path or check a build | [CLI and diagnostics](https://lbliii.github.io/plume/docs/cli/) |
+| Track stylesheets and measure delivery | [Static builds](https://lbliii.github.io/plume/docs/delivery/) |
+| Connect forms and live feeds | [Chirp hosting](https://lbliii.github.io/plume/docs/hosting/) |
+
+## Serving live pages
 
 ```python
-from plume import Page
-page = Page.load("examples/tasks.plume")
-html = page.render()
+from plume.chirp_plugin import route_app
+from plume.live import LiveHub
+
+hub = LiveHub()
+app = route_app("examples/live/runs", live=hub, managed_assets="bundle")
 ```
 
-In Chirp:
+Use a single worker with `LiveHub`. For multiple workers on one machine, configure [SQLite replay](https://lbliii.github.io/plume/docs/live/). The host owns authorization, handlers and persistent state.
 
-```python
-from plume.chirp_plugin import PlumePlugin
-app.mount("/", PlumePlugin("pages"))
+## 0.3 development preview
+
+Try [Python loaders](docs/design/python-data-loaders.md) with `plume check --trust-loaders demos/monitor` in a trusted checkout. The flag executes application code. Check [interactive islands](docs/design/alpine-islands.md) with `plume check demos/islands`. Hosting them requires the [companion Chirp extension](https://github.com/lbliii/chirp/pull/1146).
+
+## Contributing
+
+Use Kida 0.15 for new projects. On 0.14 a filtered top-level `let` can fail in a block or layout slot. Move the computation into typed data or upgrade.
+
+```sh
+uv sync --extra dev --extra stack-test
+.venv/bin/python -m playwright install chromium
+.venv/bin/python -m pytest -q
 ```
 
-## Samples
-
-`examples/` holds the sample pages:
-
-* `hello.plume`, `tasks.plume`, `signup.plume`: a static page, a data-driven list, and a form.
-* `stress/`: five web pages that push styling and layout (store, feed, blog, news, dashboard).
-* `desktop/`: five desktop-style apps (file manager, code editor, chat, settings, media player).
-* `routes/`: five multi-route apps on the draft route tree (store, blog, dashboard, chat, docs). Try `plume routes examples/routes/docs`, `plume check examples/routes/docs` and `plume build examples/routes/docs out/`. See SPEC section 16.
-
-## Tests
-
-```
-.venv/bin/python -m pytest
-```
-
-## License
-
-MIT. See LICENSE.
+[Architecture](https://github.com/lbliii/plume/blob/master/docs/architecture-guide.md) · [Build the site](https://github.com/lbliii/plume/blob/master/site/README.md) · [MIT license](https://github.com/lbliii/plume/blob/master/LICENSE)

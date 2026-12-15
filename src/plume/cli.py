@@ -1,25 +1,150 @@
 """plume check FILE|DIR...  |  plume render FILE ...  |  plume routes DIR  |  plume build DIR OUT  |  plume serve DIR  (folders are route trees, draft)"""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from plume.diagnostics import PlumeError, PlumeInputError
+from plume import __version__
+from plume.diagnostics import Diagnostic, PlumeError, PlumeInputError
 from plume.page import Page, analyze
-from plume.routes import RouteTree
+from plume.loaders import PlumeLoaderError, load_app_module
+from plume.routes import PlumeRenderError, RouteIssue, RouteTree
+
+
+def _check_path(path: Path, component_types: str, trusted: bool) -> list[RouteIssue | Diagnostic]:
+    try:
+        if path.is_dir():
+            if trusted:
+                module = load_app_module(path)
+                if module.error:
+                    return [Diagnostic(module.error[0], "error", module.error[1])]
+                tree = RouteTree.load(path, component_types=component_types, loaders=module.loaders, services=module.services)
+            else:
+                tree = RouteTree.load(path, component_types=component_types)
+            return list(tree.check())
+        report = analyze(path.read_text(encoding="utf-8"), path).report
+    except (OSError, UnicodeDecodeError) as exc:
+        source = exc.filename if isinstance(exc, OSError) and exc.filename else path
+        return [Diagnostic("BNG-109", "error", f"cannot read {source}: {exc}", hint="check the path, permissions and UTF-8 encoding")]
+    return sorted(report.diagnostics, key=lambda d: (d.line is None, d.line or 0))
+
+
+def _check(args: argparse.Namespace) -> int:
+    results = []
+    success = True
+    for path in args.files:
+        issues = _check_path(path, args.component_types, args.trust_loaders)
+        ok = not issues if args.strict else not any(i.severity == "error" for i in issues)
+        success = success and ok
+        if args.json:
+            diagnostics = [
+                {
+                    "path": str(path / i.file) if isinstance(i, RouteIssue) and i.file else str(path),
+                    "line": i.line,
+                    "severity": i.severity,
+                    "code": i.code,
+                    "message": i.message,
+                    "hint": i.hint,
+                }
+                for i in issues
+            ]
+            results.append({"path": str(path), "ok": ok, "diagnostics": diagnostics})
+        else:
+            for i in issues:
+                print(f"{path}/{i.format()}" if isinstance(i, RouteIssue) else i.format(str(path)))
+            if ok:
+                print(f"{path}: ok")
+    if args.json:
+        print(json.dumps({"version": 1, "ok": success, "strict": args.strict, "results": results}))
+    return 0 if success else 1
+
+
+def _tree(app: Path, *, trusted: bool, component_types="error") -> RouteTree | None:
+    """Load an app folder with the loaders and services its root loaders.py defines."""
+    if not trusted:
+        return RouteTree.load(app, component_types=component_types)
+    mod = load_app_module(app)
+    if mod.error:
+        print(f"{app}/loaders.py: error {mod.error[0]}: {mod.error[1]}", file=sys.stderr)
+        return None
+    return RouteTree.load(app, component_types=component_types, loaders=mod.loaders, services=mod.services)
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="plume")
+    ap.add_argument("--version", action="version", version=f"plume {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    an = sub.add_parser("analyze", help="explain delivery cost and preview optimizations")
+    an.add_argument("app", type=Path)
+    output = an.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--html", action="store_true")
+    an.add_argument("--route", help="focus the report on a concrete URL")
+    an.add_argument("--why", help="explain a source path or published URL")
+    an.add_argument("--browser", action="store_true", help="execute trusted static pages in local Chromium")
+    an.add_argument("--mobile", action="store_true", help="use a phone viewport with --browser")
+    an.add_argument("--samples", type=int, default=1, help="cold samples per build with --browser (1 to 9)")
+    an.add_argument("--compare", type=Path, help="prior analysis JSON")
+    an.add_argument("--budget", type=Path, help="TOML byte limits")
+    own = sub.add_parser("owners", help="infer CSS and script owners for a public document app")
+    own.add_argument("app", type=Path)
+    own.add_argument("--out", type=Path, help="stage an editable projection with inferred owners in a fresh directory")
+    own.add_argument("--include-scripts", action="store_true", help="include script suggestions in the staged policy")
+    view = own.add_mutually_exclusive_group()
+    view.add_argument("--json", action="store_true")
+    view.add_argument("--html", action="store_true")
+    mapping = sub.add_parser("map", help="identify component boundaries and keyed views in a standalone page")
+    mapping.add_argument("file", type=Path)
+    migrate = sub.add_parser("migrate", help="plan a multi-page app or generate it in a fresh directory")
+    migrate.add_argument("file", type=Path)
+    migrate.add_argument("--policy", type=Path, help="JSON route overrides, tab bindings and public asset list")
+    migrate.add_argument("--out", type=Path, help="new native app directory (default is a dry run)")
+    split = sub.add_parser("split", help="extract a standalone page into native Plume components")
+    split.add_argument("file", type=Path)
+    split.add_argument("out", type=Path, help="new app directory")
+    fold = sub.add_parser("fold", help="restore the editable standalone page and data from a split app")
+    fold.add_argument("app", type=Path)
+    fold.add_argument("out", type=Path, help="new source directory")
+    assemble = sub.add_parser("assemble", help="collect editable sources into one .plume-edit file")
+    assemble.add_argument("app", type=Path)
+    assemble.add_argument("out", type=Path, help="new edit file")
+    review = sub.add_parser("review", help="preview edit impact or stage approved changes in a new directory")
+    review.add_argument("app", type=Path)
+    review.add_argument("edit", type=Path)
+    review.add_argument("--out", type=Path, help="new directory for validated sources")
+    review.add_argument("--owner", action="append", default=[], help="approved source path (repeatable)")
+    review.add_argument("--view", action="append", default=[], help="approved view key or URL (repeatable)")
+    for cmd in (split, assemble, review):
+        cmd.add_argument("--asset", action="append", default=[], help="relative CSS or JS file to include (repeatable)")
+    for cmd in (mapping, migrate, split, fold, assemble, review):
+        cmd.add_argument("--json", action="store_true", help="emit JSON (default)")
+    desc = sub.add_parser("describe", help="show the language or a page/app contract as JSON")
+    desc.add_argument("path", type=Path, nargs="?")
+    desc.add_argument("--json", action="store_true", help="emit JSON (default)")
+    journey = sub.add_parser("journeys", help="map rendered controls and count navigation clicks")
+    journey.add_argument("app", type=Path, help="a standalone .plume file or a route folder")
+    journey.add_argument("--inputs", type=Path, help="JSON object of input values for a standalone file")
+    journey.add_argument("--from", dest="start", default="/", help="entry URL path")
+    journey.add_argument("--to", dest="goal", help="find a shortest page-link path")
+    journey.add_argument("--sample", action="append", default=[], help="also render this concrete dynamic path (repeatable)")
+    journey.add_argument("--max-clicks", type=int, help="fail if --to needs more manual page links")
+    journey.add_argument("--limit", type=int, default=500, help="maximum pages to render")
+    output = journey.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--html", action="store_true", help="emit a standalone offline report")
     c = sub.add_parser("check", help="validate .plume files")
     c.add_argument("files", nargs="+", type=Path, help="a .plume file, or an app folder to check as a route tree")
     c.add_argument("--component-types", choices=("error", "warn", "off"), default="error", help="how hard to check the values passed to shared components (route trees)")
+    c.add_argument("--json", action="store_true", help="emit a single versioned diagnostic report")
+    c.add_argument("--strict", action="store_true", help="fail on warnings as well as errors")
     rt = sub.add_parser("routes", help="list the route tree of an app folder")
     rt.add_argument("app", type=Path)
     b = sub.add_parser("build", help="render every route of an app folder to OUT/<route>/index.html")
     b.add_argument("app", type=Path)
     b.add_argument("out", type=Path)
+    for command in (c, rt, b):
+        command.add_argument("--trust-loaders", action="store_true", help="import and run the app's trusted Python loaders")
     sv = sub.add_parser("serve", help="serve an app folder through Chirp, with partial swaps (needs bengal-chirp)")
     sv.add_argument("app", type=Path)
     sv.add_argument("--host", default="127.0.0.1")
@@ -29,31 +154,70 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--block", help="render only this named block")
     r.add_argument("--document", action="store_true", help="wrap in a minimal HTML document")
     r.add_argument("--input", action="append", default=[], metavar="NAME=VALUE", help="string input for an input = true entry")
+    for parser in (b, sv):
+        parser.add_argument("--optimize", action="store_true", help="apply asset sharing and declared document delivery rules")
     args = ap.parse_args(argv)
 
-    if args.cmd == "check":
-        failed = False
-        for f in args.files:
-            if f.is_dir():
-                issues = RouteTree.load(f, component_types=args.component_types).check()
-                for i in issues:
-                    print(f"{f}/{i.format()}")
-                if any(i.severity == "error" for i in issues):
-                    failed = True
-                else:
-                    print(f"{f}: ok")
-                continue
-            result = analyze(f.read_text(encoding="utf-8"), f)
-            if result.report.diagnostics:
-                print(result.report.format(str(f)))
-            if not result.report.ok:
-                failed = True
+    if args.cmd == "owners":
+        from plume.ownership import infer, html_report, summary
+
+        try:
+            result = infer(args.app, out=args.out, include_scripts=args.include_scripts)
+        except (ValueError, OSError, PlumeError, PlumeRenderError, PlumeLoaderError) as exc:
+            result = {"version": 1, "ok": False, "error": str(exc)}
+        print(json.dumps(result, sort_keys=True) if args.json else html_report(result) if args.html else summary(result))
+        return 0 if result["ok"] else 1
+
+    if args.cmd == "analyze":
+        from plume.analysis import run
+
+        return run(args)
+
+    if args.cmd in ("map", "migrate", "split", "fold", "assemble", "review"):
+        from plume.edit import run
+        from kida.lexer import LexerError
+
+        try:
+            result = run(args)
+        except (OSError, ValueError, PlumeError, PlumeRenderError, LexerError, KeyError, TypeError) as exc:
+            result = {"version": 1, "ok": False, "error": str(exc)}
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
+
+    if args.cmd in ("describe", "journeys"):
+        from plume.describe import describe
+        from plume.journeys import html_report, journeys, summary
+
+        try:
+            if args.cmd == "describe":
+                result = describe(args.path)
             else:
-                print(f"{f}: ok")
-        return 1 if failed else 0
+                inputs = None
+                if args.inputs is not None:
+                    inputs = json.loads(args.inputs.read_text(encoding="utf-8"))
+                    if not isinstance(inputs, dict):
+                        raise ValueError("--inputs requires a JSON object of input names and values")
+                result = journeys(
+                    args.app, args.start, args.goal, args.limit, args.sample, args.max_clicks,
+                    inputs=inputs,
+                )
+        except (OSError, ValueError, PlumeError) as exc:
+            result = {"version": 1, "ok": False, "error": str(exc)}
+        if args.cmd == "describe" or args.json:
+            print(json.dumps(result))
+        elif args.html and "error" not in result:
+            print(html_report(result))
+        else:
+            print(result["error"] if "error" in result else summary(result))
+        return 0 if result["ok"] else 1
+
+    if args.cmd == "check":
+        return _check(args)
 
     if args.cmd == "serve":
-        tree = RouteTree.load(args.app)
+        tree = _tree(args.app, trusted=True)
+        if tree is None:
+            return 1
         if not tree.ok:
             for i in tree.issues:
                 print(f"{args.app}/{i.format()}", file=sys.stderr)
@@ -61,7 +225,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             from plume.chirp_plugin import route_app
 
-            app = route_app(args.app, actions=_load_actions(args.app))
+            app = route_app(args.app, loaders=tree.loaders, services=tree.services, actions=_load_actions(args.app), optimize=args.optimize)
+        except (ValueError, OSError, PlumeError, PlumeRenderError, PlumeLoaderError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
         except ImportError as e:
             print(f"plume serve needs Chirp: pip install bengal-chirp ({e})", file=sys.stderr)
             return 1
@@ -69,7 +236,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd in ("routes", "build"):
-        tree = RouteTree.load(args.app)
+        tree = _tree(args.app, trusted=args.trust_loaders)
+        if tree is None:
+            return 1
         if not tree.ok:
             for i in tree.issues:
                 print(f"{args.app}/{i.format()}", file=sys.stderr)
@@ -78,7 +247,17 @@ def main(argv: list[str] | None = None) -> int:
             for r in tree.routes:
                 print(f"{r.pattern:32} {r.page}" + (f"   in {' > '.join(r.layouts)}" if r.layouts else ""))
             return 0
-        for url in tree.build(args.out):
+        try:
+            if args.optimize:
+                from plume.delivery import build_optimized
+
+                urls = build_optimized(tree, args.out)
+            else:
+                urls = tree.build(args.out)
+        except (ValueError, OSError, PlumeError, PlumeRenderError, PlumeLoaderError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        for url in urls:
             print(url)
         return 0
 

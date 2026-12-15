@@ -1,0 +1,35 @@
+@plume 1
+title = "Channel · Lumen"
+
+@data
+[types.Video]
+id = "str"
+channel = "str"
+title = "str"
+views = "str"
+age = "int"
+length = "str"
+a = "str"
+desc = "str"
+
+[types.Channel]
+id = "str"
+name = "str"
+hue = "str"
+subs = "str"
+videos = "list[Video]"
+
+[channel]
+type = "str"
+input = true
+
+[ch]
+type = "Channel"
+file = "channels.json"
+pick = "channel"
+
+@layout
+{% def thumb(v: dict) %}<a href="/watch/{{ v.id }}" class="stack" style="display:block"><div class="glass" style="position:relative;aspect-ratio:16/9;border-radius:16px;background:radial-gradient(circle at 25% 20%,#fff 0,{{ v.a }} 45%,#1c2133 130%)"><span class="pill" style="position:absolute;right:8px;bottom:8px">{{ v.length }}</span></div><div><strong>{{ v.title }}</strong><div class="small muted">{{ v.channel }} · {{ v.views }} · {{ v.age }}d</div></div></a>{% end %}
+<section class="stack"><div class="glass opal sheen tilt card row" style="padding:28px"><span class="av" style="background:radial-gradient(circle at 30% 25%,#fff,{{ ch.hue }} 72%)">{{ ch.name[:1] }}</span><div><h1>{{ ch.name }}</h1><p class="small muted">{{ ch.subs }} subscribers · {{ ch.videos | length }} videos</p></div></div>
+<div class="grid" style="grid-template-columns:repeat(4,1fr)">{% for v in ch.videos %}{{ thumb(v) }}{% end %}</div></section>
+<span hidden data-channel="{{ channel }}"></span>

@@ -1,0 +1,16 @@
+@plume 1
+title = "Recent changes · Opal Wiki"
+
+@data
+[types.Change]
+slug = "str"
+title = "str"
+who = "str"
+when = "str"
+
+[changes]
+type = "list[Change]"
+file = "recent.json"
+
+@layout
+<section class="glass card"><h1>Recent changes</h1>{% for c in changes %}<div class="row between hr" style="padding:10px 0"><a href="/w/{{ c.slug }}"><strong>{{ c.title }}</strong></a><span class="small muted">{{ c.who }} · {{ c.when }}</span></div>{% end %}</section>

@@ -1,0 +1,29 @@
+---
+title: Plume documentation
+description: Write a typed page, trace an edit across routes and ship a static site or a Chirp app.
+---
+
+Plume keeps a page’s data, layout and interactions in a single file. As you add pages, move repeated pieces into shared components. A review shows which files and rendered routes a change touches.
+
+## Make your first edit
+
+1. [Render a page](/docs/get-started/) and catch a type error.
+2. [Create a route tree](/docs/routes/) with a shared masthead.
+3. [Review two edits](/docs/review/) and stage only the changes you approve.
+
+## Choose how the page runs
+
+| Goal | Guide |
+| --- | --- |
+| Toggle an elevation profile in the browser | [Local interactions](/docs/interactions/) |
+| Measure CSS and publish static HTML | [Delivery and builds](/docs/delivery/) |
+| Process a form or package a desktop app | [Chirp hosting](/docs/hosting/) |
+| Keep a feed current across reconnects | [Live updates](/docs/live/) |
+
+## Look up a detail
+
+Use the [page format](/docs/format/) for section order and data sources, or the [CLI reference](/docs/cli/) for diagnostics and journey checks. The [gallery](https://lbliii.github.io/plume/gallery.html) pairs rendered examples with source files.
+
+## Development preview
+
+Try [Python loaders and islands](/docs/preview/) in the 0.3 checkout.

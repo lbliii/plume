@@ -1,0 +1,148 @@
+name: Verify Plume
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wheel:
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - job: wheel
+            kida: kida-templates==0.14.0
+          - job: wheel-kida-candidate
+            kida: .ci/kida
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHON_GIL: "0"
+      PLUME_FUZZ: ci
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: lbliii/chirp
+          ref: bff34871b88b38a0290b98424a3c391f67496808
+          path: .ci/chirp
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        if: matrix.job == 'wheel-kida-candidate'
+        with:
+          repository: lbliii/kida
+          ref: af0cbf82f1cbb406793e1e88ba1ed7b9c2c35d78
+          path: .ci/kida
+          persist-credentials: false
+      - name: Check out the companion island runtime for the 0.3 preview
+        uses: actions/checkout@v7
+        with:
+          repository: lbliii/chirp
+          ref: a0aa5e504ae70eff04eb3b2971c3036acfb86612
+          path: .ci/islands
+          sparse-checkout: src/chirp/ext/alpine_islands.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Pair the preview extension with the tested Chirp stack
+        run: |
+          target=.ci/chirp/src/chirp/ext/alpine_islands.py
+          test ! -e "$target"
+          cp .ci/islands/src/chirp/ext/alpine_islands.py "$target"
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14t"
+      - name: Build and install the wheel with the hosted test stack
+        run: |
+          uv build --wheel
+          uv venv --python 3.14t
+          uv pip install dist/*.whl "${{ matrix.kida }}" -e .ci/chirp bengal-pounce==0.11.0 "patitas[syntax]>=0.4,<0.5" "rosettes>=0.2,<0.3" itsdangerous httpx pytest hypothesis playwright==1.66.0
+          uv pip check
+          .venv/bin/playwright install --with-deps chromium
+      - name: Verify installed CLI and package
+        run: |
+          .venv/bin/python -c 'import plume,sys; from pathlib import Path; assert Path(plume.__file__).is_relative_to(sys.prefix)'
+          .venv/bin/python -c 'from importlib.metadata import version; import plume; assert plume.__version__ == version("plume-pages")'
+          .venv/bin/plume --version
+          .venv/bin/plume journeys examples/routes/dashboard --to /settings/team --max-clicks 2 --json
+          .venv/bin/plume check --strict --json examples/hello.plume examples/routes/chat
+          .venv/bin/plume build examples/routes/dashboard "$RUNNER_TEMP/dashboard"
+      - name: Run deterministic fuzz, browser, rendering and host contracts
+        run: .venv/bin/python -m pytest -q -rsx --junitxml=results.xml
+      - name: Build and exercise the offline gallery
+        if: matrix.job == 'wheel-kida-candidate'
+        run: |
+          .venv/bin/python site/build.py "$RUNNER_TEMP/plume-gallery" --gilded site/gilded
+          .venv/bin/python site/check.py "$RUNNER_TEMP/plume-gallery"
+      - name: Check out the Furatena publisher
+        if: matrix.job == 'wheel-kida-candidate'
+        uses: actions/checkout@v7
+        with:
+          repository: lbliii/furatena
+          ref: 832dc7d187f0d06a688697bc6214f104cfc6c33e  # Furatena 0.5.1
+          path: .publisher
+          persist-credentials: false
+      - name: Build and check the guide alongside the gallery
+        if: matrix.job == 'wheel-kida-candidate'
+        env:
+          PYTHON_GIL: "0"
+        run: |
+          uv sync --project .publisher --python 3.14t --locked --no-dev
+          fura=.publisher/.venv/bin/fura
+          "$fura" --app-root site check --content-only --warnings-as-errors
+          "$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
+          .publisher/.venv/bin/python site/verify_pages.py
+          for item in site/pages/*; do
+            case "${item##*/}" in index.html) continue ;; esac
+            test ! -e "$RUNNER_TEMP/plume-gallery/${item##*/}"
+            cp -R "$item" "$RUNNER_TEMP/plume-gallery/"
+          done
+          test -s "$RUNNER_TEMP/plume-gallery/docs/get-started/index.html"
+          .publisher/.venv/bin/python site/gallery_previews.py "$RUNNER_TEMP/plume-gallery"
+          .publisher/.venv/bin/python -m furatena.catalog.preview_audit "$RUNNER_TEMP/plume-gallery" \
+            --site-url https://lbliii.github.io/plume \
+            --extra-page gallery.html --extra-page how.html --extra-page docs.html
+          .venv/bin/python site/check_guide.py "$RUNNER_TEMP/plume-gallery"
+      - name: Save the tested public site
+        if: matrix.job == 'wheel-kida-candidate' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-site
+          path: ${{ runner.temp }}/plume-gallery
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+      - name: Exercise tenant isolation over a real socket
+        if: matrix.job == 'wheel-kida-candidate'
+        env:
+          LEAK_THREADS: "4"
+        run: .venv/bin/python tests/leak_harness.py --server
+      - name: Require the browser and host tests to execute
+        run: |
+          .venv/bin/python - <<'PY'
+          import xml.etree.ElementTree as ET
+          import kida
+          expected = "0.15.0" if "${{ matrix.job }}" == "wheel-kida-candidate" else "0.14.0"
+          if kida.__version__ != expected:
+              raise SystemExit(f"Expected Kida {expected}, got {kida.__version__}")
+          cases = list(ET.parse("results.xml").iter("testcase"))
+          skipped = [c.get("name") for c in cases if c.find("skipped") is not None
+                     and (expected != "0.14.0" or c.find("skipped").get("type") != "pytest.xfail")]
+          if skipped:
+              raise SystemExit(f"Tests skipped: {skipped}")
+          for suite in ("test_form_browser", "test_keep_browser", "test_live_chirp", "test_live_browser",
+                        "test_routes_serving", "test_tenancy_samples", "test_journeys"):
+              if not any(suite in c.get("classname", "").split(".") for c in cases):
+                  raise SystemExit(f"Missing suite: {suite}")
+          PY

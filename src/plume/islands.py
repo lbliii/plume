@@ -10,6 +10,7 @@ CSP build of Alpine works), and hands each island to Chirp as plain JSON
 
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
@@ -86,13 +87,15 @@ def parse_state_type(text: object) -> tuple | None:
     if t == "bool":
         return ("bool",)
     if m := _TYPE_STR.match(t):
-        return ("str", int(m.group(1)))
+        return ("str", int(m.group(1))) if len(m.group(1)) <= 6 else None
     if m := _TYPE_NUM.match(t):
         conv = int if m.group(1) == "int" else float
         try:
             lo = conv(m.group(2)) if m.group(2) else None
             hi = conv(m.group(3)) if m.group(3) else None
         except ValueError:
+            return None
+        if any(isinstance(n, float) and not math.isfinite(n) for n in (lo, hi)):
             return None
         return (m.group(1), lo, hi)
     return None
@@ -113,6 +116,8 @@ def fits(t: tuple, v: object) -> bool:
     if t[0] == "str":
         return isinstance(v, str) and len(v) <= t[1]
     if isinstance(v, bool) or not isinstance(v, int | float) or (t[0] == "int" and not isinstance(v, int)):
+        return False
+    if isinstance(v, float) and not math.isfinite(v):
         return False
     return (t[1] is None or v >= t[1]) and (t[2] is None or v <= t[2])
 
@@ -174,6 +179,10 @@ def parse_islands(table: dict[str, object], find_line, report: Report) -> tuple[
         for h in on:
             hl = find_line(rf"^\s*\[\[\s*{re.escape(name)}\s*\.\s*on\s*\]\]") or line
             if not isinstance(h, dict):
+                report.error("BNG-706", f"island {name!r}: each handler must be a table", hl)
+                continue
+            if any(k in h and not isinstance(h[k], str) for k in ("key", "field", "from")):
+                report.error("BNG-706", f"island {name!r}: key, field and from must be strings", hl)
                 continue
             for key in h:
                 if key not in HANDLER_KEYS:
@@ -320,9 +329,9 @@ def _data_path_type(doc: PlumeDocument, path: str):
 
 def validate_islands(doc: PlumeDocument, block_names: set[str], report: Report, *, key_by: str = "path") -> Plan | None:
     """Check every island against the layout; return the compiled plan, or None on errors or no islands."""
-    check_raw_alpine(doc, report)
     if not doc.islands:
         return None
+    check_raw_alpine(doc, report)
     start_errors = len(report.errors)
     first = doc.layout.first_line
     source = doc.layout.source
@@ -461,6 +470,8 @@ def validate_islands(doc: PlumeDocument, block_names: set[str], report: Report, 
                     key = None
                 if key is not None and key not in gmap:
                     gmap[key] = f"g{len(gmap)}"
+        if len(report.errors) > start_errors:
+            continue
         conf_island: dict = {
             "fields": {f: list(t) for f, t in state.items()},
             "init": {f: init.get(f, _zero(t)) for f, t in state.items()},
@@ -472,7 +483,12 @@ def validate_islands(doc: PlumeDocument, block_names: set[str], report: Report, 
         }
         if isl.history:
             conf_island["history"] = {"of": isl.history[0], "depth": isl.history[1]}
-        conf_island["version"] = hashlib.sha256(json.dumps(conf_island, sort_keys=True).encode()).hexdigest()[:12]
+        try:
+            encoded = json.dumps(conf_island, sort_keys=True, allow_nan=False)
+        except (TypeError, ValueError):
+            report.error("BNG-729", f"island {isl.name!r}: use finite JSON values for actions", line)
+            continue
+        conf_island["version"] = hashlib.sha256(encoded.encode()).hexdigest()[:12]
         configs[isl.name] = conf_island
     # bindings outside any island
     for j, el in enumerate(els):

@@ -1,0 +1,27 @@
+@plume 1
+title = "views_guides"
+lang = "en"
+
+@layout
+{% def views_guides(guides, route_key) %}{% for guide in guides %}{% if guide.id == route_key %}
+<article data-page="{{ guide.id }}" class="reader" data-title="{{ guide.title }}">
+<div class="wrap readgrid">
+<aside class="side">
+<button class="searchbox" data-search>{{ icon("search") }} Search <kbd>⌘ K</kbd></button>
+<div class="sidecover"><span class="label">Field guide</span><strong>Furatena</strong></div>
+{% for g in ["Get started","Operations"] %}
+<h3>{{ g }}</h3>
+{% for link in guides %}{% if link.group == g %}<a href="{{ route_path(link.id) }}">{{ icon("reader") }}{{ link.title }}</a>{% end %}{% end %}{% end %}
+<a href="/start#example">{{ icon("agents") }}Evaluation</a>
+</aside>
+<div class="reading">
+<div class="trail"><button class="guideMenu">{{ icon("menu") }} Guides</button><a href="/docs/installation">Docs</a>{{ icon("down") }}<span>{{ guide.group }}</span>{{ icon("down") }}<span>{{ guide.title }}</span></div>
+<h1>{{ guide.title }}</h1><p class="dek">{{ guide.lead }}</p>
+{% for s in guide.sections %}<section id="{{ s.slug }}" data-place="{{ s.slug }}"><h2><a href="{{ route_path(guide.id) }}#{{ s.slug }}">{{ s.title }}</a></h2><p>{{ s.text }}</p>
+{% if s.code != "" %}<div class="code"><code>{{ s.code }}</code><button aria-label="Copy snippet">{{ icon("copy") }}</button></div>{% end %}</section>{% end %}
+<div class="progression"><a class="source" href="https://lbliii.github.io/furatena/docs/{{ guide.path }}/">Full guide {{ icon("go") }}</a>
+<a href="{{ route_path(guide.next) }}{% if guide.next == "start" %}#evaluate{% end %}" class="textlink">{{ guide.next_title }} {{ icon("arrow") }}</a></div>
+</div>
+<aside class="toc"><span class="micro">On this page</span>{% for s in guide.sections %}<a href="{{ route_path(guide.id) }}#{{ s.slug }}">{{ s.title }}</a>{% end %}<button class="textlink" data-search>Find a topic {{ icon("search") }}</button></aside>
+</div></article>
+{% end %}{% end %}{% end %}

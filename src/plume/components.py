@@ -171,6 +171,7 @@ class ComponentCatalog:
         for stem, (path, doc, scan) in parsed.items():
             self.sources[LOADER_PREFIX + stem] = imports[stem] + doc.layout.source
         self.env = layout_mod.make_environment(loader=DictLoader(self.sources))
+        pending = []
         # compile each file on its own; Kida checks calls to the components it imports
         for stem, (path, doc, scan) in parsed.items():
             rel = f"{COMPONENTS_DIR}/{path.name}"
@@ -193,7 +194,12 @@ class ComponentCatalog:
                             continue
                         hint = did_you_mean(r, [p.name for p in m.params]) or "a component can only read its own parameters"
                         report.error("BNG-311", f"component {name!r} reads {r!r}, which is not one of its parameters", m.lineno + offset, hint)
-                check_calls(template, self, None, report, doc.layout.first_line, "error", exclude=set())
+                pending.append((template, rel, doc.layout.first_line, report))
+            else:
+                self._report(rel, report)
+        # Resolve signatures only once the entire catalog is available.
+        for template, rel, first_line, report in pending:
+            check_calls(template, self, None, report, first_line, "error", exclude=set())
             self._report(rel, report)
         self.components = {n: c for n, c in self.components.items() if owner.get(n) is not None}
 
@@ -369,7 +375,7 @@ def _fits(kind: str, want: str) -> bool:
 
 def check_calls(
     template: Any,
-    catalog: "ComponentCatalog",
+    catalog: "ComponentCatalog | None",
     data: dict[str, Any] | None,
     report: Report,
     first_line: int,
@@ -377,7 +383,7 @@ def check_calls(
     *,
     exclude: set[str],
 ) -> None:
-    """Compare each call to a shared component with the def: types of the values passed (BNG-543/544).
+    """Compare each call to a local or shared component with the def: types of the values passed (BNG-543/544).
 
     Missing and unknown props come from Kida's own call check (see layout.compile_source). Only values
     Plume can see are checked: literals, and names declared in @data. A param with no annotation is not
@@ -386,10 +392,15 @@ def check_calls(
     if mode == "off":
         return
     emit = report.error if mode == "error" else report.warn
+    signatures = dict(catalog.components) if catalog is not None else {}
+    for name, meta in template.def_metadata().items():
+        params = tuple(Param(p.name, p.is_required, p.annotation) for p in meta.params)
+        line = meta.lineno + first_line - 1
+        signatures[name] = Component(name, f"this file at line {line}", "", params, line)
     for n in _nodes(template.optimized_ast):
         if type(n).__name__ != "FuncCall" or type(n.func).__name__ != "Name":
             continue
-        comp = catalog.components.get(n.func.name)
+        comp = signatures.get(n.func.name)
         if comp is None or comp.name in exclude:
             continue
         bound: list[tuple[Param, Any]] = []

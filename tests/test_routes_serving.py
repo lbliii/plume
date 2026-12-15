@@ -113,3 +113,31 @@ def test_desktop_launch_cookie_gates_the_same_app(name):
             assert swap.status_code == 200 and "<html" not in swap.text
 
     asyncio.run(run())
+
+
+def test_query_inputs_over_http(tmp_path):
+    (tmp_path / "_data").mkdir()
+    (tmp_path / "_data" / "site.json").write_text('{"name": "Opal"}')
+    (tmp_path / "page.plume").write_text(
+        '@plume 1\ntitle = "Q"\n\n@data\n[site]\ntype = "any"\nshared = "site"\n\n'
+        '[n]\ntype = "int"\ninput = true\nquery = true\ndefault = 1\n\n@layout\n{{ site.name }} n={{ n }}\n'
+    )
+    app = route_app(tmp_path)
+
+    async def run():
+        async with TestClient(app) as client:
+            ok = await client.get("/?n=7")
+            assert ok.status == 200 and "Opal n=7" in ok.text
+            bad = await client.get("/?n=seven")
+            assert bad.status == 400 and "not a valid int" in bad.text
+
+    asyncio.run(run())
+
+
+def test_route_app_names_its_folder_for_desktop_bundles():
+    packaging = pytest.importorskip("chirp.packaging")
+    app = route_app(APPS_DIR / "store", managed_assets="bundle")
+    bundle = packaging.collect_bundle(app)
+    if not hasattr(bundle, "resource_dirs"):
+        pytest.skip("this Chirp does not collect loader folders yet")
+    assert (APPS_DIR / "store").resolve() in bundle.resource_dirs

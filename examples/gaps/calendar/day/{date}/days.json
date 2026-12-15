@@ -1,0 +1,305 @@
+{
+  "2026-12-01": {
+    "date": "2026-12-01",
+    "label": "Tuesday, December 1",
+    "prev": null,
+    "next": "2026-12-02",
+    "events": []
+  },
+  "2026-12-02": {
+    "date": "2026-12-02",
+    "label": "Wednesday, December 2",
+    "prev": "2026-12-01",
+    "next": "2026-12-03",
+    "events": []
+  },
+  "2026-12-03": {
+    "date": "2026-12-03",
+    "label": "Thursday, December 3",
+    "prev": "2026-12-02",
+    "next": "2026-12-04",
+    "events": [
+      {
+        "id": "e1",
+        "date": "2026-12-03",
+        "start": 540,
+        "end": 600,
+        "title": "Kiln firing",
+        "where": "Studio",
+        "hue": "#fff0c9",
+        "span": "9:00\u201310:00"
+      },
+      {
+        "id": "e2",
+        "date": "2026-12-03",
+        "start": 780,
+        "end": 840,
+        "title": "Lunch with Frederick",
+        "where": "Caf\u00e9 Prism",
+        "hue": "#d4fbef",
+        "span": "13:00\u201314:00"
+      }
+    ]
+  },
+  "2026-12-04": {
+    "date": "2026-12-04",
+    "label": "Friday, December 4",
+    "prev": "2026-12-03",
+    "next": "2026-12-05",
+    "events": []
+  },
+  "2026-12-05": {
+    "date": "2026-12-05",
+    "label": "Saturday, December 5",
+    "prev": "2026-12-04",
+    "next": "2026-12-06",
+    "events": []
+  },
+  "2026-12-06": {
+    "date": "2026-12-06",
+    "label": "Sunday, December 6",
+    "prev": "2026-12-05",
+    "next": "2026-12-07",
+    "events": []
+  },
+  "2026-12-07": {
+    "date": "2026-12-07",
+    "label": "Monday, December 7",
+    "prev": "2026-12-06",
+    "next": "2026-12-08",
+    "events": []
+  },
+  "2026-12-08": {
+    "date": "2026-12-08",
+    "label": "Tuesday, December 8",
+    "prev": "2026-12-07",
+    "next": "2026-12-09",
+    "events": [
+      {
+        "id": "e3",
+        "date": "2026-12-08",
+        "start": 600,
+        "end": 690,
+        "title": "Tumble Trek playtest",
+        "where": "Online",
+        "hue": "#cfe6ff",
+        "span": "10:00\u201311:30"
+      }
+    ]
+  },
+  "2026-12-09": {
+    "date": "2026-12-09",
+    "label": "Wednesday, December 9",
+    "prev": "2026-12-08",
+    "next": "2026-12-10",
+    "events": []
+  },
+  "2026-12-10": {
+    "date": "2026-12-10",
+    "label": "Thursday, December 10",
+    "prev": "2026-12-09",
+    "next": "2026-12-11",
+    "events": []
+  },
+  "2026-12-11": {
+    "date": "2026-12-11",
+    "label": "Friday, December 11",
+    "prev": "2026-12-10",
+    "next": "2026-12-12",
+    "events": []
+  },
+  "2026-12-12": {
+    "date": "2026-12-12",
+    "label": "Saturday, December 12",
+    "prev": "2026-12-11",
+    "next": "2026-12-13",
+    "events": [
+      {
+        "id": "e4",
+        "date": "2026-12-12",
+        "start": 660,
+        "end": 720,
+        "title": "Design review",
+        "where": "Studio",
+        "hue": "#f7d8ff",
+        "span": "11:00\u201312:00"
+      },
+      {
+        "id": "e5",
+        "date": "2026-12-12",
+        "start": 900,
+        "end": 990,
+        "title": "Darkroom",
+        "where": "Lab",
+        "hue": "#ffd9e4",
+        "span": "15:00\u201316:30"
+      }
+    ]
+  },
+  "2026-12-13": {
+    "date": "2026-12-13",
+    "label": "Sunday, December 13",
+    "prev": "2026-12-12",
+    "next": "2026-12-14",
+    "events": []
+  },
+  "2026-12-14": {
+    "date": "2026-12-14",
+    "label": "Monday, December 14",
+    "prev": "2026-12-13",
+    "next": "2026-12-15",
+    "events": []
+  },
+  "2026-12-15": {
+    "date": "2026-12-15",
+    "label": "Tuesday, December 15",
+    "prev": "2026-12-14",
+    "next": "2026-12-16",
+    "events": []
+  },
+  "2026-12-16": {
+    "date": "2026-12-16",
+    "label": "Wednesday, December 16",
+    "prev": "2026-12-15",
+    "next": "2026-12-17",
+    "events": []
+  },
+  "2026-12-17": {
+    "date": "2026-12-17",
+    "label": "Thursday, December 17",
+    "prev": "2026-12-16",
+    "next": "2026-12-18",
+    "events": [
+      {
+        "id": "e6",
+        "date": "2026-12-17",
+        "start": 570,
+        "end": 630,
+        "title": "Jelly Jaunt build",
+        "where": "Online",
+        "hue": "#cfe6ff",
+        "span": "9:30\u201310:30"
+      }
+    ]
+  },
+  "2026-12-18": {
+    "date": "2026-12-18",
+    "label": "Friday, December 18",
+    "prev": "2026-12-17",
+    "next": "2026-12-19",
+    "events": []
+  },
+  "2026-12-19": {
+    "date": "2026-12-19",
+    "label": "Saturday, December 19",
+    "prev": "2026-12-18",
+    "next": "2026-12-20",
+    "events": []
+  },
+  "2026-12-20": {
+    "date": "2026-12-20",
+    "label": "Sunday, December 20",
+    "prev": "2026-12-19",
+    "next": "2026-12-21",
+    "events": []
+  },
+  "2026-12-21": {
+    "date": "2026-12-21",
+    "label": "Monday, December 21",
+    "prev": "2026-12-20",
+    "next": "2026-12-22",
+    "events": []
+  },
+  "2026-12-22": {
+    "date": "2026-12-22",
+    "label": "Tuesday, December 22",
+    "prev": "2026-12-21",
+    "next": "2026-12-23",
+    "events": []
+  },
+  "2026-12-23": {
+    "date": "2026-12-23",
+    "label": "Wednesday, December 23",
+    "prev": "2026-12-22",
+    "next": "2026-12-24",
+    "events": []
+  },
+  "2026-12-24": {
+    "date": "2026-12-24",
+    "label": "Thursday, December 24",
+    "prev": "2026-12-23",
+    "next": "2026-12-25",
+    "events": [
+      {
+        "id": "e7",
+        "date": "2026-12-24",
+        "start": 1080,
+        "end": 1260,
+        "title": "Winter dinner",
+        "where": "Home",
+        "hue": "#fff0c9",
+        "span": "18:00\u201321:00"
+      }
+    ]
+  },
+  "2026-12-25": {
+    "date": "2026-12-25",
+    "label": "Friday, December 25",
+    "prev": "2026-12-24",
+    "next": "2026-12-26",
+    "events": []
+  },
+  "2026-12-26": {
+    "date": "2026-12-26",
+    "label": "Saturday, December 26",
+    "prev": "2026-12-25",
+    "next": "2026-12-27",
+    "events": []
+  },
+  "2026-12-27": {
+    "date": "2026-12-27",
+    "label": "Sunday, December 27",
+    "prev": "2026-12-26",
+    "next": "2026-12-28",
+    "events": []
+  },
+  "2026-12-28": {
+    "date": "2026-12-28",
+    "label": "Monday, December 28",
+    "prev": "2026-12-27",
+    "next": "2026-12-29",
+    "events": []
+  },
+  "2026-12-29": {
+    "date": "2026-12-29",
+    "label": "Tuesday, December 29",
+    "prev": "2026-12-28",
+    "next": "2026-12-30",
+    "events": []
+  },
+  "2026-12-30": {
+    "date": "2026-12-30",
+    "label": "Wednesday, December 30",
+    "prev": "2026-12-29",
+    "next": "2026-12-31",
+    "events": []
+  },
+  "2026-12-31": {
+    "date": "2026-12-31",
+    "label": "Thursday, December 31",
+    "prev": "2026-12-30",
+    "next": null,
+    "events": [
+      {
+        "id": "e8",
+        "date": "2026-12-31",
+        "start": 1260,
+        "end": 1440,
+        "title": "Year-end party",
+        "where": "Rooftop",
+        "hue": "#e7e0ff",
+        "span": "21:00\u201324:00"
+      }
+    ]
+  }
+}
