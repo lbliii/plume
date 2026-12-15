@@ -41,3 +41,28 @@ To run it, install a Chirp checkout with the [companion extension](https://githu
 The `@islands` section follows `@interactions` and precedes `@live` and `@keep`. Declare typed fields and handlers. Use `plume-text` to show a value. Files declaring islands reject raw Alpine expressions and executable script tags. Keep sensitive data out of browser state.
 
 The compiler can validate an island without the host. A standalone render or a static build does not run the island runtime.
+
+## Give a disclosure motion
+
+The motion preview works with [local bindings](/docs/interactions/) and plain HTML. Use the same boolean for the button and the panel. Replace the layout in the profile example with this markup.
+
+```html
+<button id="profile" type="button" aria-controls="elevation"
+        aria-expanded="false" data-plume-expanded="expanded">Elevation profile</button>
+<aside id="elevation" hidden data-plume-show="expanded" data-plume-motion="panel-end">
+  <ul data-plume-group="cascade">
+    <li data-plume-motion="rise">Summit · 3240 m</li>
+    <li data-plume-motion="rise">Camp · 2860 m</li>
+  </ul>
+</aside>
+```
+
+Open and immediately close the panel. The slide reverses while the accessible state changes at once. Turn on reduced motion and repeat. The same controls work with no slide or stagger. An island can use a motion recipe alongside `plume-show` instead. Alpine owns visibility on that path.
+
+```sh
+plume check --strict examples/motion
+plume serve examples/motion
+plume render --document examples/motion-study/page.plume > bloom.html
+```
+
+The gallery connects the same print across routes. Bloom is a standalone scene with a draggable illustration and keyboard controls. See the [motion guide and diagrams](https://github.com/lbliii/plume/blob/master/docs/motion.md) for the recipes, integration points and limits.

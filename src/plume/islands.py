@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
+from plume.motion import PRESENCE
 from plume.diagnostics import Report, did_you_mean
 from plume.model import Layout, PlumeDocument, PostEffect
 from plume.types import OptionalOf, RecordRef, Scalar
@@ -570,6 +571,11 @@ def _rewrite(doc: PlumeDocument, els: list[Element], by_id: dict[str, int], gett
                     edits.setdefault(j, []).append(f'x-text="{target}"')
                 elif kind == "show":
                     edits.setdefault(j, []).append(f'x-show="{target}"')
+                    if els[j].attrs.get("data-plume-motion") in PRESENCE:
+                        edits[j].extend([
+                            'x-transition:enter="plume-moving"', 'x-transition:enter-start="plume-away"',
+                            'x-transition:leave="plume-moving"', 'x-transition:leave-end="plume-away"',
+                        ])
                     start = conf["init"].get(fname, False) if fname in static else None
                     if start is not None and bool(start) == neg and "style" not in els[j].attrs:
                         edits[j].append('style="display: none"')

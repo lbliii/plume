@@ -36,6 +36,7 @@
     const tpl = d.createElement("template");
     tpl.innerHTML = html; // template content is inert: scripts in a fragment never run
     const nodes = [...tpl.content.childNodes];
+    const after = mode !== "none" && window.PlumeMotion?.beforeSwap?.(r.start.parentElement);
     const clear = () => { while (r.start.nextSibling && r.start.nextSibling !== r.end) r.start.nextSibling.remove(); };
     switch (mode) {
       case "none": return true;
@@ -48,6 +49,7 @@
       default: clear(); r.end.before(tpl.content); // outerHTML and innerHTML replace the block
     }
     for (const n of nodes) if (n.nodeType === 1) runInits(n);
+    if (after) after(nodes);
     emit(r.start.parentNode, "after-swap", { region: name, nodes });
     return true;
   }

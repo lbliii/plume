@@ -11,6 +11,7 @@ says how to fix it. Codes:
 * BNG-250..253  load = ... entries in @data
 * BNG-6xx  the @live block (live data subscriptions)
 * BNG-7xx  the @islands block (islands.py)
+* BNG-901  motion attributes (motion.py)
 """
 
 from dataclasses import dataclass, field

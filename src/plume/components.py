@@ -50,6 +50,7 @@ from kida.tokens import TokenType
 
 from plume import layout as layout_mod
 from plume import validate
+from plume import motion
 from plume.diagnostics import Report, did_you_mean
 from plume.parser import parse
 from plume.types import DictOf, ListOf, OptionalOf, RecordRef, Scalar
@@ -94,6 +95,7 @@ class ComponentCatalog:
     sources: dict[str, str] = field(default_factory=dict)  # loader name -> Kida source (imports included)
     issues: list[ComponentIssue] = field(default_factory=list)
     env: SandboxedEnvironment | None = None
+    motion_attrs: dict[str, frozenset[str]] = field(default_factory=dict, init=False)
 
     # -- loading -----------------------------------------------------------
 
@@ -111,6 +113,7 @@ class ComponentCatalog:
         base_env = layout_mod.make_environment()
         reserved = layout_mod.reserved_names(base_env)
         parsed: dict[str, tuple[Path, Any, layout_mod.TagScan]] = {}  # stem -> path, document, scan
+        features: dict[str, frozenset[str]] = {}
         if folder.is_dir():
             for path in sorted(folder.iterdir()):
                 rel = f"{COMPONENTS_DIR}/{path.name}"
@@ -128,6 +131,8 @@ class ComponentCatalog:
                     continue
                 report = Report()
                 doc = parse(path.read_text(encoding="utf-8"), report, path)
+                if doc is not None:
+                    features[stem] = motion.check(doc.layout.source, report, doc.layout.first_line)
                 self._report(rel, report)
                 if doc is None:
                     continue
@@ -164,6 +169,19 @@ class ComponentCatalog:
             used = {n for n in references(doc.layout.source, set(owner)) if n not in own}
             deps[stem] = {owner[n] for n in used}
             imports[stem] = import_prefix({n: owner[n] for n in used})
+        # Propagate through the same imports that Kida uses, including nested calls.
+        parents: dict[str, set[str]] = {}
+        for stem, used in deps.items():
+            for child in used:
+                parents.setdefault(child, set()).add(stem)
+        pending_motion = [stem for stem in parsed if features[stem]]
+        while pending_motion:
+            child = pending_motion.pop()
+            for parent in parents.get(child, ()):
+                if not features[child] <= features[parent]:
+                    features[parent] |= features[child]
+                    pending_motion.append(parent)
+        self.motion_attrs = {name: features[stem] for name, stem in owner.items() if features[stem]}
         cyclic = _cycles(deps)
         for stem in sorted(cyclic):
             path, doc, _ = parsed[stem]

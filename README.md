@@ -75,6 +75,8 @@ Review compares rendered HTML and named blocks for known inputs. Test other stat
 
 ## Choose a starting point
 
+[Plume Motion](docs/motion.md) covers panels, cascades and shared artwork in the [print gallery](examples/motion).
+
 | Goal | Start here |
 | --- | --- |
 | Add a button that works offline | [Local state](https://lbliii.github.io/plume/docs/interactions/) |

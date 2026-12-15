@@ -1,0 +1,32 @@
+@plume 1
+title = "Print artwork"
+
+@layout
+{% def art(key: str) %}
+<svg class="art" viewBox="0 0 400 500" aria-hidden="true" data-plume-share="print" data-plume-key="{{ key }}">
+{% if key == "tidal" %}
+  <rect width="400" height="500" fill="#082c59"/>
+  <g transform="translate(20 7) scale(.92)" fill="none" stroke="#91eafa" stroke-width="1.6">
+    {% for n in range(92) %}
+    <ellipse rx="{{ 195 - n * 0.7 }}" ry="77" transform="translate({{ 145 + n }} {{ 330 - n * 1.8 }}) rotate({{ n * 1.6 - 57 }})"/>
+    {% end %}
+  </g>
+{% elif key == "eclipse" %}
+  <rect width="400" height="500" fill="#fa5228"/>
+  <circle cx="200" cy="245" r="160" fill="#491333"/>
+  <clipPath id="sun"><circle cx="239" cy="245" r="149"/></clipPath>
+  <g clip-path="url(#sun)" stroke="#ffdb9b">
+    {% for n in range(56) %}
+    <path d="M70 {{ 93 + n * 5.6 }}h330" stroke-width="{{ 1 + n * 0.06 }}"/>
+    {% end %}
+  </g>
+  <circle cx="175" cy="222" r="93" fill="#491333"/>
+{% else %}
+  <rect width="400" height="500" fill="#d5ea78"/>
+  {% for n in range(79) %}
+  <path d="M-10 {{ 420 - n * 1.93 }} C128 {{ 470 - n * 6.4 }} 278 {{ 130 + n * 5.12 }} 410 {{ 80 + n * 2.43 }}" stroke="#143b32" fill="none" stroke-width="2.2"/>
+  {% end %}
+  <circle cx="293" cy="97" r="48" fill="#143b32"/>
+{% end %}
+</svg>
+{% end %}

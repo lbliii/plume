@@ -1,0 +1,44 @@
+@plume 1
+title = "Form Studies"
+
+@layout
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f5f2eb; color: #201f1c; font: 16px/1.5 system-ui,sans-serif }
+main { width: min(90%,1120px); margin: 0 auto }
+header, footer, .caption, .spec { display:flex; align-items:center; justify-content:space-between; gap:12px }
+header { padding: 32px 0 24px; border-bottom:1px solid #c6c2b9 }
+a { text-decoration:none; color:inherit }
+a:focus-visible, button:focus-visible { outline:3px solid #3161c9; outline-offset:5px }
+.brand, h1, h2, .caption { font:normal clamp(30px,5vw,68px)/1 Georgia,serif; letter-spacing:-.055em; margin:0 }
+.brand { display:flex; align-items:center; gap:.28em }
+.stamp { width:.88em; aspect-ratio:1; background:repeating-conic-gradient(currentColor 0deg 9deg,transparent 9deg 18deg); border-radius:50%; mask:radial-gradient(circle,transparent 23%,black 24%) }
+small,footer { font:12px/1.4 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.09em }
+footer { padding:20px 0 32px; border-top:1px solid #c6c2b9 }
+.collection,.detail { display:grid; gap:3%; margin:clamp(24px,4vw,56px) 0 }
+.collection { grid-template-columns:repeat(3,1fr) }
+.detail { grid-template-columns:42% 48%; justify-content:space-between; align-items:center }
+.art { display:block; width:100%; aspect-ratio:4/5 }
+.caption { font-size:clamp(24px,3vw,40px); padding:18px 0 8px }
+.caption span { font:20px system-ui }
+h1 { margin:16px 0 24px; font-size:clamp(52px,8vw,95px) }
+p { max-width:34ch; color:#554f47; margin:0 0 28px }
+button,.return { font:inherit; color:inherit; background:none; border:0; padding:12px 0; cursor:pointer }
+button { background:#201f1c; color:#fffdf8; border-radius:30px; padding:12px 22px }
+.actions { display:flex; gap:24px; align-items:center; flex-wrap:wrap }
+aside { position:fixed; inset:0 0 0 auto; width:min(380px,100%); padding:32px; background:#fffdf8; box-shadow:-12px 0 48px #2618091c; overflow:auto; z-index:1 }
+h2 { font-size:36px; margin:36px 0 }
+.spec { border-top:1px solid #ccc7bf; padding:16px 0 }
+@media(max-width:620px) {
+  header small,footer span:last-child { display:none }
+  .collection,.detail { grid-template-columns:1fr; gap:30px }
+  .collection .art,.detail .art { max-height:53vh; width:auto; max-width:100%; margin:auto }
+  .caption { border-bottom:1px solid #c6c2b9; padding-bottom:20px }
+  .actions { gap:16px }
+}
+</style>
+<main data-plume-navigation="fade">
+  <header><a href="/" class="brand"><span class="stamp"></span>Form Studies</a><small>Print collection · 01—03</small></header>
+  {% block content %}{% end %}
+  <footer><span>Limited editions</span><span>Printed on uncoated stock</span></footer>
+</main>

@@ -4,14 +4,20 @@
   "use strict";
   const scope = "[data-plume-local]";
   const mounted = new WeakMap();
-  function paint(root, values) {
-    for (const node of root.querySelectorAll("[data-plume-text],[data-plume-show],[data-plume-pressed]")) {
+  function paint(root, values, trigger) {
+    for (const node of root.querySelectorAll("[data-plume-text],[data-plume-show],[data-plume-pressed],[data-plume-expanded]")) {
       if (node.closest(scope) !== root) continue;
-      const {plumeText: text, plumeShow: show, plumePressed: pressed} = node.dataset;
+      const {plumeText: text, plumeShow: show, plumePressed: pressed, plumeExpanded: expanded} = node.dataset;
       if (text && Object.hasOwn(values, text) && node.textContent !== String(values[text])) {
         node.textContent = String(values[text]);
       }
-      if (show && Object.hasOwn(values, show)) node.hidden = !values[show];
+      if (show && Object.hasOwn(values, show)) {
+        const motion = window.PlumeMotion;
+        if (typeof motion?.show === "function" && node.hasAttribute("data-plume-motion") && (trigger || !node.hidden)) {
+          motion.show(node, values[show], trigger);
+        } else node.hidden = !values[show];
+      }
+      if (expanded && Object.hasOwn(values, expanded)) node.setAttribute("aria-expanded", String(values[expanded]));
       if (pressed && Object.hasOwn(values, pressed)) node.setAttribute("aria-pressed", String(values[pressed]));
     }
   }
@@ -37,7 +43,7 @@
       const key = action[2];
       if (event.type === "submit" || event.type === "click") event.preventDefault();
       values[key] = action.length === 4 ? action[3] : !values[key];
-      paint(root, values);
+      paint(root, values, el);
       el.dispatchEvent(new CustomEvent("plume:state", {bubbles:true, detail:{name:key, value:values[key]}}));
       return;
     }

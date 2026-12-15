@@ -10,7 +10,7 @@ from pathlib import Path
 
 from kida import SandboxedEnvironment, Template, TemplateError
 
-from plume import enhance, local
+from plume import enhance, local, motion
 from plume import components as components_mod
 from plume import layout as layout_mod
 from plume import regions as regions_mod
@@ -33,6 +33,7 @@ class Analysis:
     template: Template | None  # the layout alone, compiled; None if it did not compile
     layout_source: str | None = None  # what Kida compiled: the layout, with component imports in front
     islands: dict[str, dict] | None = None  # island name -> config for chirp.ext.alpine_islands
+    motion_attrs: frozenset[str] = frozenset()
 
 
 def analyze(
@@ -64,6 +65,7 @@ def analyze(
     name = (path.name if path else "page") + ".html"
     scan = layout_mod.scan_tags(doc.layout.source)
     source = doc.layout.source
+    motion_attrs = motion.check(source, report, doc.layout.first_line)
     names: frozenset[str] = frozenset()
     if components is not None and components.components:
         names = components.names
@@ -76,6 +78,8 @@ def analyze(
                 "rename it here, or delete the shared one; components and page names share one namespace",
             )
         used = components.referenced(source) - clash
+        for component in used:
+            motion_attrs |= components.motion_attrs.get(component, frozenset())
         source = components.prefix_for(used) + source
     template = layout_mod.compile_source(env, source, name, doc.layout.first_line, report, names)
     if template is not None and validate.check_tags(doc, scan, report):
@@ -96,8 +100,8 @@ def analyze(
             doc = islands_mod.apply_plan(doc, plan)
             source = prefix + doc.layout.source
             template = layout_mod.compile_source(env, source, name, doc.layout.first_line, report, names)
-            return Analysis(report, doc, template, layout_source=source, islands=plan.configs)
-    return Analysis(report, doc, template, layout_source=source)
+            return Analysis(report, doc, template, layout_source=source, islands=plan.configs, motion_attrs=motion_attrs)
+    return Analysis(report, doc, template, layout_source=source, motion_attrs=motion_attrs)
 
 
 class Page:
@@ -118,10 +122,12 @@ class Page:
         base_dir: Path | None,
         layout_source: str | None = None,
         shared: SharedData | None = None,
+        motion_attrs: frozenset[str] | None = None,
     ) -> None:
         self.document = document
         self.local_config = local.manifest(document)
         self._layout_source = layout_source if layout_source is not None else document.layout.source
+        self.motion_attrs = motion_attrs if motion_attrs is not None else motion.check(self._layout_source, report)
         self._shared = shared
         self.report = report
         self._template = template
@@ -142,7 +148,7 @@ class Page:
         result = analyze(text, path, base_dir=base_dir, env=env, shared=shared)
         if not result.report.ok or result.document is None or result.template is None:
             raise PlumeError(result.report, str(path) if path else None)
-        page = cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None), shared=shared)
+        page = cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None), shared=shared, motion_attrs=result.motion_attrs)
         page._islands = result.islands or {}
         return page
 
@@ -372,6 +378,8 @@ class Page:
     def template_source(self) -> str:
         """The standalone page as plain Kida source, for hosts that own a Kida environment."""
         body = local.wrap(self._layout_source, self.local_config)
+        if self.motion_attrs:
+            body += motion.inline(motion.NAVIGATION in self.motion_attrs)
         return layout_mod.wrap_document(body + (local.runtime_tag() if self.local_config else ""))
 
     def document_template(self) -> Template:

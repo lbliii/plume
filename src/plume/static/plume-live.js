@@ -110,9 +110,11 @@
     if (msg.m === "resync") { resync(c, sub); return; }
     var el = document.getElementById(sub.el);
     if (!el) return;
+    var after = window.PlumeMotion?.beforeSwap?.(el, true);
     if (msg.m === "append") el.insertAdjacentHTML("beforeend", msg.html);
     else el.innerHTML = msg.html;
     trim(el, sub.keep);
+    if (after) after();
     el.dispatchEvent(new CustomEvent("plume:live", { bubbles: true, detail: { sub: msg.s, mode: msg.m } }));
   }
 

@@ -1,0 +1,151 @@
+@plume 1
+title = "Bloom · Form Studies"
+
+@data
+[details]
+type = "bool"
+state = true
+value = false
+
+@layout
+<style>
+* { box-sizing:border-box }
+body { background:#f6f3eb; color:#24201d; font:16px/1.55 system-ui,sans-serif; margin:0 }
+main { max-width:1150px; width:90%; margin:auto }
+header,footer,.row,.actions { display:flex; justify-content:space-between; align-items:center; gap:12px }
+header,footer { padding:20px 0; font:12px/1.6 ui-monospace,monospace; letter-spacing:.09em; text-transform:uppercase }
+header { border-bottom:1px solid #ccc4ba }
+footer { border-top:1px solid #ccc4ba }
+article { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) minmax(250px,.85fr); gap:7%; padding:5% 0 }
+svg { width:100%; display:block; touch-action:pan-y; cursor:ew-resize }
+g { transform-origin:250px 250px }
+h1,h2 { font:normal clamp(70px,10vw,130px)/1 Georgia,serif; margin:0; letter-spacing:-.065em }
+p { color:#5b534a; max-width:36ch; margin:18px 0 30px }
+label { display:flex; justify-content:space-between; font-weight:500 }
+output { font-variant-numeric:tabular-nums }
+input { margin:6px 0 18px; width:100%; height:38px; accent-color:#b43515; cursor:ew-resize }
+button { font:inherit; padding:11px 19px; background:#231f1c; color:#fcf8eb; border:1px solid #231f1c; cursor:pointer; border-radius:36px }
+#inspect { color:inherit; background:transparent }
+button:focus-visible,input:focus-visible { outline:3px solid #3875a3; outline-offset:4px }
+.actions { justify-content:flex-start; flex-wrap:wrap }
+aside { position:fixed; z-index:1; inset:0 0 0 auto; background:#fffef8; padding:32px; width:min(410px,100%); box-shadow:-20px 0 70px #32190424; overflow:auto }
+h2 { font-size:46px; margin:36px 0 20px }
+.row { padding:15px 0; border-top:1px solid #ccc4ba }
+@media(max-width:620px) {
+  article { grid-template-columns:1fr; gap:24px; padding:24px 0 }
+  svg { max-height:43vh }
+  p { margin:12px 0 18px }
+  header,footer { font-size:10px }
+}
+</style>
+<main>
+  <header><span>Form Studies</span><span>Interactive edition · 01</span></header>
+  <article data-plume-scene="bloom">
+    <svg viewBox="0 0 500 500" role="img" aria-label="A rosette of interlocking vermilion petals on dark plum paper">
+      <rect width="500" height="500" fill="#35152f"/>
+      <g class="outer" stroke="#ff7146" stroke-width="1.6" fill="none">
+        {% for n in range(60) %}
+        <ellipse cx="250" cy="153" rx="68" ry="116" transform="rotate({{ n * 6 }} 250 250)"/>
+        {% end %}
+      </g>
+      <g class="inner" stroke="#ffd588" stroke-width="1.15" fill="none">
+        {% for n in range(36) %}
+        <ellipse cx="250" cy="182" rx="40" ry="82" transform="rotate({{ n * 10 }} 250 250)"/>
+        {% end %}
+      </g>
+      <circle cx="250" cy="250" r="32" fill="#ff6740"/>
+    </svg>
+    <div>
+      <h1>Bloom</h1>
+      <p>Two rings of petals turn in opposite directions. The lines meet, separate and meet again.</p>
+      <div id="controls" hidden>
+        <label for="spread">Petal spread <output for="spread">50%</output></label>
+        <input type="range" id="spread" value="50" min="0" max="100">
+      </div>
+      <div class="actions">
+        <button id="release" type="button" data-plume-motion="press" hidden>Release</button>
+        <button id="inspect" type="button" aria-controls="notes" aria-expanded="false"
+                data-plume-expanded="details" data-plume-motion="press">Print notes</button>
+      </div>
+    </div>
+  </article>
+  <aside id="notes" hidden aria-label="Print notes" data-plume-show="details" data-plume-motion="panel-end">
+    <button id="close" type="button">Close ×</button>
+    <h2>Print notes</h2>
+    <p>Every petal is an ellipse. Rotating each copy by a few degrees creates the woven edge.</p>
+    <div data-plume-group="cascade">
+      <div class="row" data-plume-motion="rise">Outer ring <span>60 petals</span></div>
+      <div class="row" data-plume-motion="rise">Inner ring <span>36 petals</span></div>
+      <div class="row" data-plume-motion="rise">Colors <span>Plum · Fire · Gold</span></div>
+    </div>
+  </aside>
+  <footer><span>Bloom</span><span>Geometric studies</span></footer>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  window.PlumeMotion?.register("bloom", ({root, animate, signal}) => {
+    const svg = root.querySelector("svg");
+    const input = root.querySelector("input");
+    const controls = root.querySelector("#controls");
+    const output = root.querySelector("output");
+    const release = root.querySelector("#release");
+    const tracks = [".outer", ".inner"].map((selector, i) => {
+      const frames = i ? ["rotate(42deg) scale(.65)", "rotate(-42deg) scale(1.28)"]
+                       : ["rotate(-25deg) scale(.74)", "rotate(25deg) scale(1.13)"];
+      const track = animate(svg.querySelector(selector), {transform:frames}, {duration:1000,fill:"both"});
+      track.pause();
+      return track;
+    });
+    let frame = 0;
+    function seek(value) {
+      input.value = Math.round(value);
+      output.value = input.value + "%";
+      for (const track of tracks) track.currentTime = 10 * value;
+    }
+    function unwind() {
+      cancelAnimationFrame(frame);
+      const displacement = Number(input.value) - 50 || 44;
+      const start = performance.now();
+      function step(now) {
+        const t = Math.max(0, (now-start)/1000);
+        if (t > 1.15) { seek(50); return; }
+        seek(50 + displacement * Math.exp(-5*t) * (Math.cos(14*t) + 5/14 * Math.sin(14*t)));
+        frame = requestAnimationFrame(step);
+      }
+      frame = requestAnimationFrame(step);
+    }
+    function drag(e) {
+      if (!svg.hasPointerCapture(e.pointerId)) return;
+      cancelAnimationFrame(frame);
+      const box = svg.getBoundingClientRect();
+      seek(Math.max(0,Math.min(100,(e.clientX-box.left)/box.width*100)));
+    }
+    input.addEventListener("input", () => { cancelAnimationFrame(frame); seek(Number(input.value)); }, {signal});
+    svg.addEventListener("pointerdown", e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      svg.setPointerCapture(e.pointerId);
+      drag(e);
+    }, {signal});
+    svg.addEventListener("pointermove", drag, {signal});
+    svg.addEventListener("pointerup", e => { if (svg.hasPointerCapture(e.pointerId)) unwind(); }, {signal});
+    release.addEventListener("click", unwind, {signal});
+    controls.hidden = release.hidden = false;
+    seek(50);
+    return () => { cancelAnimationFrame(frame); controls.hidden = release.hidden = true; };
+  });
+}, {once:true});
+</script>
+
+@interactions
+[inspect]
+on = "click"
+element = "inspect"
+do = "toggle"
+state = "details"
+
+[close]
+on = "click"
+element = "close"
+do = "set"
+state = "details"
+to = false
