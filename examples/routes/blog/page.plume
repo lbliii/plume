@@ -12,12 +12,12 @@ excerpt = "str"
 body = "str"
 
 [posts]
-type = "list[Post]"
-file = "posts.json"
+type = "dict[str, Post]"
+shared = "posts"
 
 @layout
 <section class="grid">
-{% for p in posts %}
+{% for p in posts.values() %}
   <article class="glass" style="padding:22px 24px">
     <div class="muted" style="font-size:13px">{{ p.date }} · <a href="/author/{{ p.author }}">{{ p.author }}</a></div>
     <h2><a href="/post/{{ p.slug }}">{{ p.title }}</a></h2>

@@ -1,4 +1,4 @@
-"""Python data loaders: the read side of a live app. Draft (desktop blocker 1).
+"""Python data loaders: the read side of a live app. Plume 0.3 preview.
 
 A page names a loader; the app registers it in Python; the route tree calls it on
 every GET render and hands the value to the template, checked against the declared type.
@@ -20,7 +20,7 @@ every GET render and hands the value to the template, checked against the declar
     app = route_app("myapp", loaders=loaders, services=db)
 
 Plume never imports Python it finds in a route tree by itself. A host passes the
-registry; the plume CLI loads the app root's loaders.py (the same rule as forms'
+registry; the CLI requires --trust-loaders for offline commands to import the app root's loaders.py (the same rule as forms'
 actions.py), and nothing below the root.
 """
 
@@ -140,7 +140,7 @@ class Loaders:
         out = fn(ctx) if takes_ctx else fn()
         if inspect.isawaitable(out):
             out = _run_sync(out, f"keys for {param!r}")
-        return [str(v) for v in out]  # type: ignore[union-attr]
+        return [str(v) for v in out]
 
     # -- calling ---------------------------------------------------------
 
@@ -252,21 +252,21 @@ def load_app_module(root: str | Path) -> AppModule:
     if not path.is_file():
         return AppModule()
     if path.is_symlink():
-        return AppModule(error=("BNG-575", f"{LOADERS_FILE} is a symlink; Plume only runs a real file at the app root"))
+        return AppModule(error=("BNG-765", f"{LOADERS_FILE} is a symlink; Plume only runs a real file at the app root"))
     modname = f"_plume_app_loaders_{abs(hash(str(path.resolve())))}"
     spec = importlib.util.spec_from_file_location(modname, path)
     if spec is None or spec.loader is None:
-        return AppModule(error=("BNG-575", f"cannot import {LOADERS_FILE}"))
+        return AppModule(error=("BNG-765", f"cannot import {LOADERS_FILE}"))
     module = importlib.util.module_from_spec(spec)
     sys.modules[modname] = module
     try:
         spec.loader.exec_module(module)
     except Exception as e:  # noqa: BLE001 - any import failure is a check failure
         sys.modules.pop(modname, None)
-        return AppModule(error=("BNG-575", f"{LOADERS_FILE} failed to import: {type(e).__name__}: {e}"))
+        return AppModule(error=("BNG-765", f"{LOADERS_FILE} failed to import: {type(e).__name__}: {e}"))
     registry = getattr(module, "loaders", None)
     if not isinstance(registry, Loaders):
-        return AppModule(error=("BNG-576", f"{LOADERS_FILE} must define loaders = Loaders()"))
+        return AppModule(error=("BNG-766", f"{LOADERS_FILE} must define loaders = Loaders()"))
     return AppModule(registry, getattr(module, "services", None))
 
 

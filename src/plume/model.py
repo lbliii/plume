@@ -42,11 +42,27 @@ class FileSource:
 
 
 @dataclass(frozen=True, slots=True)
+class SharedSource:
+    """The value is read from the app's shared data folder, _data/ at the app root.
+
+    name is the file's path inside _data/ without its extension ("docs/sections").
+    pick works as it does for FileSource.
+    """
+
+    name: str
+    pick: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class InputSource:
-    """The host (a Chirp route, a test) supplies the value at render time."""
+    """The host (a Chirp route, a test) supplies the value at render time.
+
+    With query, the value can also come from the URL's query string (?name=value).
+    """
 
     has_default: bool = False
     default: object = None
+    query: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,7 +76,7 @@ class LoaderSource:
     args: tuple[str, ...] = ()
 
 
-type ValueSource = LiteralSource | FileSource | InputSource | LoaderSource
+type ValueSource = LiteralSource | FileSource | SharedSource | InputSource | LoaderSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +101,7 @@ class PostEffect:
 
 @dataclass(frozen=True, slots=True)
 class SetEffect:
-    """Change a page-state value in the browser. Compiled in milestone two."""
+    """Change a page-state value in the browser."""
 
     state: str
     to: object
@@ -93,7 +109,7 @@ class SetEffect:
 
 @dataclass(frozen=True, slots=True)
 class ToggleEffect:
-    """Flip a page-state bool in the browser. Compiled in milestone two."""
+    """Flip a page-state bool in the browser."""
 
     state: str
 

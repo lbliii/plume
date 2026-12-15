@@ -1,0 +1,10 @@
+@plume 1
+title = "T"
+
+@data
+[or]
+type = "list[str]"
+value = ["a"]
+
+@layout
+<main>{% for r in or %}{{ r }}{% end %}</main>

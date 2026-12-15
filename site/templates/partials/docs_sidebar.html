@@ -1,0 +1,8 @@
+{# The catalog rail already lists every guide in this flat collection. #}
+{% from "components/doc_rails.html" import sidebar %}
+{% call sidebar(cls="chirp-theme-docs-nav", aria_label="Documentation overview") %}
+  <a class="fura-sidebar__link chirp-theme-docs-nav__link chirp-theme-docs-nav__leaf-link"
+     href="/docs/"{{ route_link_attrs("/docs/") | html_attrs }}>
+    <span class="fura-sidebar__label chirp-theme-docs-nav__label">All guides</span>
+  </a>
+{% end %}

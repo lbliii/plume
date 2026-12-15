@@ -1,0 +1,16 @@
+@plume 1
+title = "view_start"
+lang = "en"
+
+@layout
+{% def view_start() %}<article class="case" data-page="start" data-title="Get started">
+<section class="subhero"><div class="art valley" aria-hidden="true"><img src="/_site/day.svg" alt=""><img src="/_site/dusk.svg" alt=""><img src="/_site/night.svg" alt=""><div class="foilwork"></div><div class="veil"></div></div><div class="wrap"><div class="label">{{ icon("onboarding") }} Get started</div><h1>Try Furatena<br><em>on your machine.</em></h1><p class="lead">Use the Furatena documentation site as a working example. Browse it, edit a guide, then run the evaluation suite.</p><div class="actions"><a class="btn" href="/start#example">Set up locally {{ icon("arrow") }}</a><a class="textlink" href="https://github.com/lbliii/furatena">View GitHub {{ icon("go") }}</a></div></div></section>
+<section class="wrap study" id="example" data-anchor="example"><div><div class="label">From a checkout</div><h2>Run the example catalog.</h2><p>You’ll need Git, uv and free-threaded Python 3.14. Run the evaluation in another terminal from the same directory while the site is running.</p><a class="source" href="/docs/installation">Installation guide {{ icon("arrow") }}</a></div>
+<div class="frame example" data-tabs><div class="tabs"><button>Setup</button><button>Serve</button><button id="evaluate" data-route-tab>Evaluate</button></div>
+<section data-panel><h3>Clone the repository</h3><p>Install the development dependencies from the project root.</p><div class="code"><code>git clone https://github.com/lbliii/furatena.git
+cd furatena
+uv sync --group dev</code><button aria-label="Copy setup commands">{{ icon("copy") }}</button></div></section>
+<section data-panel><h3>Preview the site</h3><p>Open the local URL printed in the terminal. Look for the installation guide in search.</p><div class="code"><code>PYTHON_GIL=0 uv run fura serve</code><button aria-label="Copy serve command">{{ icon("copy") }}</button></div></section>
+<section data-panel><h3>Check the evidence</h3><p>Inspect the known questions and ranking results. This local check requires no model key.</p><div class="code"><code>PYTHON_GIL=0 uv run fura evals --json</code><button aria-label="Copy evaluation command">{{ icon("copy") }}</button></div></section>
+</div></section>
+</article>{% end %}

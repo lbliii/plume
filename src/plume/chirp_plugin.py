@@ -37,8 +37,17 @@ _log = logging.getLogger("plume")
 class PlumeLoader:
     """A Kida loader over loaded pages."""
 
-    def __init__(self, sources: Mapping[str, str]) -> None:
+    def __init__(self, sources: Mapping[str, str], directory: Path | None = None) -> None:
         self._sources = sources
+        self._directory = directory
+
+    def bundle_dirs(self) -> tuple[Path, ...]:
+        """Folders a frozen desktop app must carry: the pages folder with its .plume and JSON files.
+
+        Perch reads this when it plans a PyInstaller bundle. Data files cannot leave the
+        page's folder (validate.read_json refuses), so the pages folder is enough.
+        """
+        return () if self._directory is None else (self._directory.resolve(),)
 
     def get_source(self, name: str) -> tuple[str, str]:
         try:
@@ -72,7 +81,10 @@ class PlumePlugin:
         return self._pages[relative_path]
 
     def loader(self) -> PlumeLoader:
-        return PlumeLoader({self.template_name(rel): page.template_source() for rel, page in self._pages.items()})
+        return PlumeLoader(
+            {self.template_name(rel): page.template_source() for rel, page in self._pages.items()},
+            self.directory,
+        )
 
     # -- Chirp plugin protocol -------------------------------------------
 
@@ -139,13 +151,16 @@ def _handler(template_cls: Any, template_name: str, page: Page):
 class PlumeRoutes:
     """Mount a route tree (draft): app.mount("/", PlumeRoutes("store")) with AppConfig(htmx=True).
 
-    A full load gets the whole document. A boosted click inside a layout arrives with
-    HX-Target set to that layout's slot; when the new URL sits under the same layout,
-    only the slot's content is sent back (plus out-of-band nav blocks), so the layout
-    stays on screen. Otherwise the client is sent to the URL with a full load.
+    A full load gets the whole document. A boosted click arrives with HX-Target set to
+    the slot of the layout the link sat in. That slot is swapped when its layout, and
+    every layout above it, stays on screen (same file, same inputs). Otherwise the
+    reply retargets to the deepest layout that does stay, so a settings sub-nav stays
+    on screen between settings pages and a sub-nav link out of settings swaps the app
+    shell's slot. Nav blocks of the layouts that stay refresh out of band. Nothing
+    shared, no current URL, or a history restore: a full load.
     """
 
-    def __init__(self, directory: str | Path, *, loaders: Any = None, services: Any = None, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None) -> None:
+    def __init__(self, directory: str | Path, *, loaders: Any = None, services: Any = None, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None, optimize: bool = False) -> None:
         """actions: plume.actions.Actions for post interactions.
 
         live: a plume.live.LiveHub; turns on @live subscriptions (SSE on each page's own URL).
@@ -156,6 +171,14 @@ class PlumeRoutes:
         from plume.routes import RouteTree
 
         self.tree = RouteTree.load(directory, loaders=loaders, services=services)
+        self.optimizing = optimize
+        self.generated: set[str] = set()
+        if optimize:
+            from plume.delivery import optimized
+
+            original = self.tree.site.assets
+            self.tree = optimized(self.tree)
+            self.generated = self.tree.site.assets.keys() - original.keys()
         self.actions = actions  # plume.actions.Actions: handlers for post interactions
         self.state_namespace = state_namespace
         self.live = live
@@ -166,23 +189,39 @@ class PlumeRoutes:
 
     def register(self, app: Any, prefix: str) -> None:
         from chirp import Request, Response
+        from plume.diagnostics import PlumeQueryError
         from plume.regions import VARY, RegionNotOnRoute, UnknownRegion, region_from_target
         from plume.loaders import PlumeLoaderError
-        from plume.routes import SLOT_PREFIX, RouteNotFound
+        from plume.routes import SLOT_PREFIX, SWAP, RouteNotFound
 
         log = logging.getLogger("plume.loaders")
 
         base = prefix.rstrip("/")
+        if base and self.optimizing:
+            raise ValueError("Optimized document apps require the site root")
         tree = self.tree
         app.register_contract_check(self.check)
+        # Serves no templates. It tells Perch to bundle the route tree's folder, where
+        # every .plume file and its JSON data live, into a desktop app.
+        app.add_loader(PlumeLoader({}, tree.root))
         has_posts = tree.has_posts
 
-        def head() -> str:
-            if not has_posts:
-                return ""
-            token = _csrf_token()
-            meta = f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else ""
-            return meta + script_tag(base or "/", _csp_nonce()) + "\n"
+        if tree.site.assets:
+            from plume.site import MIME
+
+            def public_file(url: str):
+                async def asset() -> Any:
+                    mime = "font/woff2" if url.endswith(".woff2") else MIME[Path(url).suffix]
+                    response = Response(tree.site.assets[url], content_type=mime)
+                    if url in self.generated:
+                        response = response.with_header("Cache-Control", "public, max-age=31536000, immutable")
+                        if url.endswith(".svg"):
+                            response = response.with_header("Content-Security-Policy", "default-src 'none'; sandbox")
+                    return response.with_header("X-Content-Type-Options", "nosniff")
+                return asset
+
+            for index, url in enumerate(tree.site.assets):
+                app.route(base + url, name=f"plume.asset.{index}")(public_file(url))
 
         if has_posts:
             source = runtime_source()
@@ -198,7 +237,6 @@ class PlumeRoutes:
             self._register_posts(app, base, Response)
 
         live = self.live if self.tree.has_live else None
-        script_url = base + LIVE_SCRIPT_PATH
 
         async def handler(request: Request) -> Any:
             # one URL answers with a document, a slot or a region depending on these headers
@@ -212,11 +250,11 @@ class PlumeRoutes:
 
         async def answer(request: Request) -> Any:
             path = request.path[len(base):] or "/"
-            ns = str(self.state_namespace(request)) if self.state_namespace is not None else ""
+            if "?" in request.url:
+                path += "?" + request.url.split("?", 1)[1]  # query inputs read the address
             try:
                 if live is not None and request.query.get("plume-live") is not None:
                     return await _live_stream(self, request, path, base)
-                since = live.seq if live is not None else 0  # before rendering: nothing published meanwhile is lost
                 target = request.htmx_target_id if request.is_htmx else None
                 region = region_from_target(target)
                 if region is not None:
@@ -228,37 +266,67 @@ class PlumeRoutes:
                         return Response(f"unknown region {region}", status=400).with_header("HX-Reswap", "none")
                     except RegionNotOnRoute:
                         return Response(f"region {region} is not on this page", status=404).with_header("HX-Reswap", "none")
-                if target and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
-                    depth = int(target[len(SLOT_PREFIX):])
+                restore = request.headers.get("hx-history-restore-request") == "true"
+                if target and not restore and target.startswith(SLOT_PREFIX) and target[len(SLOT_PREFIX):].isdigit():
+                    asked = int(target[len(SLOT_PREFIX):])
                     current = request.headers.get("hx-current-url")
-                    previous = urlsplit(current).path[len(base):] if current else None
-                    if tree.shared_depth(path, depth, previous):
-                        body = await tree.arender(path, request=request, from_slot=depth, csrf_field=_csrf_field(), namespace=ns)
-                        if live is not None:
-                            body += _manifest(tree, path, base, since)
-                        return rendered(body, path)
-                    return Response("").with_header("HX-Redirect", request.path)
-                body = await tree.arender(path, request=request, head=head(), csrf_field=_csrf_field(), namespace=ns)
-                if live is not None:
-                    tail = _manifest(tree, path, base, since) + f'<script src="{html_escape(script_url)}" defer></script>\n'
-                    body = body.replace("</body>", tail + "</body>", 1)
-                return rendered(body, path)
+                    previous = urlsplit(current).path[len(base):] or "/" if current else None
+                    shared = tree.swap_depth(path, previous)
+                    if shared is None:
+                        return Response("").with_header("HX-Redirect", request.path)
+                    # never deeper than the slot the link sat in; shallower when that layout leaves
+                    depth = min(asked, shared)
+                    since = await live.current_seq() if live is not None else 0
+                    body = await tree.arender(path, request=request, from_slot=depth, csrf_field=_csrf_field(), namespace=self._namespace(request))
+                    if live is not None:
+                        body += _manifest(tree, path, base, since, live.generation)
+                    response = rendered(body, path)
+                    if depth != asked:
+                        response = response.with_header("HX-Retarget", f"#{SLOT_PREFIX}{depth}").with_header("HX-Reswap", SWAP)
+                    return response
+                return rendered(await self._document(request, path, base), path)
             except RouteNotFound:
-                return Response("<h1>Not found</h1>", status=404)
-            except PlumeLoaderError as e:
-                log.exception("plume loader failed for %s", path)
-                return Response(f"<h1>Something went wrong</h1><!-- {e.loader} -->", status=500)
+                return Response("<h1>Not found</h1>", status=404).with_header("Cache-Control", "no-store")
+            except PlumeQueryError as e:
+                return Response(f"<h1>Bad address</h1><p>{html.escape(str(e))}</p>", status=400)
+            except PlumeLoaderError:
+                log.exception("plume loader failed for %s", request.path)
+                return Response("<h1>Something went wrong</h1>", status=500).with_header("Cache-Control", "no-store")
 
         if live is not None:
             async def live_script() -> Any:
                 return Response(_runtime_js()).with_content_type("text/javascript; charset=utf-8").with_header("Cache-Control", "no-cache")
 
-            app.route(script_url, name="plume.live_script")(live_script)
+            app.route(base + LIVE_SCRIPT_PATH, name="plume.live_script")(live_script)
 
         for route in tree.routes:
-            app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name="plume.route" + route.pattern.replace("/", ".").replace("{", "").replace("}", ""))(handler)
+            app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name=_route_name(route.pattern))(handler)
+
+    def _namespace(self, request: Any) -> str:
+        return str(self.state_namespace(request)) if self.state_namespace is not None else ""
+
+    async def _document(self, request: Any, path: str, base: str, *, inputs: dict[str, dict[str, object]] | None = None) -> str:
+        """GET and native form responses share the same request-scoped page setup."""
+        live = self.live if self.tree.has_live else None
+        since = await live.current_seq() if live is not None else 0
+        nonce = _csp_nonce()
+        head = ""
+        if self.tree.has_posts:
+            token = _csrf_token()
+            meta = f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else ""
+            head = meta + script_tag(base or "/", nonce) + "\n"
+        body = await self.tree.arender(
+            path, request=request, inputs=inputs, head=head, csrf_field=_csrf_field(), namespace=self._namespace(request)
+        )
+        if live is not None:
+            attr = f' nonce="{html.escape(nonce)}"' if nonce else ""
+            tail = _manifest(self.tree, path, base, since, live.generation)
+            tail += f'<script src="{html.escape(base + LIVE_SCRIPT_PATH)}" defer{attr}></script>\n'
+            body = body.replace("</body>", tail + "</body>", 1)
+        return body
 
     def _register_posts(self, app: Any, base: str, Response: Any) -> None:
+        from plume.loaders import PlumeLoaderError
         from plume.actions import ActionContext, Redirect, call, cross_origin, match_path
         from plume.diagnostics import PlumeInputError, PlumeNotFound
         from plume.enhance import PAGE_FIELD
@@ -315,7 +383,7 @@ class PlumeRoutes:
                         if js or page is None:
                             if not js:
                                 return Response("", status=303).with_header("Location", base or "/")
-                            values = await tree.aresolve(page, request=request) if page and tree.page(rel).loads else {}
+                            values = await tree.aresolve(page, request=request, inputs={rel: result.inputs}) if page and tree.page(rel).loads else {}
                             body = tree.render_region(rel, it.effect.replace, page_params | params, result.inputs, url=page, csrf_field=_csrf_field(), loaded=values.get(rel))
                             return (
                                 Response(body, status=result.status)
@@ -323,12 +391,13 @@ class PlumeRoutes:
                                 .with_header("Cache-Control", "no-store")
                                 .with_header("Vary", "X-Plume")
                             )
-                        token = _csrf_token()
-                        head = (f'<meta name="csrf-token" content="{html.escape(token)}">\n' if token else "") + script_tag(base or "/", _csp_nonce()) + "\n"
-                        body = await tree.arender(page, request=request, inputs={rel: result.inputs}, head=head, csrf_field=_csrf_field())
+                        body = await self._document(request, page, base, inputs={rel: result.inputs})
                         return Response(body, status=result.status).with_header("Cache-Control", "no-store")
                     except (PlumeNotFound, RouteNotFound):
-                        return Response("Not found", status=404)
+                        return Response("Not found", status=404).with_header("Cache-Control", "no-store")
+                    except PlumeLoaderError:
+                        _log.exception("loader failed after action %s", pattern)
+                        return Response("Something went wrong.", status=500).with_header("Cache-Control", "no-store")
                     except PlumeInputError:
                         _log.exception("plume action %s returned inputs the page does not declare", pattern)
                         return Response("Something went wrong.", status=500)
@@ -352,6 +421,15 @@ class PlumeRoutes:
             )
 
 
+def _route_name(pattern: str) -> str:
+    """Handler name for a route pattern, unique per pattern.
+
+    A parameter folder keeps a leading underscore ({slug} -> _slug). Static folders
+    cannot start with one, so /slug and /{slug} no longer share the name plume.route.slug.
+    """
+    return "plume.route" + pattern.replace("/", ".").replace("{", "_").replace("}", "")
+
+
 LIVE_SCRIPT_PATH = "/_plume/live.js"
 
 
@@ -361,20 +439,14 @@ def _runtime_js() -> str:
     return files("plume").joinpath("static/plume-live.js").read_text(encoding="utf-8")
 
 
-def html_escape(s: str) -> str:
-    import html
-
-    return html.escape(s, quote=True)
-
-
-def _manifest(tree: Any, path: str, base: str, since: int) -> str:
+def _manifest(tree: Any, path: str, base: str, since: int, generation: str) -> str:
     """The live manifest for one render. An empty subs object tells the runtime to close its stream."""
     import json
 
     plans = tree.live_plan(path)
     subs = {p.sub.name: {"el": p.sub.element, "mode": p.sub.mode, "keep": p.sub.keep} for p in plans}
     url = (base + plans[0].url) if plans else (base + path)
-    data = json.dumps({"v": 1, "url": url, "since": since, "subs": subs}, separators=(",", ":"))
+    data = json.dumps({"v": 1, "url": url, "since": since, "generation": generation, "subs": subs}, separators=(",", ":"))
     data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return f'<script type="application/json" data-plume-live>{data}</script>'
 
@@ -411,13 +483,16 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
         if not ok:
             return Response("forbidden", status=403)
     await tree.validate_subscription(path, plans, request=request)
-    if hub.connection_count >= hub.max_connections:
+    if not hub.can_connect(topics):
         return Response("live updates are busy; retry soon", status=503).with_header("Retry-After", "5")
+    generation = request.query.get("generation")
     raw = request.headers.get("last-event-id") or request.query.get("since")
     try:
         since = int(raw) if raw is not None else None
     except (TypeError, ValueError):
         since = None
+    if since is None:
+        since = await hub.current_seq()
     by_topic: dict[str, list[Any]] = {}
     for p in plans:
         by_topic.setdefault(p.topic, []).append(p)
@@ -428,6 +503,10 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
     async def generate():
         from plume.live import TooManyConnections
 
+        if generation and generation != hub.generation:
+            # IDs from another process can overlap this hub's sequence.
+            yield frame({"m": "restart"}, None)
+            return
         try:
             conn = hub.connect(topics, since)
         except TooManyConnections:
@@ -443,23 +522,26 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
                 event = await conn.get(timeout=left)
                 if event is None:
                     break
-                for plan in by_topic.get(event.topic, ()):
+                targets = by_topic[event.topic]
+                for plan in targets:
+                    cursor = event.seq if event.checkpoint and plan is targets[-1] else None
                     sub = plan.sub
                     try:
                         values = await tree.aresolve(plan.url, request=request) if tree.page(plan.file).loads else {}
                         if event.kind == "reset":
                             ring = event.payload if isinstance(event.payload, list) else []
                             if not ring:
-                                yield frame({"m": "resync", "s": sub.name}, event.seq)
+                                yield frame({"m": "resync", "s": sub.name}, cursor)
                                 continue
                             payload = _flatten_reset(ring, sub.keep) if sub.mode == "append" else ring[-1]
                             html = tree.render_live(plan, payload, loaded=values.get(plan.file))
-                            yield frame({"m": "replace", "s": sub.name, "html": html}, event.seq)
+                            yield frame({"m": "replace", "s": sub.name, "html": html}, cursor)
                         else:
                             html = tree.render_live(plan, event.payload, loaded=values.get(plan.file))
-                            yield frame({"m": sub.mode, "s": sub.name, "html": html}, event.seq)
+                            yield frame({"m": sub.mode, "s": sub.name, "html": html}, cursor)
                     except Exception:  # one bad render never kills the stream
                         log.exception("live entry %s on %s failed to render", sub.name, plan.url)
+                        yield frame({"m": "resync", "s": sub.name}, cursor)
         finally:
             conn.close()
 
@@ -476,6 +558,7 @@ def route_app(
     state_namespace: Any = None,
     live: Any = None,
     live_authorize: Any = None,
+    optimize: bool = False,
     csrf: bool = False,
     secret_key: str | None = None,
     **config: Any,
@@ -494,7 +577,9 @@ def route_app(
     """
     from chirp import App, AppConfig
 
-    settings: dict[str, Any] = {"htmx": True, "view_transitions": "full"}
+    from plume.site import SITE
+    document = (Path(directory) / SITE).exists()
+    settings: dict[str, Any] = {"htmx": not document, "view_transitions": False if document else "full"}
     settings.update(config)
     app = App(config=AppConfig(**settings))
     if csrf:
@@ -506,7 +591,7 @@ def route_app(
         # a per-process key when none is given: fine for the desktop host, sessions reset on restart
         app.add_middleware(SessionMiddleware(SessionConfig(secret_key=secret_key or secrets.token_hex(32))))
         app.add_middleware(CSRFMiddleware())
-    app.mount(prefix, PlumeRoutes(directory, loaders=loaders, services=services, actions=actions, live=live, live_authorize=live_authorize, state_namespace=state_namespace))
+    app.mount(prefix, PlumeRoutes(directory, loaders=loaders, services=services, actions=actions, live=live, live_authorize=live_authorize, state_namespace=state_namespace, optimize=optimize))
     return app
 
 
@@ -518,7 +603,7 @@ def _csrf_token() -> str:
         from chirp.middleware.csrf import get_csrf_token
 
         return get_csrf_token()
-    except Exception:  # noqa: BLE001 - no CSRF middleware on this app
+    except LookupError:  # no CSRF middleware on this app
         return ""
 
 
@@ -527,7 +612,7 @@ def _csrf_field() -> str:
         from chirp.middleware.csrf import csrf_field
 
         return str(csrf_field())
-    except Exception:  # noqa: BLE001
+    except LookupError:
         return ""
 
 
@@ -545,7 +630,7 @@ def _csp_nonce() -> str | None:
         from chirp.middleware.csp_nonce import get_csp_nonce
 
         return get_csp_nonce()
-    except Exception:  # noqa: BLE001
+    except LookupError:
         return None
 
 

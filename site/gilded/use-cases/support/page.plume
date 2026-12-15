@@ -1,0 +1,55 @@
+@plume 1
+title = "Technical support"
+lang = "en"
+
+@data
+[types.Example]
+label = "str"
+path = "str"
+title = "str"
+copy = "str"
+snippet = "str"
+
+[types.Step]
+title = "str"
+text = "str"
+
+[types.Story]
+id = "str"
+name = "str"
+tag = "str"
+group = "str"
+line = "str"
+accent = "str"
+summary = "str"
+action = "str"
+detail = "str"
+intro = "str"
+doc = "str"
+next = "str"
+related = "str"
+samples = "list[Example]"
+steps = "list[Step]"
+
+[types.Topic]
+slug = "str"
+title = "str"
+text = "str"
+code = "str"
+
+[types.Guide]
+id = "str"
+title = "str"
+group = "str"
+lead = "str"
+path = "str"
+next = "str"
+next_title = "str"
+sections = "list[Topic]"
+
+[stories]
+type = "list[Story]"
+shared = "stories"
+
+@layout
+{{ views_stories(stories, "support") }}

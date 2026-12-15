@@ -1,0 +1,530 @@
+{
+  "glass": {
+    "glass-1": {
+      "id": "glass-1",
+      "sub": "glass",
+      "title": "First paperweight, be gentle",
+      "who": "glasshouse",
+      "score": 107,
+      "body": "Long-time lurker, first post. Here is what happened and what I learned.",
+      "age": "1h",
+      "comments": [
+        {
+          "id": "c10",
+          "who": "glasshouse",
+          "score": 18,
+          "text": "Hard disagree, but I respect it.",
+          "replies": [
+            {
+              "id": "c100",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c1000",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c101",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c1010",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c11",
+          "who": "mothlamp",
+          "score": 19,
+          "text": "Source? Asking for a friend.",
+          "replies": [
+            {
+              "id": "c110",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c1100",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c111",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c1110",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "glass-2": {
+      "id": "glass-2",
+      "sub": "glass",
+      "title": "Why does my borosilicate crack at the seam?",
+      "who": "mothlamp",
+      "score": 94,
+      "body": "Long-time lurker, first post. Here is what happened and what I learned.",
+      "age": "2h",
+      "comments": [
+        {
+          "id": "c20",
+          "who": "glasshouse",
+          "score": 18,
+          "text": "Hard disagree, but I respect it.",
+          "replies": [
+            {
+              "id": "c200",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c2000",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c201",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c2010",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c21",
+          "who": "mothlamp",
+          "score": 19,
+          "text": "Source? Asking for a friend.",
+          "replies": [
+            {
+              "id": "c210",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c2100",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c211",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c2110",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "synth": {
+    "synth-1": {
+      "id": "synth-1",
+      "sub": "synth",
+      "title": "Aurora pad patch, free download",
+      "who": "irisstatic",
+      "score": 81,
+      "body": "Long-time lurker, first post. Here is what happened and what I learned.",
+      "age": "3h",
+      "comments": [
+        {
+          "id": "c30",
+          "who": "glasshouse",
+          "score": 18,
+          "text": "Hard disagree, but I respect it.",
+          "replies": [
+            {
+              "id": "c300",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c3000",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c301",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c3010",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c31",
+          "who": "mothlamp",
+          "score": 19,
+          "text": "Source? Asking for a friend.",
+          "replies": [
+            {
+              "id": "c310",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c3100",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c311",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c3110",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "synth-2": {
+      "id": "synth-2",
+      "sub": "synth",
+      "title": "Is a 4-voice poly enough?",
+      "who": "softfocus",
+      "score": 68,
+      "body": "Long-time lurker, first post. Here is what happened and what I learned.",
+      "age": "4h",
+      "comments": [
+        {
+          "id": "c40",
+          "who": "glasshouse",
+          "score": 18,
+          "text": "Hard disagree, but I respect it.",
+          "replies": [
+            {
+              "id": "c400",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c4000",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c401",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c4010",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c41",
+          "who": "mothlamp",
+          "score": 19,
+          "text": "Source? Asking for a friend.",
+          "replies": [
+            {
+              "id": "c410",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c4100",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c411",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c4110",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "film": {
+    "film-1": {
+      "id": "film-1",
+      "sub": "film",
+      "title": "Developed my first roll at home",
+      "who": "pearlwave",
+      "score": 55,
+      "body": "Long-time lurker, first post. Here is what happened and what I learned.",
+      "age": "5h",
+      "comments": [
+        {
+          "id": "c50",
+          "who": "glasshouse",
+          "score": 18,
+          "text": "Hard disagree, but I respect it.",
+          "replies": [
+            {
+              "id": "c500",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c5000",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c501",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c5010",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c51",
+          "who": "mothlamp",
+          "score": 19,
+          "text": "Source? Asking for a friend.",
+          "replies": [
+            {
+              "id": "c510",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c5100",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c511",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c5110",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "film-2": {
+      "id": "film-2",
+      "sub": "film",
+      "title": "Expired film: worth it?",
+      "who": "glasshouse",
+      "score": 42,
+      "body": "Long-time lurker, first post. Here is what happened and what I learned.",
+      "age": "6h",
+      "comments": [
+        {
+          "id": "c60",
+          "who": "glasshouse",
+          "score": 18,
+          "text": "Hard disagree, but I respect it.",
+          "replies": [
+            {
+              "id": "c600",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c6000",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c601",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c6010",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "c61",
+          "who": "mothlamp",
+          "score": 19,
+          "text": "Source? Asking for a friend.",
+          "replies": [
+            {
+              "id": "c610",
+              "who": "mothlamp",
+              "score": 22,
+              "text": "Source? Asking for a friend.",
+              "replies": [
+                {
+                  "id": "c6100",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            },
+            {
+              "id": "c611",
+              "who": "irisstatic",
+              "score": 23,
+              "text": "This thread is why I stay.",
+              "replies": [
+                {
+                  "id": "c6110",
+                  "who": "irisstatic",
+                  "score": 26,
+                  "text": "This thread is why I stay.",
+                  "replies": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

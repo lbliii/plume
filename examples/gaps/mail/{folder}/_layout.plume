@@ -1,0 +1,31 @@
+@plume 1
+title = "Folder · Pearl"
+
+@data
+[types.Msg]
+id = "str"
+sender = "str"
+subject = "str"
+snippet = "str"
+unread = "bool"
+time = "str"
+
+[types.List]
+name = "str"
+messages = "list[Msg]"
+
+[folder]
+type = "str"
+input = true
+
+[box]
+type = "List"
+file = "lists.json"
+pick = "folder"
+
+@layout
+<div class="grid" style="grid-template-columns:340px 1fr;align-items:start">
+  <section class="glass side" style="padding:8px"><h2 style="padding:10px 12px 4px">{{ box.name }}</h2>
+  {% block nav %}<nav>{% for m in box.messages %}<a href="/{{ folder }}/{{ m.id }}" class="{{ 'on' if page.path == '/' ~ folder ~ '/' ~ m.id else '' }}" style="margin:2px 0"><div class="row between"><strong style="{{ '' if m.unread else 'font-weight:500' }}">{{ m.sender }}</strong><span class="small">{{ m.time }}</span></div><div class="small" style="color:var(--ink)">{{ m.subject }}</div><div class="small">{{ m.snippet }}</div></a>{% end %}</nav>{% end %}</section>
+  <div>{% block content %}{% end %}</div>
+</div>

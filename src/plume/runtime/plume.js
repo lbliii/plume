@@ -76,7 +76,7 @@
   }
 
   const Plume = {
-    version: "0.1.0",
+    version: "0.2.0.dev0",
     region, swap, request, on, emit,
     init(fn) { inits.push(fn); if (d.readyState !== "loading") fn(d.body); },
     use(name, plugin) {
@@ -139,8 +139,12 @@
       for (const [name, detail] of Object.entries(events)) at.dispatchEvent(new CustomEvent(name, { bubbles: true, detail }));
     }
 
-    async function send(el, form, submitter) {
-      if (el.hasAttribute("data-plume-busy")) return; // double submit: ignore while in flight
+    /* Typing triggers (input, change) are latest-wins: a new send aborts the one in flight and only the
+       newest reply is swapped. Submits and clicks stay one at a time (a double submit is ignored). */
+    const newest = new WeakMap();
+
+    async function send(el, form, submitter, latest = false) {
+      if (!latest && el.hasAttribute("data-plume-busy")) return; // double submit: ignore while in flight
       const url = el.getAttribute("data-plume-path");
       const target = el.getAttribute("data-plume-target");
       const mode = el.getAttribute("data-plume-swap") || "outerHTML";
@@ -151,32 +155,46 @@
       const multipart = form && (form.enctype || "").toLowerCase() === "multipart/form-data";
       const body = multipart ? data : new URLSearchParams(data);
       if (!P.emit(el, "before-request", { url, body: data }, true)) return;
+      let ctl = null;
+      if (latest) {
+        const prev = newest.get(el);
+        if (prev) prev.abort();
+        ctl = new AbortController();
+        newest.set(el, ctl);
+      }
+      const superseded = () => !!ctl && newest.get(el) !== ctl;
+      const commit = !latest && form && el === form && window.Plume.keep?.pending?.(form);
       setBusy(el, true);
       try {
         let res;
         try {
-          res = await P.request(url, { body, headers: { "X-Plume-Target": target || "" } });
+          res = await P.request(url, { body, headers: { "X-Plume-Target": target || "" }, ...(ctl ? { signal: ctl.signal } : {}) });
         } catch (err) {
+          if (superseded() || (ctl && ctl.signal.aborted)) return;
           report(el, "offline");
           return;
         }
+        if (superseded()) return;
         P.emit(el, "after-request", { url, status: res.status });
+        const resetAllowed = !commit || !(res.ok || res.redirected) || commit();
         if (res.redirected) { P.navigate(res.url); return; }
         const go = res.headers.get("X-Plume-Redirect");
         if (go) { P.navigate(go); return; }
         if (res.ok || res.status === 422) {
-          const html = await res.text();
+          let html;
+          try { html = await res.text(); } catch (err) { if (superseded() || (ctl && ctl.signal.aborted)) return; throw err; }
+          if (superseded()) return;
           clearReport(el);
           P.swap(res.headers.get("X-Plume-Region") || target, html, mode);
           const trigger = res.headers.get("HX-Trigger");
           if (trigger) fireTriggers(trigger, el);
           el.setAttribute("data-plume-state", res.ok ? "ok" : "invalid");
-          if (res.ok && form && el === form && el.hasAttribute("data-plume-reset")) form.reset();
+          if (res.ok && resetAllowed && form && el === form && el.hasAttribute("data-plume-reset")) form.reset();
         } else {
           report(el, "error", res.status);
         }
       } finally {
-        setBusy(el, false);
+        if (!superseded()) { if (ctl) newest.delete(el); setBusy(el, false); }
       }
     }
 
@@ -192,7 +210,7 @@
       send(el, el.form || null, el.type === "submit" ? el : null);
     });
     for (const type of ["change", "input"]) {
-      P.on(type, "[data-plume-on=" + type + "]", (e, el) => { send(el, el.tagName === "FORM" ? el : el.form || null, null); });
+      P.on(type, "[data-plume-on=" + type + "]", (e, el) => { send(el, el.tagName === "FORM" ? el : el.form || null, null, true); });
     }
     return { send };
   });

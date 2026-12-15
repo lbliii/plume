@@ -18,11 +18,13 @@ Memory is bounded everywhere a long-lived stream could grow:
 from __future__ import annotations
 
 import asyncio
+import heapq
 import json
 import re
+import secrets
 from collections import OrderedDict, deque
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field, replace
 
 TOPIC_SEGMENT = re.compile(r"^(?:[a-z0-9][a-z0-9_-]*|\{[a-z][a-z0-9_]*\})$")
 CONCRETE_SEGMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
@@ -42,7 +44,7 @@ class PayloadRejected(LiveError, ValueError):
 
 
 class TooManyConnections(LiveError):
-    """The hub is at max_connections; the host answers 503 and the browser backs off."""
+    """No connection or active topic capacity remains. The host answers 503."""
 
 
 def topic_problem(pattern: str) -> str | None:
@@ -89,6 +91,7 @@ class LiveEvent:
     seq: int
     topic: str
     payload: object
+    checkpoint: bool = field(default=True, kw_only=True)  # safe to resume after this event
     kind: str = "event"  # "event" | "reset" (payload is the ring's replay for that topic)
 
 
@@ -99,14 +102,33 @@ class _Topic:
     evicted_upto: int = 0  # highest seq that fell out of the ring
 
 
+def _snapshots(topics: Iterable[str], history: Mapping[str, _Topic], head: int) -> deque[LiveEvent]:
+    events = []
+    for name in topics:
+        ring = history[name].ring
+        seq = ring[-1][0] if ring else head
+        events.append(LiveEvent(seq, name, [p for _, p in ring], kind="reset", checkpoint=False))
+    events.sort(key=lambda event: event.seq)
+    if events:
+        events[-1] = replace(events[-1], checkpoint=True)
+    return deque(events)
+
+
+def _after(name: str, state: _Topic, since: int) -> Iterable[LiveEvent]:
+    for seq, payload in state.ring:
+        if seq > since:
+            yield LiveEvent(seq, name, payload)
+
+
 class Connection:
-    """One open stream. Use as an async iterator; always close() (or use async with)."""
+    """One open stream. Read with get() and close it, or use async with."""
 
     def __init__(self, hub: "LiveHub", topics: tuple[str, ...], queue_size: int) -> None:
         self.hub = hub
         self.topics = topics
         self._queue: deque[LiveEvent] = deque()
         self._queue_size = queue_size
+        self._snapshots: deque[LiveEvent] = deque()
         self._wake = asyncio.Event()
         self.overflowed = False
         self.overflows = 0
@@ -118,10 +140,38 @@ class Connection:
         if len(self._queue) >= self._queue_size:
             # slow consumer: drop everything queued and resync from the rings on next read
             self._queue.clear()
+            self._snapshots.clear()
             self.overflowed = True
             self.overflows += 1
         elif not self.overflowed:
             self._queue.append(event)
+        self._wake.set()
+
+    def _replay(self, history: Mapping[str, _Topic], since: int, head: int) -> None:
+        """Fill an empty connection from one consistent view of its topics."""
+        if since == head:
+            return
+        if since > head:
+            self._snapshots = _snapshots(self.topics, history, head)
+        else:
+            missed = tuple(
+                name for name in self.topics
+                if history[name].evicted_upto > since
+                or (history[name].ring and history[name].ring[-1][0] > since)
+            )
+            if not missed:
+                return
+            # A gap requires a consistent reset. Only its final frame commits.
+            if any(history[name].evicted_upto > since for name in missed):
+                self._snapshots = _snapshots(missed, history, head)
+            else:
+                streams = (_after(name, history[name], since) for name in missed)
+                for event in heapq.merge(*streams, key=lambda event: event.seq):
+                    self._push(event)
+                    if self.overflowed:
+                        self.overflowed = False
+                        self._snapshots = _snapshots(missed, history, head)
+                        break
         self._wake.set()
 
     @property
@@ -135,8 +185,9 @@ class Connection:
                 return None
             if self.overflowed:
                 self.overflowed = False
-                resets = self.hub._resets(self.topics)
-                self._queue.extendleft(reversed(resets))
+                self._snapshots = _snapshots(self.topics, self.hub._topics, self.hub.seq)
+            if self._snapshots:
+                return self._snapshots.popleft()
             if self._queue:
                 return self._queue.popleft()
             self._wake.clear()
@@ -149,6 +200,7 @@ class Connection:
         if self.closed:
             return
         self.closed = True
+        self._snapshots.clear()
         self._queue.clear()
         self._wake.set()
         self.hub._disconnect(self)
@@ -194,6 +246,7 @@ class LiveHub:
         self.stream_lifetime = stream_lifetime
         self.retry_ms = retry_ms
         self.strict_topics = strict_topics
+        self.generation = secrets.token_hex(16)
         self._seq = 0
         self._forgotten_upto = 0
         self._topics: OrderedDict[str, _Topic] = OrderedDict()
@@ -222,8 +275,11 @@ class LiveHub:
         """The id of the last published event. Pages render with this as their since."""
         return self._seq
 
-    def publish(self, topic: str, payload: object) -> int:
-        """Send payload to every connection subscribed to topic. Returns the event id."""
+    async def current_seq(self) -> int:
+        """Read a pre-render cursor without blocking the serving loop."""
+        return self.seq
+
+    def _validate(self, topic: str, payload: object) -> tuple[str, object]:
         if not isinstance(topic, str) or not all(CONCRETE_SEGMENT.match(s) for s in topic.split("/")):
             raise UnknownTopic(f"topic {topic!r} is not a valid concrete topic")
         matched = [p for p in self._patterns if matches(p, topic)]
@@ -241,22 +297,31 @@ class LiveHub:
                 problems = check(frozen)
                 if problems:
                     raise PayloadRejected(f"payload for {topic!r}: " + "; ".join(problems[:3]))
+        return text, frozen
+
+    def publish(self, topic: str, payload: object) -> int:
+        """Send payload to every connection subscribed to topic. Returns the event id."""
+        _, frozen = self._validate(topic, payload)
         self._seq += 1
         event = LiveEvent(self._seq, topic, frozen)
         state = self._topic(topic)
         if len(state.ring) == state.ring.maxlen:
             state.evicted_upto = state.ring[0][0]
         state.ring.append((event.seq, frozen))
+        self._evict()
         for conn in tuple(state.subscribers):
             conn._push(event)
         return event.seq
+
+    async def publish_async(self, topic: str, payload: object) -> int:
+        """Publish through either in-memory or shared storage from an async handler."""
+        return self.publish(topic, payload)
 
     def _topic(self, topic: str) -> _Topic:
         state = self._topics.get(topic)
         if state is None:
             # a topic forgotten earlier may have had events this subscriber missed
             state = self._topics[topic] = _Topic(deque(maxlen=self.replay), evicted_upto=self._forgotten_upto)
-            self._evict()
         else:
             self._topics.move_to_end(topic)
         return state
@@ -282,34 +347,32 @@ class LiveHub:
     def topic_count(self) -> int:
         return len(self._topics)
 
-    def connect(self, topics: Iterable[str], since: int | None = None) -> Connection:
-        """Open a connection. With since, events after that id are replayed first (or a reset if they are gone)."""
+    def can_connect(self, topics: Iterable[str]) -> bool:
+        """Check capacity before the host commits its streaming response."""
         if len(self._connections) >= self.max_connections:
-            raise TooManyConnections(f"{self.max_connections} live connections are open")
+            return False
+        wanted = set(topics)
+        if len(self._topics) + len(wanted) <= self.max_topics:
+            return True
+        # Idle rings are evictable. Never evict a topic a reader depends on.
+        active = sum(bool(state.subscribers) for name, state in self._topics.items() if name not in wanted)
+        return active + len(wanted) <= self.max_topics
+
+    def connect(self, topics: Iterable[str], since: int | None = None) -> Connection:
+        """Replay in publish order. Resume only at events with checkpoint=True."""
         names = tuple(dict.fromkeys(topics))
+        if not self.can_connect(names):
+            raise TooManyConnections("live connection or active topic limit reached")
         conn = Connection(self, names, self.queue_size)
         self._connections.add(conn)
         for name in names:
             self._topic(name).subscribers.add(conn)
-        if since is not None and since < self._seq:
-            for name in names:
-                state = self._topics[name]
-                if state.evicted_upto > since:
-                    conn._push(self._reset_for(name))
-                else:
-                    for seq, payload in state.ring:
-                        if seq > since:
-                            conn._push(LiveEvent(seq, name, payload))
+        # Pin all subscriptions before evicting idle topics, including when
+        # every existing topic is already active.
+        self._evict()
+        if since is not None:
+            conn._replay(self._topics, since, self._seq)
         return conn
-
-    def _reset_for(self, topic: str) -> LiveEvent:
-        state = self._topics.get(topic)
-        ring = list(state.ring) if state else []
-        last = ring[-1][0] if ring else self._seq
-        return LiveEvent(last, topic, [p for _, p in ring], kind="reset")
-
-    def _resets(self, topics: tuple[str, ...]) -> list[LiveEvent]:
-        return [self._reset_for(t) for t in topics]
 
     def _disconnect(self, conn: Connection) -> None:
         self._connections.discard(conn)

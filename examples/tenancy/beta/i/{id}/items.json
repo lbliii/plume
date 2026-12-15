@@ -1,0 +1,12 @@
+{
+  "one": {
+    "id": "one",
+    "title": "Beta Society item one",
+    "secret": "SECRET-BETA"
+  },
+  "two": {
+    "id": "two",
+    "title": "Beta Society item two",
+    "secret": "SECRET-BETA"
+  }
+}

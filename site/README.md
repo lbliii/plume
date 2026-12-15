@@ -1,0 +1,58 @@
+# Plume website and gallery
+
+Use Python 3.14 and a trusted 0.2 checkout. From the project root run these commands.
+
+```sh
+uv sync
+uv run python site/build.py build/preview
+```
+
+Open `build/preview/index.html` directly or serve that directory locally. The builder refuses a nonempty output. It renders [the site template](page.plume) with four screen inputs, discovers the example library and builds previews, source panels and reports. Add a curated example in `PICKS`. The home page replays two actual reviews computed at build time. No Python runs in the browser.
+
+## Furatena documentation
+
+The gallery owns the project home and the offline tutorial at `docs.html`.
+Furatena publishes the searchable guide under `/plume/docs/`. Keep its public
+identity in `brand/brand.yaml` and its feather in sync with `mark.svg`.
+Check out the Furatena revision pinned in the Verify Plume workflow under
+`.publisher/` and use a fresh output directory for each run.
+
+```sh
+export PYTHON_GIL=0
+export FURA_OUTPUT_ROOT="$(mktemp -d)"
+uv sync --project .publisher --python 3.14t --locked --no-dev
+fura=.publisher/.venv/bin/fura
+"$fura" --app-root site check --content-only --warnings-as-errors
+"$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
+.publisher/.venv/bin/python site/verify_pages.py
+```
+
+The verifier stages HTML, search and Markdown under `$FURA_OUTPUT_ROOT/pages`.
+The Pages workflow combines this with the gallery and checks link previews.
+Run `.venv/bin/python site/check_guide.py PATH_TO_COMBINED_SITE` with the browser extra to check search, navigation and phone widths.
+
+## Gilded
+
+Use `--gilded site/gilded` for the complete public build. The checked-in Gilded document app starts with no declared owners. Inter and Outfit notices are copied into the output. Treat edits to the artwork and adapters as reviewed source changes. The [fixture](../tests/fixtures/gilded) also supports the original mapping exercise.
+
+GitHub Actions checks the full gallery on pull requests and master. After a successful master push, the Pages workflow publishes the verified artifact for that revision. A newer head prevents a stale deployment. For a retry, run Verify Plume on master. The gh-pages branch retains the last manual snapshot.
+
+The builder infers stylesheet owners and, for this reviewed Gilded fixture, script owners. It measures the plain and optimized build before converting paths for offline browsing. Source panels show template files and selected assets. A standalone map identifies boundaries, a route chain identifies layout files, and only eligible document apps get inferred asset ownership. File counts and byte totals describe generated output, not network savings.
+
+## Preview boundaries
+
+Use only the public examples and reviewed public Gilded input. The preview runs their JavaScript and publishes their sources. Keep secrets and other applications outside the output. The layout studies have limited interactions. Host submissions are intercepted. Messages uses a browser adapter and shows attachment names only. Live runs simulates two readers and can synchronize tabs on one HTTP origin using BroadcastChannel. Both are transient. For server topics, authorization and persistence see the [host guide](../README.md#serving-live-pages).
+
+The dashboard draws nine server-rendered chart variants to switch without a host. That increases the page payload. Larger datasets belong behind a host endpoint. The feed uses explicit browser code for local actions. The Field notes entry uses a bound local toggle.
+
+## Verify changes
+
+Install the browser extra and Chromium, then run the gallery check against a fresh build.
+
+```sh
+uv sync --extra browser
+uv run --extra browser playwright install chromium
+uv run --extra browser python site/check.py build/preview
+```
+
+The check covers all built routes at mobile and desktop widths and exercises the featured interactions. Test host code separately using the repository test suite.

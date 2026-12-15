@@ -40,13 +40,11 @@ doc = "Nine precomputed views, keyed period-segment, for example 30d-all."
 [period]
 type = "str"
 value = "30d"
-state = true
 doc = "Selected time range: 7d, 30d or 90d."
 
 [segment]
 type = "str"
 value = "all"
-state = true
 doc = "Selected customer segment: all, web or ios."
 
 [days]
@@ -133,9 +131,6 @@ body { margin: 0; background: radial-gradient(60rem 30rem at 85% -10%, #1b2750 0
   <div class="y" aria-hidden="true">{% for k in range(4) %}<span>{{ (hi - (hi - lo) * k / 3) | int | commas }}</span>{% end %}</div>
 {% end %}
 
-{% let view = views[period ~ '-' ~ segment] %}
-{% let colors = ['#5eead4', '#a78bfa', '#fbbf24', '#f472b6'] %}
-
 <div class="wrap">
   <header class="bar">
     <div><div class="brand"><i></i>Atlas</div><div class="sub">Store analytics &middot; up to 12 Dec 2026</div></div>
@@ -144,6 +139,10 @@ body { margin: 0; background: radial-gradient(60rem 30rem at 85% -10%, #1b2750 0
       <div class="seg" role="group" aria-label="Segment"><button type="button" id="segment-all" class="chip{{ ' on' if segment == 'all' else '' }}" aria-pressed="{{ 'true' if segment == 'all' else 'false' }}">all</button><button type="button" id="segment-web" class="chip{{ ' on' if segment == 'web' else '' }}" aria-pressed="{{ 'true' if segment == 'web' else 'false' }}">web</button><button type="button" id="segment-ios" class="chip{{ ' on' if segment == 'ios' else '' }}" aria-pressed="{{ 'true' if segment == 'ios' else 'false' }}">ios</button></div>
     </div>
   </header>
+
+  {% def board(period: str, segment: str) %}
+{% let view = views[period ~ '-' ~ segment] %}
+{% let colors = ['#5eead4', '#a78bfa', '#fbbf24', '#f472b6'] %}
 
   <section class="grid">
     {% for k in view.kpis %}
@@ -191,48 +190,27 @@ body { margin: 0; background: radial-gradient(60rem 30rem at 85% -10%, #1b2750 0
       </tbody></table>
     </article>
   </section>
+  {% end %}
+  <div id="report" aria-live="polite">{{ board(period, segment) }}</div>
+  {% for span in ['7d','30d','90d'] %}
+    {% for channel in ['all','web','ios'] %}
+      <template id="view-{{ span }}-{{ channel }}">{{ board(span, channel) }}</template>
+    {% end %}
+  {% end %}
   <p class="note">Charts are drawn on the server from the data block, so they appear without any script.</p>
 </div>
 
-@interactions
-[period_7d]
-on = "click"
-element = "period-7d"
-do = "set"
-state = "period"
-to = "7d"
-
-[period_30d]
-on = "click"
-element = "period-30d"
-do = "set"
-state = "period"
-to = "30d"
-
-[period_90d]
-on = "click"
-element = "period-90d"
-do = "set"
-state = "period"
-to = "90d"
-
-[segment_all]
-on = "click"
-element = "segment-all"
-do = "set"
-state = "segment"
-to = "all"
-
-[segment_web]
-on = "click"
-element = "segment-web"
-do = "set"
-state = "segment"
-to = "web"
-
-[segment_ios]
-on = "click"
-element = "segment-ios"
-do = "set"
-state = "segment"
-to = "ios"
+<script>
+  const filters = document.querySelector('.filters');
+  filters.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    for (const option of button.parentElement.children) {
+      option.classList.toggle('on', option === button);
+      option.setAttribute('aria-pressed', String(option === button));
+    }
+    const key = [...filters.querySelectorAll('.on')].map(el => el.id.split('-')[1]).join('-');
+    const view = document.getElementById('view-' + key);
+    document.getElementById('report').replaceChildren(view.content.cloneNode(true));
+  });
+</script>

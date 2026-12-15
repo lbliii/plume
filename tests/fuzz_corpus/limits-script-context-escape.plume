@@ -1,0 +1,14 @@
+@plume 1
+title = "Script escape"
+
+@data
+[name]
+type = "str"
+value = "O'Neil \"Jr\" </script>"
+
+[tags]
+type = "list[str]"
+value = ["x", "y"]
+
+@layout
+<main><div data-tags="{{ tags }}"></div><script>var n = "{{ name }}"; var m = '{{ name }}';</script><a href="javascript:alert('{{ name }}')">x</a></main>

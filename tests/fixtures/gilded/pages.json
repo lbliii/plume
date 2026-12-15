@@ -1,0 +1,470 @@
+[
+  {
+    "id": "publishing",
+    "group": "Product",
+    "name": "Publishing",
+    "tag": "One source, many formats",
+    "line": "Publish one guide.",
+    "accent": "Reach every reader.",
+    "summary": "Write a guide in your repository. Give developers a website, agents clean text, and your own tools a structured catalog.",
+    "action": "Compare outputs",
+    "detail": "One edit travels with the page.",
+    "intro": "Make a change to the quickstart, then inspect the same passage in each format.",
+    "doc": "https://lbliii.github.io/furatena/docs/operations/freeze-and-export/",
+    "next": "agents",
+    "related": "Agent readiness",
+    "samples": [
+      {
+        "label": "Web page",
+        "path": "Quickstart / Start the server",
+        "title": "Start the server",
+        "copy": "From the repository root, run the development server.",
+        "snippet": "uv run fura serve"
+      },
+      {
+        "label": "Markdown",
+        "path": "quickstart.md",
+        "title": "## Start the server",
+        "copy": "From the repository root, run",
+        "snippet": "`uv run fura serve`"
+      },
+      {
+        "label": "Catalog",
+        "path": "catalog.json",
+        "title": "Quickstart",
+        "copy": "Selected fields from the page record.",
+        "snippet": "{\n  \"title\": \"Quickstart\",\n  \"edition\": \"latest\",\n  \"url\": \"/docs/get-started/quickstart/\"\n}"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Keep Git as the source",
+        "text": "Review a correction in the same repository as the product."
+      },
+      {
+        "title": "Preview the change",
+        "text": "Run the site locally. Check the guide, links and generated reference together."
+      },
+      {
+        "title": "Publish a snapshot",
+        "text": "Freeze the catalog and export portable files for your own host."
+      }
+    ]
+  },
+  {
+    "id": "agents",
+    "group": "Product",
+    "name": "Agent readiness",
+    "tag": "Retrieval and MCP",
+    "line": "What did the",
+    "accent": "agent actually find?",
+    "summary": "Check the questions your docs need to answer. Follow each search result to a source passage and spot gaps before release.",
+    "action": "Inspect the report",
+    "detail": "Read the evidence behind a result.",
+    "intro": "Compare the expected guide with what local MCP search actually returned in an earlier run.",
+    "doc": "https://lbliii.github.io/furatena/docs/operations/consume-agent-outputs/",
+    "next": "onboarding",
+    "related": "Developer onboarding",
+    "samples": [
+      {
+        "label": "Found",
+        "path": "Installation / Verify the install",
+        "title": "How do I verify the install?",
+        "copy": "The installation guide was in the top three. Its verification section contained the commands.",
+        "snippet": "uv run fura --help\nuv run fura theme list"
+      },
+      {
+        "label": "Missed",
+        "path": "Expected / Releases",
+        "title": "Where is the release history?",
+        "copy": "An internal API reference outranked the release page. Inspect which pages search includes.",
+        "snippet": "Expected   /releases/\nReturned   /api/…/operation_lease/"
+      },
+      {
+        "label": "Unexpected",
+        "path": "Expected / No results",
+        "title": "Where is the hosted billing console?",
+        "copy": "The feature did not exist. Unrelated hits gave the agent no basis for an answer.",
+        "snippet": "Expected   No matching source\nReturned   /docs/"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Check the published files",
+        "text": "Inspect the index, page text and links an agent can actually read."
+      },
+      {
+        "title": "Exercise the tools",
+        "text": "Run the packaged questions through local search. Review the ranking and citations."
+      },
+      {
+        "title": "Verify the outcome",
+        "text": "Try the retrieved commands on the target release. Retrieval alone cannot establish that a model will succeed."
+      }
+    ]
+  },
+  {
+    "id": "editions",
+    "group": "Product",
+    "name": "Editions",
+    "tag": "Versioned documentation",
+    "line": "One product.",
+    "accent": "Several right answers.",
+    "summary": "A developer on a released version needs the instructions for that version. Give every release a stable link and make the moving branch explicit.",
+    "action": "Switch editions",
+    "detail": "The command depends on the edition.",
+    "intro": "Switch between a branch and two released tags in this illustrative CLI guide.",
+    "doc": "https://github.com/lbliii/furatena/blob/main/docs/EDITIONS.md",
+    "next": "support",
+    "related": "Technical support",
+    "samples": [
+      {
+        "label": "Latest",
+        "path": "Branch / main",
+        "title": "Connect a workspace",
+        "copy": "A new profile flag is under development. The default page follows the branch.",
+        "snippet": "canopy connect --profile coast"
+      },
+      {
+        "label": "v3.1",
+        "path": "Release / v3.1",
+        "title": "Connect a workspace",
+        "copy": "This team points its stable alias at the released tag. The profile flag is unavailable.",
+        "snippet": "canopy connect --region west"
+      },
+      {
+        "label": "v2.8",
+        "path": "Release / v2.8",
+        "title": "Connect a workspace",
+        "copy": "Older clients use a different subcommand. Keep this link with the installed version.",
+        "snippet": "canopy link --region west"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Choose a source",
+        "text": "Use a branch for work in progress and an immutable tag for a shipped version."
+      },
+      {
+        "title": "Pin a release",
+        "text": "Point stable at a selected release. Share the edition link with a customer."
+      },
+      {
+        "title": "Explain support",
+        "text": "Keep preview material out of broad results. Automated nightly promotion remains a proposal."
+      }
+    ]
+  },
+  {
+    "id": "studio",
+    "group": "Product",
+    "name": "Studio",
+    "tag": "Editorial review",
+    "line": "Review the change",
+    "accent": "in context.",
+    "summary": "Make a correction in the browser, save it and share a revision for review. Keep the author’s draft separate from public documentation.",
+    "action": "Review a sample",
+    "detail": "One instruction, before and after.",
+    "intro": "Step through a sample Studio correction. This demo never publishes to your repository.",
+    "doc": "https://github.com/lbliii/furatena/blob/main/docs/STUDIO_REVIEW.md",
+    "next": "migration",
+    "related": "Migration",
+    "samples": [
+      {
+        "label": "Draft",
+        "path": "Setup / Local draft",
+        "title": "Start the app",
+        "copy": "A new contributor followed the command outside the checkout.",
+        "snippet": "uv run fura serve"
+      },
+      {
+        "label": "Revision",
+        "path": "Setup / Saved revision",
+        "title": "Explain where to run it",
+        "copy": "The writer adds the missing prerequisite to the same page.",
+        "snippet": "From the repository root, run\nuv run fura serve"
+      },
+      {
+        "label": "Review",
+        "path": "Setup / Review record",
+        "title": "Ready for another reader",
+        "copy": "A reviewer can check the saved revision. Publication is a separate action.",
+        "snippet": "Page       Setup\nChange     Working directory clarified\nState      Awaiting review"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Give feedback a home",
+        "text": "Turn a reader’s failed step into an edit to a specific guide."
+      },
+      {
+        "title": "Keep a revision",
+        "text": "Review the text that was actually saved. Recheck it when the writer makes a new change."
+      },
+      {
+        "title": "Separate approval from release",
+        "text": "Local Studio records review submissions. Your release process still controls publication."
+      }
+    ]
+  },
+  {
+    "id": "onboarding",
+    "group": "Use cases",
+    "name": "Developer onboarding",
+    "tag": "First successful run",
+    "line": "Get developers to",
+    "accent": "a working example.",
+    "summary": "A complete quickstart answers three questions. What do I need, what do I run, and how do I know it worked?",
+    "action": "Try the quickstart",
+    "detail": "From checkout to a running site.",
+    "intro": "Use these commands in the Furatena repository. The example assumes free-threaded Python 3.14 and uv.",
+    "doc": "https://lbliii.github.io/furatena/docs/get-started/quickstart/",
+    "next": "agents",
+    "related": "Agent readiness",
+    "samples": [
+      {
+        "label": "Install",
+        "path": "01 / Local environment",
+        "title": "Prepare the environment",
+        "copy": "Start in a fresh checkout of Furatena. Install the project dependencies.",
+        "snippet": "uv sync --group dev"
+      },
+      {
+        "label": "Verify",
+        "path": "02 / CLI help",
+        "title": "Confirm the CLI is available",
+        "copy": "The help text lists available commands. A global install is unnecessary.",
+        "snippet": "uv run fura --help"
+      },
+      {
+        "label": "Serve",
+        "path": "03 / Local preview",
+        "title": "Open the quickstart",
+        "copy": "Start the site, then open the address the command prints.",
+        "snippet": "uv run fura serve"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Write the prerequisites",
+        "text": "Say where commands run and which tools they expect."
+      },
+      {
+        "title": "Cite the exact step",
+        "text": "Give the setup guide stable headings that search clients can cite."
+      },
+      {
+        "title": "Run it from scratch",
+        "text": "Repeat the instructions in a clean checkout before you publish."
+      }
+    ]
+  },
+  {
+    "id": "api",
+    "group": "Use cases",
+    "name": "API changes",
+    "tag": "API documentation",
+    "line": "Catch a breaking change",
+    "accent": "before readers do.",
+    "summary": "Compare OpenAPI descriptions, inspect the affected operations and update the guide that shows developers what to send.",
+    "action": "Compare two specs",
+    "detail": "Follow a field change through the docs.",
+    "intro": "A fictional exports API makes a previously optional field mandatory. Inspect each step.",
+    "doc": "https://lbliii.github.io/furatena/docs/operations/migrate-from-js-docs/#openapi-workflow",
+    "next": "editions",
+    "related": "Editions",
+    "samples": [
+      {
+        "label": "Before",
+        "path": "POST /exports · v1",
+        "title": "Schedule an export",
+        "copy": "An existing client can request an export with just a format.",
+        "snippet": "{ \"format\": \"csv\" }"
+      },
+      {
+        "label": "After",
+        "path": "POST /exports · v2",
+        "title": "The destination is now required",
+        "copy": "A reader following the old guide would omit a required field.",
+        "snippet": "required: [format, destination]"
+      },
+      {
+        "label": "Guide",
+        "path": "Request example · v2",
+        "title": "Show a complete request",
+        "copy": "Update the example and test it against the new API before publishing.",
+        "snippet": "{\n  \"format\": \"csv\",\n  \"destination\": \"archive\"\n}"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Compare specifications",
+        "text": "Use fura api-diff to see which operations changed between specifications."
+      },
+      {
+        "title": "Review consuming guides",
+        "text": "Find the tutorials and reference examples that rely on the old request shape."
+      },
+      {
+        "title": "Test the next request",
+        "text": "Run examples in your own sandbox and keep the prior edition available to existing integrators."
+      }
+    ]
+  },
+  {
+    "id": "support",
+    "group": "Use cases",
+    "name": "Technical support",
+    "tag": "Troubleshooting",
+    "line": "Give support a link",
+    "accent": "that stays right.",
+    "summary": "A newer command can be the wrong fix. Start with the customer’s installed release, then share a guide that matches it.",
+    "action": "Follow a ticket",
+    "detail": "The same error, two different fixes.",
+    "intro": "A sample support ticket for the fictional Canopy CLI. Pick an installed version before suggesting a command.",
+    "doc": "https://github.com/lbliii/furatena/blob/main/docs/EDITIONS.md",
+    "next": "editions",
+    "related": "Editions",
+    "samples": [
+      {
+        "label": "Ticket",
+        "path": "Support / Connection failed",
+        "title": "“The command doesn’t exist.”",
+        "copy": "The developer followed the newest guide. Ask for their version before suggesting a fix.",
+        "snippet": "canopy --version"
+      },
+      {
+        "label": "v2.8",
+        "path": "Pinned guide / v2.8",
+        "title": "Use the older command",
+        "copy": "This version predates the connect command. Share the guide for the installed release.",
+        "snippet": "canopy link --region west"
+      },
+      {
+        "label": "v3.1",
+        "path": "Pinned guide / v3.1",
+        "title": "Check the region",
+        "copy": "This version supports connect. Include the region from the matching example.",
+        "snippet": "canopy connect --region west"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Ask for the version",
+        "text": "Confirm which release and operating environment the customer uses."
+      },
+      {
+        "title": "Send the section",
+        "text": "Link to the relevant heading in the matching edition."
+      },
+      {
+        "title": "Record the gap",
+        "text": "If the question comes up again, improve the guide and add it to your evaluation set."
+      }
+    ]
+  },
+  {
+    "id": "migration",
+    "group": "Use cases",
+    "name": "Migration",
+    "tag": "Moving existing docs",
+    "line": "Keep the guides.",
+    "accent": "Plan the move.",
+    "summary": "Inspect a migration before committing to it. Find out which pages convert cleanly and which custom components need an editorial decision.",
+    "action": "See a dry run",
+    "detail": "Account for the hard parts first.",
+    "intro": "Explore an illustrative MDX migration. The CLI reports compatibility so you can review exceptions before cutover.",
+    "doc": "https://lbliii.github.io/furatena/docs/operations/migrate-from-js-docs/",
+    "next": "publishing",
+    "related": "Publishing",
+    "samples": [
+      {
+        "label": "Source",
+        "path": "Migration / Source",
+        "title": "Start with a real page",
+        "copy": "Choose a guide that includes both standard Markdown and an interactive component.",
+        "snippet": "## Configure a project\n<ExampleRunner />"
+      },
+      {
+        "label": "Review",
+        "path": "Migration / Dry run",
+        "title": "Review custom components",
+        "copy": "Inspect the conversion report. Decide how to replace your custom example runner.",
+        "snippet": "fura migrate --dry-run"
+      },
+      {
+        "label": "Validate",
+        "path": "Migration / Check",
+        "title": "Check the result",
+        "copy": "Check links and headings, then compare important source and destination URLs.",
+        "snippet": "fura check"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Inventory critical URLs",
+        "text": "Save the entry points that search, support and API clients use today."
+      },
+      {
+        "title": "Prove a difficult page",
+        "text": "Take a representative interactive page all the way through conversion and review."
+      },
+      {
+        "title": "Rehearse the cutover",
+        "text": "Verify redirects and generated files on a preview host before switching traffic."
+      }
+    ]
+  },
+  {
+    "id": "enterprise",
+    "group": "Enterprise",
+    "name": "Enterprise",
+    "tag": "Product families",
+    "line": "Let teams ship",
+    "accent": "at their own pace.",
+    "summary": "Bring independently maintained sources into one catalog. Explore how teams could share a guide while keeping the release each product needs.",
+    "action": "Explore the pilot",
+    "detail": "Two products share one network guide.",
+    "intro": "This local planning pilot uses synthetic releases. Select a team to see why its dependency stays available.",
+    "doc": "https://github.com/lbliii/furatena/blob/main/docs/ENTERPRISE_STRATEGY.md",
+    "next": "editions",
+    "related": "Editions",
+    "samples": [
+      {
+        "label": "Robotics",
+        "path": "Stable / Robotics 4.2",
+        "title": "Keep the compatible guide",
+        "copy": "The controller still depends on Networking 2.8. A newer guide has different instructions.",
+        "snippet": "Robotics 4.2  →  Networking 2.8"
+      },
+      {
+        "label": "Compute",
+        "path": "Nightly / Compute",
+        "title": "Hold the last passing build",
+        "copy": "The next nightly failed validation. Keep the previous build with Networking 3.1.",
+        "snippet": "Compute 1212  →  Networking 3.1"
+      },
+      {
+        "label": "Field support",
+        "path": "Collection / Both products",
+        "title": "Preserve both answers",
+        "copy": "The right section depends on the product. Ask which one the reader has before recommending a command.",
+        "snippet": "Robotics 4.2  →  Networking 2.8\nCompute 1212  →  Networking 3.1"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Available today",
+        "text": "Combine public sources, publish immutable artifacts and inspect a versioned catalog."
+      },
+      {
+        "title": "In the local pilot",
+        "text": "Preview release choices, dependency holds and incomplete collections without changing a live site."
+      },
+      {
+        "title": "On the roadmap",
+        "text": "Delegated organization access, private cross-team search and managed MCP hosting remain proposed capabilities."
+      }
+    ]
+  }
+]

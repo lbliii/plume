@@ -1,0 +1,15 @@
+@plume 1
+title = "Home · Beta Society"
+
+@data
+[types.Item]
+id = "str"
+title = "str"
+
+[items]
+type = "list[Item]"
+file = "items.json"
+
+@layout
+{% def badge() %}<span class="pill" data-page-badge>Beta Society page</span>{% end %}
+<section class="glass card stack">{{ badge() }}{% for i in items %}<a href="/i/{{ i.id }}" class="row"><strong>{{ i.title }}</strong></a>{% end %}</section>

@@ -1,0 +1,256 @@
+@plume 1
+title = "Furatena — Documentation for people and agents"
+route = "/"
+
+@data
+[types.Example]
+label = "str"
+path = "str"
+title = "str"
+copy = "str"
+snippet = "str"
+
+[types.Step]
+title = "str"
+text = "str"
+
+[types.Story]
+id = "str"
+name = "str"
+tag = "str"
+group = "str"
+line = "str"
+accent = "str"
+summary = "str"
+action = "str"
+detail = "str"
+intro = "str"
+doc = "str"
+next = "str"
+related = "str"
+samples = "list[Example]"
+steps = "list[Step]"
+
+[stories]
+type = "list[Story]"
+file = "pages.json"
+
+[types.Topic]
+slug = "str"
+title = "str"
+text = "str"
+code = "str"
+
+[types.Guide]
+id = "str"
+title = "str"
+group = "str"
+lead = "str"
+path = "str"
+next = "str"
+next_title = "str"
+sections = "list[Topic]"
+
+[guides]
+type = "list[Guide]"
+file = "guides.json"
+
+@layout
+{% def icon(kind: str) %}<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if kind == "arrow" %}<path d="M4 12h16m-7-7 7 7-7 7"/>
+{% elif kind == "search" %}<circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/>
+{% elif kind == "finish" %}<path d="M2 8q5-7 10 0t10 0M2 12q5-7 10 0t10 0M2 16q5-7 10 0t10 0"/>
+{% elif kind == "go" %}<path d="M5 19 19 5M6 5h13v13"/>
+{% elif kind == "down" %}<path d="m6 9 6 6 6-6"/>
+{% elif kind == "sun" %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/>
+{% elif kind == "moon" %}<path d="M20.8 13A9 9 0 0 1 11 3a9 9 0 1 0 9.8 10Z"/>
+{% elif kind == "publishing" %}<path d="M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5"/>
+{% elif kind == "agents" %}<path d="M2 13h5l3-9 4 16 3-10 2 3h3"/>
+{% elif kind == "editions" %}<circle cx="6" cy="5" r="2.3"/><circle cx="6" cy="19" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M6 7.5v9M18 8.5c0 8-12 2-12 8"/>
+{% elif kind == "studio" %}<path d="m4 16 13-13 4 4L8 20l-5 1zM14 6l4 4m-4 11h7"/>
+{% elif kind == "onboarding" %}<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>
+{% elif kind == "api" %}<path d="m7 6-5 6 5 6m10-12 5 6-5 6m-4-14-2 16"/>
+{% elif kind == "migration" %}<path d="M3 7h17l-5-5m6 15H4l5 5"/>
+{% elif kind == "support" %}<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4"/><path d="m5 5 4 4m6 6 4 4M5 19l4-4m6-6 4-4"/>
+{% elif kind == "check" %}<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
+{% elif kind == "alert" %}<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.2"/>
+{% elif kind == "copy" %}<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>
+{% elif kind == "menu" %}<path d="M3 7h18M3 16h18"/>
+{% elif kind == "spark" %}<path fill="currentColor" stroke="none" d="M12 0c1.4 9.6 2.4 10.6 12 12-9.6 1.4-10.6 2.4-12 12C10.6 14.4 9.6 13.4 0 12 9.6 10.6 10.6 9.6 12 0Z"/>
+{% else %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-11h4m-4 4h3"/>
+{% end %}</svg>{% end %}
+{% def brand() %}<a class="brand" href="#home"><i></i>Furatena</a>{% end %}
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap bar">
+{{ brand() }}
+<nav id="links" aria-label="Site">
+{% for group in ["Product", "Use cases"] %}
+<details><summary>{{ group }}{{ icon("down") }}</summary><div class="drop">
+{% for item in stories %}{% if item.group == group %}<a href="#{{ item.id }}">{{ icon(item.id) }}<span><strong>{{ item.name }}</strong><small>{{ item.tag }}</small></span></a>{% end %}{% end %}
+</div></details>
+{% end %}
+<a href="#enterprise">Enterprise</a><a href="#installation">Docs</a><a class="smallStart" href="#start">Get started {{ icon("arrow") }}</a><a class="smallDesign" href="#design">Design system</a>
+</nav>
+<div class="tools">
+<button data-search class="lens" aria-label="Search" title="Search  ⌘ K">{{ icon("search") }}</button>
+<button class="finish" aria-label="Appearance and design system" title="Compare finishes">{{ icon("finish") }}<span>Gilded</span></button>
+<button class="switch" aria-label="Switch appearance">{{ icon("sun") }}{{ icon("moon") }}</button>
+<a class="btn mini" href="#start">Get started {{ icon("arrow") }}</a>
+<button class="menu" aria-controls="links" aria-expanded="false" aria-label="Menu">{{ icon("menu") }}</button>
+</div>
+</div></header>
+<main id="main" tabindex="-1">
+<article data-page="home" data-title="Documentation for people and agents">
+<section class="hero"><div class="art valley" aria-hidden="true"><img src="day.svg" alt=""><img src="dusk.svg" alt=""><img src="night.svg" alt=""><div class="foilwork"></div><div class="veil"></div></div><div class="wrap">
+<div class="label">{{ icon("spark") }} Developer documentation</div>
+<h1>What do agents learn<br><em>from your docs?</em></h1>
+<p class="lead">Publish docs for people and AI agents. Test real questions before each release and see the sources an agent finds.</p>
+<div class="actions"><a class="btn" href="#home/example">Explore a sample report {{ icon("arrow") }}</a><a class="textlink" href="#publishing">See the platform {{ icon("arrow") }}</a></div>
+</div></section>
+<section class="proof wrap" data-anchor="example" aria-label="Sample retrieval report">
+<div class="frame">
+<div class="framebar"><span>{{ icon("agents") }}<strong>Agent readiness</strong></span><span class="crumb">/</span><span class="crumb">Furatena docs</span><div class="runs"><button data-run="before" aria-pressed="true">Baseline</button><button data-run="after" aria-pressed="false">Recheck</button></div></div>
+<div class="report" data-tabs>
+<div class="qlist"><span class="micro">Test questions</span>
+<button class="chosen">{{ icon("check") }} Install Furatena {{ icon("arrow") }}</button>
+<button><span class="before">{{ icon("alert") }}</span><span class="after">{{ icon("check") }}</span> Find release notes {{ icon("arrow") }}</button>
+<button><span class="before">{{ icon("alert") }}</span><span class="after">{{ icon("check") }}</span> Unsupported feature {{ icon("arrow") }}</button>
+</div>
+<div class="qa">
+<section data-panel>
+<div class="result"><span class="ok">{{ icon("check") }} Source found</span><small>Local MCP · latest</small></div>
+<h3>Where are the Furatena installation and environment setup steps?</h3>
+<p><span class="before">The installation guide ranked second.</span><span class="after">The installation guide now ranks first.</span> Its verification section includes the commands a developer can run.</p>
+<div class="code"><code>uv run fura --help
+uv run fura theme list</code><button aria-label="Copy verification commands">{{ icon("copy") }}</button></div>
+<a class="source" href="#installation/verify">Installation / Verify the install {{ icon("arrow") }}</a>
+</section>
+<section data-panel hidden>
+<div class="result"><span class="warning before">{{ icon("alert") }} Source missed</span><span class="ok after">{{ icon("check") }} Source found</span><small>Local MCP · latest</small></div>
+<h3>Where is the Furatena release history?</h3>
+<p><span class="before">The first three hits were API pages. The release index existed, but search skipped guides outside the docs directory.</span><span class="after">With explicitly marked guides included in search, the release index ranks first. The question and the source material stayed the same.</span></p>
+<div class="code"><code>Expected     /releases/
+First hit    <span class="before">/api/furatena/catalog/operation_lease/</span><span class="after">/releases/</span></code></div>
+<a class="source" href="https://lbliii.github.io/furatena/releases/">Open the expected page {{ icon("go") }}</a>
+</section>
+<section data-panel hidden>
+<div class="result"><span class="warning before">{{ icon("alert") }} Unexpected results</span><span class="ok after">{{ icon("check") }} No match, as expected</span><small>Local MCP · latest</small></div>
+<h3>How do I configure the built-in Furatena hosted control-plane billing console?</h3>
+<p>The question asks about a feature that doesn’t exist. <span class="before">Related words returned unrelated pages. An agent needs to say it lacks evidence.</span><span class="after">The revised search discarded weak matches. A model still needs to recognize that it lacks evidence.</span></p>
+<div class="code"><code>Expected     No matches
+<span class="before">First hit    /docs/</span><span class="after">Returned     No matches</span></code></div>
+<a class="source" href="#agents">How the check works {{ icon("arrow") }}</a>
+</section>
+</div></div>
+</div><p class="caption">Compare recorded local searches before and after a proposed fix. These checks measure retrieval. They don’t grade a model’s answer.</p></section>
+<section class="wrap index"><div class="label">The platform</div><h2>From the first draft to the <em>first answer.</em></h2>
+<div class="tiles">{% for item in stories %}{% if item.group == "Product" %}<a href="#{{ item.id }}">{{ icon(item.id) }}<h3>{{ item.name }} {{ icon("arrow") }}</h3><p>{{ item.summary }}</p></a>{% end %}{% end %}</div></section>
+<section class="band"><div class="wrap usegrid"><div><div class="label">Use cases</div><h2>Start with a <em>real task.</em></h2></div>
+<div class="list routes">{% for item in stories %}{% if item.group == "Use cases" %}<a href="#{{ item.id }}">{{ icon(item.id) }}<span>{{ item.name }}</span>{{ icon("arrow") }}</a>{% end %}{% end %}</div></div></section>
+<section class="wrap last"><div class="plate" aria-hidden="true"></div><div class="label">{{ icon("spark") }} Enterprise</div><h2>One guide. Two teams.<br><em>Different releases.</em></h2><p>Explore why one team needs to keep an older version of a guide even after another team upgrades.</p><a class="btn" href="#enterprise">Explore the enterprise pilot {{ icon("arrow") }}</a></section>
+</article>
+{% for item in stories %}
+<article hidden class="{% if item.group == "Product" %}product{% elif item.group == "Use cases" %}case{% end %}" data-page="{{ item.id }}" data-title="{{ item.name }}">
+<section class="subhero"><div class="art valley" aria-hidden="true"><img src="day.svg" alt=""><img src="dusk.svg" alt=""><img src="night.svg" alt=""><div class="foilwork"></div><div class="veil"></div></div><div class="wrap"><div class="headline">
+<div class="label">{{ icon(item.id) }} {{ item.group }} {% if item.id != "enterprise" %} / {{ item.name }}{% else %} / Planning pilot{% end %}</div>
+<h1>{{ item.line }}<br><em>{{ item.accent }}</em></h1>
+<p class="lead">{{ item.summary }}</p>
+<div class="actions"><a class="btn" href="#{{ item.id }}/example">{{ item.action }} {{ icon("arrow") }}</a><a class="textlink" href="{{ item.doc }}">{% if item.id == "enterprise" %}Read the strategy{% else %}Read the guide{% end %} {{ icon("go") }}</a></div>
+</div>{% if item.group == "Product" %}<div class="figure" aria-hidden="true">
+{% if item.id == "publishing" %}
+<svg viewBox="0 0 480 320">
+<path class="trunk" d="M149 160H211Q235 160 235 136V76Q235 52 259 52H305M149 160H305M149 160H211Q235 160 235 184V244Q235 268 259 268H305"/>
+<path class="dash" d="M82 68V34M82 286V252M16 160H1"/>
+<circle cx="235" cy="160" r="6"/><circle cx="235" cy="160" r="13" class="ring"/></svg>
+<div class="origin">{{ icon("studio") }}<span>guide.md</span></div>
+<div class="targets"><span>{{ icon("reader") }}Reader</span><span>{{ icon("api") }}Catalog</span><span>{{ icon("agents") }}MCP</span></div>
+{% elif item.id == "agents" %}
+<svg viewBox="0 0 480 320"><path d="M66 73V262H126"/><path class="dash" d="M66 162H126M66 74H126"/><circle cx="66" cy="162" r="6"/><circle cx="66" cy="262" r="6"/></svg>
+<div class="query">{{ icon("agents") }} Where is the release history?</div>
+<div class="find hit1"><small>01</small>{{ icon("check") }}<strong>Releases</strong><code>/releases/</code></div>
+<div class="find hit2"><small>02</small>{{ icon("api") }}<strong>Operation lease</strong><code>/api/…</code></div>
+{% elif item.id == "editions" %}
+<svg viewBox="0 0 480 320"><path d="M36 66H435M127 66C195 66 147 160 216 160H435M40 66C115 66 58 254 137 254H435"/>
+<circle cx="127" cy="66" r="6"/><circle cx="40" cy="66" r="6"/><circle cx="209" cy="66" r="6"/><circle cx="219" cy="160" r="6"/><circle cx="151" cy="254" r="6"/><circle cx="235" cy="254" r="6"/>
+<path class="dash" d="M40 66H0M219 160V290"/></svg>
+<div class="tracks"><span>{{ icon("editions") }} main <small>Latest</small></span><span>{{ icon("check") }} v3.1 <small>Stable</small></span><span>{{ icon("reader") }} v2.8 <small>Legacy</small></span></div>
+{% elif item.id == "studio" %}
+<div class="paper"><div>{{ icon("studio") }} Quickstart.md <small>Draft</small></div><h3>Start the app</h3><div class="add">+ &nbsp; From the repository root, run</div><code>uv run fura serve</code></div>
+<span class="note">{{ icon("check") }} Saved for review</span>
+{% end %}</div>{% end %}</div></section>
+<section class="wrap study" data-anchor="example">
+<div><div class="label">{{ icon("spark") }} {{ item.tag }}</div><h2>{{ item.detail }}</h2><p>{{ item.intro }}</p></div>
+<div class="frame example" data-tabs><div class="tabs">{% for sample in item.samples %}<button>{{ sample.label }}</button>{% end %}</div>
+{% for sample in item.samples %}<section data-panel>
+<div class="path">{{ icon(item.id) }} {{ sample.path }}</div><h3>{{ sample.title }}</h3><p>{{ sample.copy }}</p>
+<div class="code"><code>{{ sample.snippet }}</code><button aria-label="Copy example">{{ icon("copy") }}</button></div></section>{% end %}</div>
+</section>
+<section class="band"><div class="wrap steps">{% for step in item.steps %}<div><span class="micro">0{{ loop.index }} /</span><h3>{{ step.title }}</h3><p>{{ step.text }}</p></div>{% end %}</div></section>
+<section class="next wrap"><div><div class="label">Explore next</div><h2><a href="#{{ item.next }}">{{ item.related }} {{ icon("arrow") }}</a></h2></div><a href="#start" class="btn">Get started {{ icon("arrow") }}</a></section>
+</article>
+{% end %}
+<article hidden class="case" data-page="start" data-title="Get started">
+<section class="subhero"><div class="art valley" aria-hidden="true"><img src="day.svg" alt=""><img src="dusk.svg" alt=""><img src="night.svg" alt=""><div class="foilwork"></div><div class="veil"></div></div><div class="wrap"><div class="label">{{ icon("onboarding") }} Get started</div><h1>Try Furatena<br><em>on your machine.</em></h1><p class="lead">Use the Furatena documentation site as a working example. Browse it, edit a guide, then run the evaluation suite.</p><div class="actions"><a class="btn" href="#start/example">Set up locally {{ icon("arrow") }}</a><a class="textlink" href="https://github.com/lbliii/furatena">View GitHub {{ icon("go") }}</a></div></div></section>
+<section class="wrap study" data-anchor="example"><div><div class="label">From a checkout</div><h2>Run the example catalog.</h2><p>You’ll need Git, uv and free-threaded Python 3.14. Run the evaluation in another terminal from the same directory while the site is running.</p><a class="source" href="#installation">Installation guide {{ icon("arrow") }}</a></div>
+<div class="frame example" data-tabs><div class="tabs"><button>Setup</button><button>Serve</button><button>Evaluate</button></div>
+<section data-panel><h3>Clone the repository</h3><p>Install the development dependencies from the project root.</p><div class="code"><code>git clone https://github.com/lbliii/furatena.git
+cd furatena
+uv sync --group dev</code><button aria-label="Copy setup commands">{{ icon("copy") }}</button></div></section>
+<section data-panel><h3>Preview the site</h3><p>Open the local URL printed in the terminal. Look for the installation guide in search.</p><div class="code"><code>PYTHON_GIL=0 uv run fura serve</code><button aria-label="Copy serve command">{{ icon("copy") }}</button></div></section>
+<section data-panel><h3>Check the evidence</h3><p>Inspect the known questions and ranking results. This local check requires no model key.</p><div class="code"><code>PYTHON_GIL=0 uv run fura evals --json</code><button aria-label="Copy evaluation command">{{ icon("copy") }}</button></div></section>
+</div></section>
+</article>
+{% for guide in guides %}
+<article data-page="{{ guide.id }}" hidden class="reader" data-title="{{ guide.title }}">
+<div class="wrap readgrid">
+<aside class="side">
+<button class="searchbox" data-search>{{ icon("search") }} Search <kbd>⌘ K</kbd></button>
+<div class="sidecover"><span class="label">Field guide</span><strong>Furatena</strong></div>
+{% for g in ["Get started","Operations"] %}
+<h3>{{ g }}</h3>
+{% for link in guides %}{% if link.group == g %}<a href="#{{ link.id }}">{{ icon("reader") }}{{ link.title }}</a>{% end %}{% end %}{% end %}
+<a href="#start/example">{{ icon("agents") }}Evaluation</a>
+</aside>
+<div class="reading">
+<div class="trail"><button class="guideMenu">{{ icon("menu") }} Guides</button><a href="#installation">Docs</a>{{ icon("down") }}<span>{{ guide.group }}</span>{{ icon("down") }}<span>{{ guide.title }}</span></div>
+<h1>{{ guide.title }}</h1><p class="dek">{{ guide.lead }}</p>
+{% for s in guide.sections %}<section data-place="{{ s.slug }}"><h2><a href="#{{ guide.id }}/{{ s.slug }}">{{ s.title }}</a></h2><p>{{ s.text }}</p>
+{% if s.code != "" %}<div class="code"><code>{{ s.code }}</code><button aria-label="Copy snippet">{{ icon("copy") }}</button></div>{% end %}</section>{% end %}
+<div class="progression"><a class="source" href="https://lbliii.github.io/furatena/docs/{{ guide.path }}/">Full guide {{ icon("go") }}</a>
+<a href="#{{ guide.next }}{% if guide.next == "start" %}/evaluate{% end %}" class="textlink">{{ guide.next_title }} {{ icon("arrow") }}</a></div>
+</div>
+<aside class="toc"><span class="micro">On this page</span>{% for s in guide.sections %}<a href="#{{ guide.id }}/{{ s.slug }}">{{ s.title }}</a>{% end %}<button class="textlink" data-search>Find a topic {{ icon("search") }}</button></aside>
+</div></article>
+{% end %}
+<article data-page="design" hidden data-title="Design system">
+<div class="wrap design">
+<div class="label">{{ icon("spark") }} Design system</div><h1>Valley <em>in detail.</em></h1>
+<p class="lead">Compare the finishes across the site. Switch the light with the sun or moon in the header.</p>
+<div class="looks">{% for t in ["Valley","Gilded","Engraved"] %}<button data-look="{{ t }}"><i></i><strong>{{ t }}</strong></button>{% end %}</div>
+<div class="inventory">
+<div><h2>Color</h2><p>Gold marks a selection or draws the eye along a path. Green carries actions and positive results. Coral signals issues.</p></div>
+<div class="chips">{% for color in ["ink","quiet","accent","gold","issue","card"] %}<div><i style="background:var(--{{ color }})"></i>{{ color }}<small data-token="{{ color }}"></small></div>{% end %}</div>
+<div><h2>Controls</h2><p>The active edge stays visible in both themes. Try the tabs, keyboard focus and copy action.</p></div>
+<div class="frame example" data-tabs><div class="tabs"><button>Found</button><button>Missed</button><button>Empty</button></div>
+<section data-panel><div class="result"><span class="ok">{{ icon("check") }} Source found</span></div><h3>Verify the install</h3><div class="code"><code>uv run fura --help</code><button aria-label="Copy command">{{ icon("copy") }}</button></div><a href="#installation/verify" class="source">Read the guide {{ icon("arrow") }}</a></section>
+<section data-panel><div class="result"><span class="warning">{{ icon("alert") }} Source missed</span></div><h3>Release history</h3><p>The expected page didn’t appear in the first three results.</p><a href="#home/example" class="source">Compare runs {{ icon("arrow") }}</a></section>
+<section data-panel><div class="result"><span>{{ icon("search") }} No matches</span></div><h3>Try a broader search</h3><p>Start with a command or a task.</p><button class="source" data-search>Search this preview {{ icon("arrow") }}</button></section></div>
+<div><h2>Follow a task</h2><p>Each route is a working prototype. The report uses recorded examples and the reader contains three condensed guides.</p></div>
+<div class="list"><a href="#home/example">{{ icon("agents") }}Compare retrieval results {{ icon("arrow") }}</a><a href="#publishing">{{ icon("publishing") }}Trace a guide to its outputs {{ icon("arrow") }}</a><a href="#installation">{{ icon("reader") }}Read the installation guide {{ icon("arrow") }}</a><a href="#enterprise">{{ icon("editions") }}Compare two teams’ releases {{ icon("arrow") }}</a><a href="#start">{{ icon("onboarding") }}Try the setup flow {{ icon("arrow") }}</a></div>
+</div></div></article>
+
+</main>
+<dialog id="finder" aria-label="Search the preview"><div class="searchrow">{{ icon("search") }}<input type="search" autocomplete="off" autofocus aria-label="Search documentation and website" placeholder="Search guides, products and use cases"><button data-close>Esc</button></div>
+<div class="filters">{% for scope in ["All","Docs","Product","Use cases"] %}<button data-scope="{{ scope }}">{{ scope }}</button>{% end %}</div>
+<div class="hits"></div><div class="help"><span role="status"></span><span>↑ ↓ &nbsp; Navigate &nbsp; ↵ &nbsp; Open</span></div></dialog>
+<dialog id="appearance" aria-label="Site appearance"><div class="styles"><h3>Appearance</h3><button data-close aria-label="Close">×</button></div>
+<div class="looks">{% for t in ["Valley","Gilded","Engraved"] %}<button data-look="{{ t }}"><i></i><strong>{{ t }}</strong></button>{% end %}</div>
+<div class="modes"><button data-light="light">{{ icon("sun") }} Light</button><button data-light="dark">{{ icon("moon") }} Dark</button></div>
+<a href="#design" class="source">Explore the design system {{ icon("arrow") }}</a></dialog>
+
+<footer><div class="wrap"><div>{{ brand() }}<p>Documentation for<br>people and agents.</p></div>
+{% for group in ["Product","Use cases"] %}<div><strong>{{ group }}</strong>{% for item in stories %}{% if item.group == group %}<a href="#{{ item.id }}">{{ item.name }}</a>{% end %}{% end %}</div>{% end %}
+<div><strong>Resources</strong><a href="#enterprise">Enterprise</a><a href="#installation">Documentation</a><a href="https://github.com/lbliii/furatena">GitHub ↗</a><a href="#start">Get started</a></div></div>
+<div class="wrap base"><a href="#design">Design system</a><a href="Valley.html">Valley brand kit ↗</a></div></footer>
+<div role="status" id="toast"></div>
+@interactions

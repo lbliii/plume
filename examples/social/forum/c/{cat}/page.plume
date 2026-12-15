@@ -1,0 +1,27 @@
+@plume 1
+title = "Threads · Lustre"
+
+@data
+[types.Row]
+id = "str"
+title = "str"
+starter = "str"
+replies = "int"
+pages = "int"
+
+[types.Cat]
+name = "str"
+threads = "list[Row]"
+
+[cat]
+type = "str"
+input = true
+
+[category]
+type = "Cat"
+file = "cats.json"
+pick = "cat"
+
+@layout
+<section class="stack"><p class="small muted"><a href="/">Categories</a> / {{ category.name }}</p><h1>{{ category.name }}</h1>
+<div class="glass">{% for t in category.threads %}<div class="row between hr" style="padding:14px 18px"><div><a href="/c/{{ cat }}/t/{{ t.id }}"><strong>{{ t.title }}</strong></a><br><span class="small muted">{{ t.starter }} · {{ t.replies }} replies</span></div><div class="row">{% for i in range(2, t.pages + 1) %}<a class="pill" href="/c/{{ cat }}/t/{{ t.id }}/p/{{ i }}">{{ i }}</a>{% end %}</div></div>{% end %}</div></section>

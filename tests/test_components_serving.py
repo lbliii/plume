@@ -42,10 +42,14 @@ def test_gallery_serves_through_chirp_with_partial_swaps():
     async def run():
         async with TestClient(route_app(GALLERY)) as client:
             full = await client.get("/stats")
-            part = await client.get("/stats", headers={"HX-Request": "true", "HX-Boosted": "true", "HX-Target": "plume-slot-0"})
-            return full, part
+            headers = {"HX-Request": "true", "HX-Boosted": "true", "HX-Target": "plume-slot-0"}
+            unknown = await client.get("/stats", headers=headers)
+            part = await client.get("/stats", headers={**headers, "HX-Current-URL": "http://test/"})
+            return full, unknown, part
 
-    full, part = asyncio.run(run())
+    full, unknown, part = asyncio.run(run())
+    assert dict(unknown.headers).get("hx-redirect") == "/stats"
+    assert "hx-redirect" not in dict(part.headers)
     assert full.status == 200 and "Components come from _components/" in full.text
     assert part.status == 200 and "<strong>1204</strong>" in part.text and "Components come from" not in part.text
 

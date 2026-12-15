@@ -1,0 +1,28 @@
+@plume 1
+title = "icon"
+lang = "en"
+
+@layout
+{% def icon(kind: str) %}<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if kind == "arrow" %}<path d="M4 12h16m-7-7 7 7-7 7"/>
+{% elif kind == "search" %}<circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/>
+{% elif kind == "finish" %}<path d="M2 8q5-7 10 0t10 0M2 12q5-7 10 0t10 0M2 16q5-7 10 0t10 0"/>
+{% elif kind == "go" %}<path d="M5 19 19 5M6 5h13v13"/>
+{% elif kind == "down" %}<path d="m6 9 6 6 6-6"/>
+{% elif kind == "sun" %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"/>
+{% elif kind == "moon" %}<path d="M20.8 13A9 9 0 0 1 11 3a9 9 0 1 0 9.8 10Z"/>
+{% elif kind == "publishing" %}<path d="M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5"/>
+{% elif kind == "agents" %}<path d="M2 13h5l3-9 4 16 3-10 2 3h3"/>
+{% elif kind == "editions" %}<circle cx="6" cy="5" r="2.3"/><circle cx="6" cy="19" r="2.3"/><circle cx="18" cy="6" r="2.3"/><path d="M6 7.5v9M18 8.5c0 8-12 2-12 8"/>
+{% elif kind == "studio" %}<path d="m4 16 13-13 4 4L8 20l-5 1zM14 6l4 4m-4 11h7"/>
+{% elif kind == "onboarding" %}<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>
+{% elif kind == "api" %}<path d="m7 6-5 6 5 6m10-12 5 6-5 6m-4-14-2 16"/>
+{% elif kind == "migration" %}<path d="M3 7h17l-5-5m6 15H4l5 5"/>
+{% elif kind == "support" %}<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4"/><path d="m5 5 4 4m6 6 4 4M5 19l4-4m6-6 4-4"/>
+{% elif kind == "check" %}<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>
+{% elif kind == "alert" %}<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.2"/>
+{% elif kind == "copy" %}<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>
+{% elif kind == "menu" %}<path d="M3 7h18M3 16h18"/>
+{% elif kind == "spark" %}<path fill="currentColor" stroke="none" d="M12 0c1.4 9.6 2.4 10.6 12 12-9.6 1.4-10.6 2.4-12 12C10.6 14.4 9.6 13.4 0 12 9.6 10.6 10.6 9.6 12 0Z"/>
+{% else %}<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m4-11h4m-4 4h3"/>
+{% end %}</svg>{% end %}

@@ -1,0 +1,26 @@
+@plume 1
+title = "Top · Prism"
+
+@data
+[types.Thread]
+id = "str"
+sub = "str"
+title = "str"
+who = "str"
+score = "int"
+body = "str"
+age = "str"
+
+[sub]
+type = "str"
+input = true
+
+[threads]
+type = "list[Thread]"
+file = "threads.json"
+pick = "sub"
+
+@layout
+{% def vote(score: int) %}<div x-data="{v:0}" style="display:grid;justify-items:center;gap:2px;flex:none"><button class="ico" type="button" aria-label="Upvote" title="Upvote" :class="v==1 && 'up'" @click="v = v==1 ? 0 : 1">▲</button><strong x-text="{{ score }} + v">{{ score }}</strong><button class="ico" type="button" aria-label="Downvote" title="Downvote" :class="v==-1 && 'hot'" @click="v = v==-1 ? 0 : -1">▼</button></div>{% end %}
+{% def thread_row(t: dict) %}<article class="glass card row" style="align-items:flex-start;gap:16px">{{ vote(t.score) }}<div><a class="small tag" href="/r/{{ t.sub }}">r/{{ t.sub }}</a><a href="/r/{{ t.sub }}/comments/{{ t.id }}"><h2 style="margin-top:4px">{{ t.title }}</h2></a><span class="small muted">{{ t.who }} · {{ t.age }}</span></div></article>{% end %}
+<section class="stack"><nav class="tabs"><a href="/r/{{ sub }}">Hot</a><a class="on" href="/r/{{ sub }}/top">Top</a></nav>{% for t in threads %}{{ thread_row(t) }}{% end %}</section>

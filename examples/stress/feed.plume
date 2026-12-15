@@ -51,13 +51,11 @@ value = [
 [liked_pinned]
 type = "bool"
 value = true
-state = true
 doc = "Whether the pinned post is liked. Toggled by the like button."
 
 [composer_open]
 type = "bool"
 value = true
-state = true
 doc = "Whether the pinned post's reply box is open."
 
 @layout
@@ -123,6 +121,12 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(
   .post { padding: .8rem; gap: .6rem; grid-template-columns: 2.4rem minmax(0, 1fr); }
   .avatar { width: 2.4rem; height: 2.4rem; font-size: .8rem; }
 }
+.post[hidden] { display: none; }
+.feed input { background: var(--bg); color: inherit; min-width: 0; border: 0; font: inherit; }
+#find { width: 100%; padding: 1rem; }
+.feed form button { background: var(--brand); color: white; border: none; border-radius: 2rem; padding: .6rem; }
+.post .local { grid-column: 2; overflow-wrap: anywhere; }
+dialog { max-width: min(90vw, 26rem); background: var(--bg); color: var(--ink); border: none; border-radius: 1rem; }
 </style>
 
 {% def icon(name) %}
@@ -160,14 +164,13 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(
 <div class="shell">
   <nav class="rail" aria-label="Main">
     <span class="logo" aria-hidden="true">P</span>
-    <a href="#" aria-current="page" aria-label="Home">{{ icon("home") }}</a>
-    <a href="#" aria-label="Search">{{ icon("search") }}</a>
-    <a href="#" aria-label="Notifications">{{ icon("bell") }}</a>
-    <a href="#" aria-label="Profile">{{ icon("user") }}</a>
+    <a href="#posts" aria-current="page" aria-label="Home">{{ icon("home") }}</a>
+    <a href="#find" aria-label="Search">{{ icon("search") }}</a>
   </nav>
 
-  <main class="feed">
-    <div class="composer">{{ avatar("You Know", 230, true) }}<div class="fake">Share a devlog moment...</div></div>
+  <main id="posts" class="feed">
+    <input type="search" id="find" placeholder="Search posts" aria-label="Search posts">
+    <form class="composer">{{ avatar("You Know", 230, true) }}<input required class="fake" placeholder="Post locally…" aria-label="New post"><button>Post</button></form>
 
     <article class="post pinned">
       <div class="pin">Pinned</div>
@@ -182,7 +185,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(
         </div>
         <div class="counts">2,048 likes &middot; 112 replies &middot; 260 shares</div>
       </div>
-      <div class="reply-box"{% if not composer_open %} hidden{% end %}>{{ avatar("You Know", 230, true) }}<span class="fake">Write a reply...</span></div>
+      <form class="reply-box"{% if not composer_open %} hidden{% end %}>{{ avatar("You Know", 230, true) }}<input required class="fake" placeholder="Reply locally…" aria-label="Your reply"><button>Reply</button></form>
     </article>
 
     {% for p in posts %}
@@ -215,15 +218,64 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(
   </aside>
 </div>
 
-@interactions
-[like_pinned]
-on = "click"
-element = "like-pinned"
-do = "toggle"
-state = "liked_pinned"
 
-[reply_pinned]
-on = "click"
-element = "reply-pinned"
-do = "toggle"
-state = "composer_open"
+<dialog><p></p><form method="dialog"><button>Close</button></form></dialog>
+<script>
+  const feed = document.querySelector('.feed');
+  const find = document.querySelector('#find');
+  find.addEventListener('input', () => {
+    for (const post of feed.querySelectorAll('article'))
+      post.hidden = !post.textContent.toLowerCase().includes(find.value.toLowerCase());
+  });
+  const replyForm = feed.querySelector('.reply-box').cloneNode(true);
+  feed.addEventListener('submit', event => {
+    event.preventDefault();
+    const form = event.target;
+    const input = form.querySelector('input');
+    if (!input.value.trim()) return;
+    const reply = form.matches('.reply-box');
+    const item = document.createElement(reply ? 'p' : 'article');
+    item.className = reply ? 'local' : 'post';
+    const message = document.createElement('span');
+    message.className = 'local';
+    message.textContent = 'You · ' + input.value;
+    item.append(message);
+    if (!reply) {
+      find.value = '';
+      find.dispatchEvent(new Event('input'));
+    }
+    form.insertAdjacentElement(reply ? 'beforebegin' : 'afterend', item);
+    input.value = '';
+  });
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button[type=button]');
+    if (!button) return;
+    const post = button.closest('article');
+    if (button.matches('.like,.follow')) {
+      const on = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('on', on);
+      if (!post) {
+        button.textContent = on ? '✓' : '+';
+        return;
+      }
+      const counts = post.querySelector('.counts');
+      counts.textContent = counts.textContent.replace(/[0-9,]+/, n =>
+        Math.max(0, Number(n.replaceAll(',', '')) + (on ? 1 : -1)).toLocaleString('en-US'));
+    } else if (button.getAttribute('aria-label') === 'Reply') {
+      let form = post.querySelector('form');
+      if (!form) {
+        form = replyForm.cloneNode(true);
+        form.hidden = true;
+        post.append(form);
+      }
+      form.hidden = !form.hidden;
+      button.setAttribute('aria-expanded', String(!form.hidden));
+      if (!form.hidden) form.querySelector('input').focus();
+    } else if (button.getAttribute('aria-label') === 'Share') {
+      const dialog = document.querySelector('dialog');
+      dialog.querySelector('p').textContent = 'Copy to share · ' + post.innerText.split('likes')[0];
+      dialog.showModal();
+    }
+  });
+</script>

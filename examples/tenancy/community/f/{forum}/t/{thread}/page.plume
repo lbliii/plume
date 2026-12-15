@@ -1,0 +1,35 @@
+@plume 1
+title = "Thread · Facet"
+
+@data
+[types.Reply]
+who = "str"
+text = "str"
+
+[types.Thread]
+id = "str"
+cat = "str"
+title = "str"
+author = "str"
+secret = "str"
+replies = "list[Reply]"
+min_role = "str"
+
+[forum]
+type = "str"
+input = true
+
+[thread]
+type = "str"
+input = true
+
+[post]
+type = "Thread"
+file = "threads.json"
+pick = ["forum", "thread"]
+
+@layout
+{% set marker = post.secret %}
+<article class="stack" data-marker="{{ marker }}"><div class="glass opal card"><p class="small muted"><a href="/f/{{ forum }}/c/{{ post.cat }}">{{ post.cat }}</a></p><h1>{{ post.title }}</h1><p class="small muted">{{ post.author }}{{ ' · staff only' if post.min_role == 'staff' else '' }}</p></div>
+{% for r in post.replies %}<div class="glass card"><strong>{{ r.who }}</strong><p>{{ r.text }}</p></div>{% end %}</article>
+<span hidden data-thread="{{ thread }}"></span>

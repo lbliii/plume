@@ -1,0 +1,89 @@
+[
+  {
+    "id": "installation",
+    "group": "Get started",
+    "title": "Installation",
+    "lead": "Set up Furatena in a local checkout and confirm that the command line tools are ready.",
+    "path": "get-started/installation",
+    "next": "quickstart",
+    "next_title": "Quickstart",
+    "sections": [
+      {
+        "slug": "requirements",
+        "title": "Before you begin",
+        "text": "Have Git, uv and a free-threaded build of Python 3.14 available. Run the following commands in a terminal.",
+        "code": ""
+      },
+      {
+        "slug": "clone",
+        "title": "Clone and sync",
+        "text": "Clone the repository, then install the development dependencies in the project environment.",
+        "code": "git clone https://github.com/lbliii/furatena.git\ncd furatena\nuv sync --group dev"
+      },
+      {
+        "slug": "verify",
+        "title": "Verify the install",
+        "text": "Check that the CLI is available and list the installed themes. Look for the furatena documentation pack and lagoon skin.",
+        "code": "uv run fura --help\nuv run fura theme list"
+      }
+    ]
+  },
+  {
+    "id": "quickstart",
+    "group": "Get started",
+    "title": "Quickstart",
+    "path": "get-started/quickstart",
+    "lead": "Run a local site and see your first edit appear in the browser.",
+    "next": "check",
+    "next_title": "Check and lint",
+    "sections": [
+      {
+        "slug": "serve",
+        "title": "Start the server",
+        "text": "Run this from the repository root. When the server is ready, open the local address printed in your terminal.",
+        "code": "PYTHON_GIL=0 uv run fura serve"
+      },
+      {
+        "slug": "edit",
+        "title": "Edit a page",
+        "text": "Open the quickstart guide in your browser. Change one sentence in the file below and save it. Author mode refreshes the changed content.",
+        "code": "content/furatena/docs/get-started/quickstart.md"
+      },
+      {
+        "slug": "preview",
+        "title": "Check your changes",
+        "text": "In a second terminal, check the catalog before publishing.",
+        "code": "uv run fura check"
+      }
+    ]
+  },
+  {
+    "id": "check",
+    "group": "Operations",
+    "title": "Check and lint",
+    "path": "operations/check-and-lint",
+    "lead": "Catch broken links, missing assets and invalid document structures before you publish.",
+    "next": "start",
+    "next_title": "Run the evaluation",
+    "sections": [
+      {
+        "slug": "basic",
+        "title": "Run a full check",
+        "text": "Validate content, theme and hypermedia contracts. Errors return a nonzero exit code, so the same command works in CI.",
+        "code": "uv run fura check"
+      },
+      {
+        "slug": "content",
+        "title": "Check content and views",
+        "text": "Skip the hypermedia checks while editing. Content checks flag missing links, skipped heading levels and invalid directives.",
+        "code": "uv run fura check --content-only"
+      },
+      {
+        "slug": "editions",
+        "title": "Check edition links",
+        "text": "Use strict validation to catch links that point readers to a different release channel.",
+        "code": "uv run fura check --strict-edition-links"
+      }
+    ]
+  }
+]

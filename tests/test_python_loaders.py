@@ -1,4 +1,4 @@
-"""Python data loaders (desktop blocker 1): pages read values from Python at request time."""
+"""Python data loaders : pages read values from Python at request time."""
 
 import asyncio
 import threading
@@ -13,7 +13,7 @@ from plume.loaders import LoadContext, Loaders, PlumeLoaderError, load_app_modul
 from plume.page import Page, analyze
 from plume.routes import RouteTree
 
-MONITOR = Path(__file__).resolve().parent.parent / "examples" / "routes" / "monitor"
+MONITOR = Path(__file__).resolve().parent.parent / "demos" / "monitor"
 
 LAYOUT = """@plume 1
 title = "App"
@@ -182,7 +182,7 @@ def test_registry_rejects_bad_names_duplicates_and_positional_only():
 
 def test_tree_without_loaders_is_an_error(tmp_path):
     t = RouteTree.load(write(tmp_path, app_files()))
-    assert "BNG-570" in codes(t) and not t.ok
+    assert "BNG-760" in codes(t) and not t.ok
 
 
 def test_unknown_loader_suggests_a_name(tmp_path):
@@ -190,7 +190,7 @@ def test_unknown_loader_suggests_a_name(tmp_path):
     files = app_files()
     files["page.plume"] = LIST.replace('load = "items"', 'load = "itemz"')
     t = RouteTree.load(write(tmp_path, files), loaders=loaders, services=Store())
-    issue = next(i for i in t.issues if i.code == "BNG-571")
+    issue = next(i for i in t.issues if i.code == "BNG-761")
     assert "did you mean" in (issue.hint or "")
 
 
@@ -200,7 +200,7 @@ def test_signature_must_match_args(tmp_path):
     loaders.add("items", lambda limit, ctx: [])  # needs limit, which no page passes
     loaders.add("item", lambda ctx: "x")  # page passes name, which it does not take
     t = RouteTree.load(write(tmp_path, app_files()), loaders=loaders)
-    msgs = [i.message for i in t.issues if i.code == "BNG-572"]
+    msgs = [i.message for i in t.issues if i.code == "BNG-762"]
     assert len(msgs) == 2 and any("limit" in m for m in msgs) and any("'name'" in m for m in msgs)
 
 
@@ -210,7 +210,7 @@ def test_unused_loader_and_nested_loaders_file_warn(tmp_path):
     files = {**app_files(), "item/loaders.py": "raise SystemExit('never imported')\n"}
     t = RouteTree.load(write(tmp_path, files), loaders=loaders, services=Store())
     assert t.ok
-    assert {"BNG-573", "BNG-574"} <= set(codes(t))
+    assert {"BNG-763", "BNG-764"} <= set(codes(t))
 
 
 # -- rendering ---------------------------------------------------------------
@@ -344,10 +344,10 @@ def test_key_listers_make_loader_routes_listable_and_link_checked(tree):
 def test_app_module_errors(tmp_path):
     (tmp_path / "a").mkdir()
     (tmp_path / "a" / "loaders.py").write_text("import nope_not_a_module\n")
-    assert load_app_module(tmp_path / "a").error[0] == "BNG-575"
+    assert load_app_module(tmp_path / "a").error[0] == "BNG-765"
     (tmp_path / "b").mkdir()
     (tmp_path / "b" / "loaders.py").write_text("x = 1\n")
-    assert load_app_module(tmp_path / "b").error[0] == "BNG-576"
+    assert load_app_module(tmp_path / "b").error[0] == "BNG-766"
     assert load_app_module(tmp_path).loaders is None
 
 
@@ -391,6 +391,7 @@ def test_served_pages_run_loaders_per_request(tmp_path):
     assert first.status == 200 and ">c</a>" not in first.text and ">c</a>" in second.text
     assert "no-store" in str(first.headers).lower()
     assert missing.status == 404
+    assert "no-store" in str(missing.headers).lower()
     assert broken.status == 500 and "Traceback" not in broken.text and "ZeroDivision" not in broken.text
 
 def test_read_only_commands_do_not_import_python_by_default(tmp_path):
@@ -423,3 +424,67 @@ def test_async_region_refresh_uses_current_request_data(tmp_path):
             assert store.calls["count"] == 2
 
     asyncio.run(run())
+
+
+def test_shared_data_and_query_inputs_reach_loader_before_render(tmp_path):
+    app = write(tmp_path, {"page.plume": """@plume 1
+title = "Lookup"
+
+@data
+[label]
+type = "str"
+shared = "label"
+
+[n]
+type = "int"
+input = true
+query = true
+default = 3
+
+[answer]
+type = "int"
+load = "double"
+args = ["n"]
+
+@layout
+<p>{{ label }} {{ answer }}</p>
+"""})
+    (app / "_data").mkdir()
+    (app / "_data/label.json").write_text('"Total"')
+    calls = []
+    registry = Loaders()
+
+    @registry.get("double")
+    def double(n):
+        calls.append(n)
+        return 2 * n
+
+    tree = RouteTree.load(app, loaders=registry)
+    inputs = {"page.plume": {"n": 4}}
+    assert "Total 8" in tree.render("/?n=8", inputs=inputs)
+    assert "Total 8" in asyncio.run(tree.arender("/?n=8", inputs=inputs))
+    assert asyncio.run(tree.aresolve("/?n=8", inputs=inputs))["page.plume"]["answer"] == 8
+    assert calls == [4, 4, 4]
+    calls.clear()
+
+    pytest.importorskip("chirp")
+    from chirp.testing import TestClient
+    from plume.chirp_plugin import route_app
+
+    async def run():
+        async with TestClient(route_app(app, loaders=registry)) as client:
+            assert "Total 6" in (await client.get("/")).text
+            assert "Total 16" in (await client.get("/?n=8")).text
+            assert (await client.get("/?n=bad")).status == 400
+            assert calls == [3, 8]
+
+    asyncio.run(run())
+
+
+def test_trusted_check_preserves_json_on_loader_import_error(tmp_path, capsys):
+    import json
+
+    (tmp_path / "loaders.py").write_text("raise ValueError('missing settings')")
+    assert main(["check", "--json", "--trust-loaders", str(tmp_path)]) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["results"][0]["diagnostics"][0]["code"] == "BNG-765"

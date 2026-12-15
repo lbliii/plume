@@ -1,0 +1,42 @@
+@plume 1
+title = "Photo · Nacre"
+
+@data
+[types.Comment]
+who = "str"
+text = "str"
+
+[types.Photo]
+id = "str"
+who = "str"
+a = "str"
+b = "str"
+caption = "str"
+likes = "int"
+comments = "list[Comment]"
+prev = "str?"
+next = "str?"
+
+[id]
+type = "str"
+input = true
+
+[photo]
+type = "Photo"
+file = "photos.json"
+pick = "id"
+
+@layout
+<section class="grid" style="grid-template-columns:1.3fr 1fr;align-items:start">
+  <div x-data="{liked:false,burst:false}" @dblclick="liked=true;burst=true;setTimeout(()=>burst=false,700)" class="glass opal tilt" style="position:relative;aspect-ratio:1;border-radius:22px;background:radial-gradient(circle at 28% 22%,#fff 0,{{ photo.a }} 38%,{{ photo.b }} 110%)">
+    <span x-cloak x-show="burst" x-transition.opacity style="position:absolute;inset:0;display:grid;place-items:center;font-size:96px;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.25)">♥</span>
+    <button class="ico" type="button" aria-label="Like" title="Like" style="position:absolute;right:14px;bottom:14px" :class="liked && 'hot'" @click.stop="liked=!liked" x-text="liked ? '♥' : '♡'">♡</button>
+  </div>
+  <div class="glass card stack">
+    <a href="/u/{{ photo.who }}"><strong>{{ photo.who }}</strong></a>
+    <p>{{ photo.caption }}</p><p class="small muted">{{ photo.likes }} likes</p>
+    {% for c in photo.comments %}<p class="hr" style="padding-top:10px"><a href="/u/{{ c.who }}"><strong>{{ c.who }}</strong></a> {{ c.text }}</p>{% end %}
+    <div class="row between">{% if photo.prev %}<a class="ico" href="/p/{{ photo.prev }}" aria-label="Previous" title="Previous">←</a>{% else %}<span></span>{% end %}{% if photo.next %}<a class="ico" href="/p/{{ photo.next }}" aria-label="Next" title="Next">→</a>{% end %}</div>
+  </div>
+</section>
+<span hidden data-id="{{ id }}"></span>

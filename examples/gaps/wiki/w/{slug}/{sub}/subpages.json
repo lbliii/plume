@@ -1,0 +1,21 @@
+{
+  "opal": {
+    "precious": {
+      "title": "Precious opal",
+      "body": "Shows play of color.",
+      "parent": "Opal"
+    },
+    "common": {
+      "title": "Common opal",
+      "body": "Milky, without play of color.",
+      "parent": "Opal"
+    }
+  },
+  "lampworking": {
+    "torches": {
+      "title": "Torches",
+      "body": "Surface-mix and premix torches.",
+      "parent": "Lampworking"
+    }
+  }
+}

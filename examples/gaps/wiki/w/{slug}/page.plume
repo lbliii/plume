@@ -1,0 +1,34 @@
+@plume 1
+title = "Article · Opal Wiki"
+
+@data
+[types.Fact]
+k = "str"
+v = "str"
+
+[types.Link]
+slug = "str"
+title = "str"
+
+[types.Article]
+slug = "str"
+title = "str"
+summary = "str"
+html = "str"
+facts = "list[Fact]"
+backlinks = "list[Link]"
+
+[slug]
+type = "str"
+input = true
+
+[article]
+type = "Article"
+file = "articles.json"
+pick = "slug"
+
+@layout
+<div class="grid" style="grid-template-columns:1fr 260px;align-items:start">
+<article class="glass card stack" style="padding:28px"><div class="row between"><h1>{{ article.title }}</h1><a class="ico" href="/w/{{ slug }}/history" aria-label="History" title="History">⟲</a></div><p class="muted">{{ article.summary }}</p><div class="hr"></div>{{ article.html | safe }}</article>
+<aside class="stack"><div class="glass opal card"><div class="sheen tilt" style="height:120px;border-radius:14px;margin-bottom:12px"></div>{% for f in article.facts %}<div class="row between small hr" style="padding:6px 0"><span class="muted">{{ f.k }}</span><span>{{ f.v }}</span></div>{% end %}</div>
+<div class="glass card side"><h3>What links here</h3>{% for b in article.backlinks %}<a href="/w/{{ b.slug }}">{{ b.title }}</a>{% end %}</div></aside></div>
