@@ -13,7 +13,23 @@ Open `build/preview/index.html` directly or serve that directory locally. The bu
 
 Open `motion.html` for the [interactive studies](motion/studio.plume). The builder attaches the packaged motion controller, local bindings and region runtime only to this screen. The navigation study loads the exported print gallery. Serve the output over localhost to see cross-document transitions in supporting browsers. File URLs still allow navigation.
 
-Run `uv run --extra browser pytest tests/test_motion_browser.py -k motion_fuzz` to exercise interrupted motion with the project's normal Hypothesis budget. For a longer run, set `PLUME_FUZZ=random PLUME_FUZZ_EXAMPLES=1000`. Replay with the reported `--hypothesis-seed` or add the minimized action list as an `@example`.
+Run `uv run --extra dev --extra browser pytest tests/test_motion_browser.py -k motion_fuzz` to exercise interrupted motion with the project's normal Hypothesis budget. For a longer run, set `PLUME_FUZZ=random PLUME_FUZZ_EXAMPLES=1000`. Replay with the reported `--hypothesis-seed` or add the minimized action list as an `@example`.
+
+### Visual motion fuzzing
+
+Use a checkout with the dev and browser extras installed. Run the visual suite on Chromium, then optionally repeat it with an installed WebKit browser.
+
+```sh
+uv run --extra dev --extra browser pytest -q -s tests/test_motion_visual.py
+PLUME_MOTION_BROWSER=webkit uv run --extra dev --extra browser pytest -q -s tests/test_motion_visual.py
+PLUME_FUZZ=random PLUME_FUZZ_EXAMPLES=600 uv run --extra dev --extra browser pytest tests/test_motion_visual.py --hypothesis-seed=788423
+```
+
+The state tests cover which items are visible and where focus lands. The [visual suite](../tests/test_motion_visual.py) interrupts real animations, samples opacity and rectangle edges, and checks continuity at the cut, along the path and at rest. Hypothesis shrinks failing recipe sequences and interruption times. Keep the minimized case as an explicit example. The [browser probe](../tests/motion_probe.js) reads the rendered elements without accessing the controller's internal state.
+
+The smaller screenshot pass compares the same browser's pixels before and after a replay and against its own resting frame. A movement check catches a missing animation. Failures save the resting, interrupted, restarted and final PNGs in the reported pytest directory. The fixture keeps the tile on one composited layer to avoid changes in edge antialiasing. No baseline images or image libraries are required.
+
+The live playback test reports animation frame gaps with `pytest -s`. These timings measure browser callbacks. Physical display refresh requires separate measurement. Set `PLUME_MOTION_MAX_FRAME_MS` to enforce a maximum gap on dedicated hardware. Shared CI gates visual continuity and leaves hardware timing as a diagnostic.
 
 ## Furatena documentation
 

@@ -238,9 +238,11 @@
   let pending;
   function feedback(save) {
     clearTimeout(pending);
-    for (const a of sample.getAnimations()) a.cancel();
     const kind = value("effect");
     const direct = ["press","lift"].includes(kind);
+    if (direct && sample.dataset.plumeMotion !== kind) {
+      for (const a of sample.getAnimations()) a.cancel();
+    }
     sample.dataset.plumeMotion = kind;
     byId("feedback-hint").textContent = hints[kind];
     byId("try-effect").hidden = direct;
