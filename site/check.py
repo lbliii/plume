@@ -7,6 +7,78 @@ from urllib.parse import unquote, urlsplit
 from playwright.sync_api import sync_playwright
 
 
+def check_studio(page):
+    page.click('a[href="motion.html"]')
+    page.wait_for_selector("#flower")
+    page.wait_for_function("document.getElementById('quiet').hidden === false")
+    assert page.is_disabled("#play") and page.is_visible("#quiet")
+    page.focus("#spread")
+    page.keyboard.press("End")
+    assert page.inner_text('output[for="spread"]') == "100%"
+    page.click('[data-palette="Citrus"]')
+    page.click("#code-open")
+    assert "#ff5321" in page.inner_text("#snippet code")
+    page.keyboard.press("Escape")
+    page.click("#reset")
+    assert page.input_value("#spread") == "64"
+    page.emulate_media(reduced_motion="no-preference")
+    page.click("#play")
+    page.wait_for_function("document.getElementById('spread').value !== '64'")
+    page.click("#play")
+    page.click("#expand")
+    page.keyboard.press("Escape")
+    assert page.get_attribute("#expand", "aria-pressed") == "false"
+
+    def choose(name):
+        page.click(f'.studies a[href="#{name}"]')
+        page.wait_for_selector(f'[data-demo="{name}"]')
+
+    choose("entrances")
+    page.select_option("#entry", label="Scale")
+    assert page.is_disabled("#distance")
+    page.click("#replay")
+    assert page.get_attribute("#poster", "data-plume-motion") == "scale"
+    choose("panels")
+    page.select_option("#edge", "start")
+    page.click("#toggle-blade")
+    page.wait_for_selector("#blade")
+    page.click("#close-blade")
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_selector("#blade", state="hidden")
+    assert page.evaluate("document.activeElement.id") == "toggle-blade"
+    choose("lists")
+    before = page.locator("#prints li").all_text_contents()
+    page.click("#shuffle")
+    after = page.locator("#prints li").all_text_contents()
+    assert before != after and sorted(before) == sorted(after)
+    page.click("#cascade")
+    assert page.get_attribute("#prints", "data-plume-group") == "cascade"
+    choose("feedback")
+    for name in ("Lift", "Press", "Pending", "Confirm", "Pulse", "Blink"):
+        page.select_option("#effect", label=name)
+        page.click("#sample")
+        assert page.get_attribute("#sample", "data-plume-motion") == name.lower()
+        assert page.inner_text("#saved") == ("Saving…" if name == "Pending" else "Saved")
+    choose("scroll")
+    page.select_option("#scroll-kind", label="Scroll")
+    page.click("#next-print")
+    page.wait_for_function("document.getElementById('strip').scrollTop > 0")
+    assert not page.evaluate("document.getAnimations().some(a=>a.playState==='running')")
+    choose("navigation")
+    gallery = page.frame_locator("[data-demo=navigation] iframe")
+    gallery.locator('a[href*="prints/fold"]').click()
+    gallery.locator("#inspect").wait_for()
+    gallery.locator(".return").click()
+    gallery.locator(".collection").wait_for()
+    choose("bloom")
+    for width in (320, 390, 768, 1440):
+        page.set_viewport_size({"width": width, "height": 850})
+        for name in ("bloom", "entrances", "panels", "lists", "feedback", "scroll", "navigation"):
+            choose(name)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (name, width)
+            assert page.locator(".controls").evaluate("el=>el.scrollWidth <= el.clientWidth + 1"), (name, width)
+
+
 def check(browser, out):
     page = browser.new_page(reduced_motion="reduce")
     page.set_default_timeout(5000)
@@ -27,7 +99,8 @@ def check(browser, out):
     assert page.locator("#marks a:not(.changed)").count() == 0
     page.click("#theme")
     rows = page.evaluate("window.examples")
-    pages = ["index.html", "gallery.html", "how.html", "docs.html"]
+    check_studio(page)
+    pages = ["index.html", "gallery.html", "how.html", "docs.html", "motion.html"]
     for row in rows:
         pages.extend("preview/" + row["id"] + "/" + file for file in row["files"].values())
         for report in row["links"].values():

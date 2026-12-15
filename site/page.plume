@@ -18,8 +18,8 @@ default = "index"
 <header class="mast">
   <a href="index.html" class="brand"><img alt="" src="mark.svg" width="36" height="36">Plume</a>
   <nav aria-label="Main">
-  {% for key in ["how","gallery","docs"] %}
-    <a href="{{ key }}.html"{% if key == screen %} aria-current="page"{% end %}>{{ "How it works" if key == "how" else "Gallery" if key == "gallery" else "Tutorial" }}</a>
+  {% for key in ["how","gallery","motion","docs"] %}
+    <a href="{{ key }}.html"{% if key == screen %} aria-current="page"{% end %}>{{ "How it works" if key == "how" else "Gallery" if key == "gallery" else "Motion" if key == "motion" else "Tutorial" }}</a>
   {% end %}
     <a href="https://lbliii.github.io/plume/docs/">Docs</a>
   </nav>
@@ -58,10 +58,13 @@ default = "index"
 </section>
 <section class="band"><div class="kicker">From the gallery</div><h2>Try it on a <em>working site.</em></h2>
 <div class="cards" id="picks"></div><a href="gallery.html">All examples →</a></section>
+{% elif screen == "motion" %}
+<!-- motion studio -->
 {% elif screen == "gallery" %}
 <div id="collection">
   <section class="lead"><div class="kicker">Plume / Gallery</div><h1>Inside the <em>examples.</em></h1>
     <p>Try each interface at different widths, read the Plume source and inspect what ships.</p>
+    <a class="studio-link" href="motion.html">Play with Motion Studio →</a>
   </section>
   <div class="cards" id="picks"></div>
   <section id="library" class="band">

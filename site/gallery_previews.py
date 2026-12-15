@@ -1,4 +1,4 @@
-"""Add share cards to Plume's four public gallery screens at Pages staging time."""
+"""Add share cards to Plume's public gallery screens at Pages staging time."""
 
 import hashlib
 import re
@@ -16,6 +16,7 @@ BASE = "https://lbliii.github.io/plume/"
 SCREENS = {
     "index.html": None,
     "gallery.html": "Explore working Plume examples, inspect their source and follow each change across routes.",
+    "motion.html": "Play with Plume Motion. Shape a bloom, reverse a panel, reorder a list and move artwork between pages.",
     "how.html": "Follow a Plume edit from a single file back to the templates and styles that own it.",
     "docs.html": "Make two edits to a sample site and review which pages change before you publish.",
 }

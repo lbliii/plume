@@ -9,7 +9,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from plume import Page, analyze
+from plume import Page, analyze, local, motion
+from plume.enhance import runtime_source
 from plume.analysis import analyze_app, html_report
 from plume.delivery import build_optimized
 from plume.edit import assemble, review
@@ -28,6 +29,8 @@ PICKS = {
         "/",
     ),
     "desktop/chat": ("Messages", "Search a thread and send a message in a local workspace.", "/"),
+    "motion": ("Form Studies", "Open a print, follow the artwork and reverse the inspector.", "/"),
+    "motion-study": ("Bloom", "Drag a rosette and release its two rings on a spring.", "/"),
     "routes/docs": ("Documentation", "Navigate a nested handbook from section to article.", "/"),
     "live/runs": (
         "Live collaboration",
@@ -246,6 +249,22 @@ def entry(key, src, out):
     return row
 
 
+def studio(out):
+    """Ship the same controller, local bindings and region swaps as real Plume apps."""
+    folder = HERE / "motion"
+    page = Page.load(folder / "studio.plume")
+    for asset in ("studio.css", "studio.js"):
+        shutil.copyfile(folder / asset, out / asset)
+    (out / "plume.js").write_text(runtime_source())
+    return (
+        '<link rel="stylesheet" href="studio.css">'
+        + local.wrap(page.render(), page.local_config)
+        + motion.inline()
+        + local.runtime_tag()
+        + '<script src="plume.js"></script><script src="studio.js"></script>'
+    )
+
+
 def main(out, gilded=None):
     if out.exists() and any(out.iterdir()):
         raise ValueError("Choose an empty output directory")
@@ -254,6 +273,7 @@ def main(out, gilded=None):
     (out / ".nojekyll").touch()
     shutil.copyfile(HERE.parent / "LICENSE", out / "LICENSE")
     inputs = dict(inventory())
+    inputs["motion-study"] = EXAMPLES / "motion-study/page.plume"
     inputs["fieldnotes"] = HERE / "fieldnotes"
     if gilded:
         for license_file in HERE.glob("*-OFL.txt"):
@@ -268,10 +288,13 @@ def main(out, gilded=None):
     for screen, label in {
         "index": "Review changes across a whole app",
         "gallery": "Gallery",
+        "motion": "Motion Studio",
         "how": "How it works",
         "docs": "Two-edit tutorial",
     }.items():
         rendered = page.render_document({"screen": screen})
+        if screen == "motion":
+            rendered = rendered.replace("<!-- motion studio -->", studio(out))
         (out / (screen + ".html")).write_text(
             rendered.replace("<title>" + page.title + "</title>", "<title>" + label + " · Plume</title>")
         )

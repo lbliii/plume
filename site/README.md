@@ -1,13 +1,19 @@
 # Plume website and gallery
 
-Use Python 3.14 and a trusted 0.2 checkout. From the project root run these commands.
+Use Python 3.14 and a trusted Plume checkout. From the project root run these commands.
 
 ```sh
 uv sync
 uv run python site/build.py build/preview
 ```
 
-Open `build/preview/index.html` directly or serve that directory locally. The builder refuses a nonempty output. It renders [the site template](page.plume) with four screen inputs, discovers the example library and builds previews, source panels and reports. Add a curated example in `PICKS`. The home page replays two actual reviews computed at build time. No Python runs in the browser.
+Open `build/preview/index.html` directly or serve that directory locally. The builder refuses a nonempty output. It renders [the site template](page.plume) with five screen inputs, discovers the example library and builds previews, source panels and reports. Add a curated example in `PICKS`. The home page replays two actual reviews computed at build time. No Python runs in the browser.
+
+## Motion Studio
+
+Open `motion.html` for the [interactive studies](motion/studio.plume). The builder attaches the packaged motion controller, local bindings and region runtime only to this screen. The navigation study loads the exported print gallery. Serve the output over localhost to see cross-document transitions in supporting browsers. File URLs still allow navigation.
+
+Run `uv run --extra browser pytest tests/test_motion_browser.py -k motion_fuzz` to exercise interrupted motion with the project's normal Hypothesis budget. For a longer run, set `PLUME_FUZZ=random PLUME_FUZZ_EXAMPLES=1000`. Replay with the reported `--hypothesis-seed` or add the minimized action list as an `@example`.
 
 ## Furatena documentation
 

@@ -97,7 +97,12 @@ footer {padding:2rem 0;border-bottom:none;flex-wrap:wrap}
   .steps {grid-template-columns:1fr;gap:1.4rem}
   .mast,nav {gap:1.1rem}
 }
+.studio-link {display:inline-block;margin-top:1em}
+@media (min-width:691px) and (max-width:825px) {
+  .mast,nav {gap:.8rem;font-size:.86rem}
+}
 @media (max-width:690px) {
+  .mast nav {gap:.35rem;font-size:clamp(.76rem,3.6vw,.94rem)}
   .mast {flex-wrap:wrap;padding:14px 0;gap:.7em}
   nav {order:4;width:100%;justify-content:space-between}
   .brand {font-size:1.35rem}
