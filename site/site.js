@@ -55,7 +55,12 @@ if ($('study')) {
   buttons.forEach((b,i)=>b.onclick=()=>{
     edit(i);
     const clock=window.PlumeMotion?.getTimeline(study);
-    if (clock) { clock.seek(0); clock.play(); }
+    if (clock?.replay) clock.replay();
+    else if (clock) {
+      // A cached homepage may still embed the previous release.
+      if (PlumeMotion.canMove(study)) clock.seek(0);
+      clock.play();
+    }
   });
   if (window.PlumeMotion?.choreograph && marks.length) {
     // Bind once, after the gallery has created the persistent route links.
@@ -93,8 +98,18 @@ if ($('picks')) {
     const holder=text(link,'div','');
     holder.className='thumb';
     const frame=text(holder,'iframe','');
-    frame.src=path(row,row.start);
     frame.loading='lazy';
+    const loadPreview = () => { frame.src=path(row,row.start); };
+    // WebKit can eagerly initialize offscreen example apps during the
+    // homepage edit timeline. Keep the reserved thumbnail, defer its app.
+    if ($('study') && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry=>entry.isIntersecting)) return;
+        observer.disconnect();
+        loadPreview();
+      }, {rootMargin:'96px 0px'});
+      observer.observe(holder);
+    } else loadPreview();
     frame.title=row.title;
     frame.tabIndex=-1;
     holder.inert=true;
