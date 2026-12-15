@@ -3,7 +3,7 @@
 from dataclasses import asdict
 from pathlib import Path
 
-from plume import parser
+from plume import islands, parser
 from plume.model import InputSource, LoaderSource, PostEffect
 from plume.page import Analysis, analyze
 from plume.routes import RouteTree
@@ -60,6 +60,7 @@ def _file(analysis: Analysis) -> dict:
         else {},
         "regions": list(doc.meta.regions),
         "actions": actions,
+        "islands": sorted(analysis.islands or {}),
         "live": [asdict(s) for s in doc.live],
         "keep": [asdict(k) for k in doc.keeps],
     }
@@ -76,6 +77,7 @@ def describe(path: Path | None = None) -> dict:
             "plume": parser.META_KEYS,
             "data": parser.DATA_KEYS,
             "interactions": parser.INTERACTION_KEYS,
+            "islands": islands.ISLAND_KEYS,
             "live": parser.LIVE_KEYS,
             "keep": parser.KEEP_KEYS,
         },

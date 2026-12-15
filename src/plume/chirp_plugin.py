@@ -204,6 +204,19 @@ class PlumeRoutes:
         # Serves no templates. It tells Perch to bundle the route tree's folder, where
         # every .plume file and its JSON data live, into a desktop app.
         app.add_loader(PlumeLoader({}, tree.root))
+        if tree.islands():
+            try:
+                from chirp.ext.alpine_islands import AlpineIslands, IslandSpec
+            except ImportError as e:
+                raise ValueError("To serve @islands, install Chirp with chirp.ext.alpine_islands") from e
+
+            class PlumeIslands(AlpineIslands):
+                # Chirp injects this script after Alpine in the body. Register
+                # declarations before Alpine's deferred first scan of the DOM.
+                def script_tag(self, nonce: str = "", prefix: str = "") -> str:
+                    return super().script_tag(nonce, prefix).replace("<script defer ", "<script ", 1)
+
+            app.mount(prefix, PlumeIslands(IslandSpec(name, conf, source=rel) for name, conf, rel in tree.islands()))
         has_posts = tree.has_posts
 
         if tree.site.assets:
@@ -577,9 +590,12 @@ def route_app(
     """
     from chirp import App, AppConfig
 
+    routes = PlumeRoutes(directory, loaders=loaders, services=services, actions=actions, optimize=optimize, live=live, live_authorize=live_authorize, state_namespace=state_namespace)
     from plume.site import SITE
     document = (Path(directory) / SITE).exists()
     settings: dict[str, Any] = {"htmx": not document, "view_transitions": False if document else "full"}
+    if routes.tree.islands():
+        settings["alpine"] = True  # islands compile to Alpine; Chirp injects it
     settings.update(config)
     app = App(config=AppConfig(**settings))
     if csrf:
@@ -591,7 +607,7 @@ def route_app(
         # a per-process key when none is given: fine for the desktop host, sessions reset on restart
         app.add_middleware(SessionMiddleware(SessionConfig(secret_key=secret_key or secrets.token_hex(32))))
         app.add_middleware(CSRFMiddleware())
-    app.mount(prefix, PlumeRoutes(directory, loaders=loaders, services=services, actions=actions, live=live, live_authorize=live_authorize, state_namespace=state_namespace, optimize=optimize))
+    app.mount(prefix, routes)
     return app
 
 

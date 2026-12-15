@@ -26,4 +26,4 @@ Use the [page format](/docs/format/) for section order and data sources, or the 
 
 ## Development preview
 
-Try [Python loaders](/docs/preview/) in the 0.3 checkout.
+Try [Python loaders and islands](/docs/preview/) in the 0.3 checkout.

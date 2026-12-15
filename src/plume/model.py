@@ -180,6 +180,7 @@ class PlumeDocument:
     path: Path | None = field(default=None, compare=False)
     live: tuple[LiveSub, ...] = ()
     keeps: tuple[Keep, ...] = ()
+    islands: tuple = ()  # tuple[plume.islands.Island, ...]; see docs/design/alpine-islands.md
 
     def record_map(self) -> dict[str, dict[str, TypeRef]]:
         return {r.name: dict(r.fields) for r in self.types}

@@ -10,6 +10,7 @@ says how to fix it. Codes:
 * BNG-5xx  route trees (routes.py); BNG-760..769 Python loaders (loaders.py)
 * BNG-250..253  load = ... entries in @data
 * BNG-6xx  the @live block (live data subscriptions)
+* BNG-7xx  the @islands block (islands.py)
 """
 
 from dataclasses import dataclass, field

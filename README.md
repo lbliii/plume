@@ -97,7 +97,7 @@ Use a single worker with `LiveHub`. For multiple workers on one machine, configu
 
 ## 0.3 development preview
 
-Try [Python loaders](docs/design/python-data-loaders.md) with `plume check --trust-loaders demos/monitor` in a trusted checkout. The flag executes application code.
+Try [Python loaders](docs/design/python-data-loaders.md) with `plume check --trust-loaders demos/monitor` in a trusted checkout. The flag executes application code. Check [interactive islands](docs/design/alpine-islands.md) with `plume check demos/islands`. Hosting them requires the [companion Chirp extension](https://github.com/lbliii/chirp/pull/1146).
 
 ## Contributing
 

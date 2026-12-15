@@ -12,6 +12,7 @@ Version 1 files start with `@plume 1`. Write each section header on its own line
 | `@data` | Declare types, values, inputs and local state |
 | `@layout` | Write HTML, template expressions, components and blocks |
 | `@interactions` | Connect controls to actions |
+| `@islands` | Declare a bounded interactive region in the [0.3 preview](/docs/preview/) |
 | `@live` | Subscribe a hosted route to events |
 | `@keep` | Retain fields or elements across partial navigation |
 

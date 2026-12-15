@@ -15,6 +15,7 @@ from plume import components as components_mod
 from plume import layout as layout_mod
 from plume import regions as regions_mod
 from plume import validate
+from plume import islands as islands_mod
 from plume.diagnostics import PlumeError, PlumeInputError, PlumeNotFound, PlumeQueryError, Report
 from plume.model import PlumeDocument, FileSource, InputSource, LiteralSource, LoaderSource, SharedSource
 from plume.shared import SharedData
@@ -31,6 +32,7 @@ class Analysis:
     document: PlumeDocument | None
     template: Template | None  # the layout alone, compiled; None if it did not compile
     layout_source: str | None = None  # what Kida compiled: the layout, with component imports in front
+    islands: dict[str, dict] | None = None  # island name -> config for chirp.ext.alpine_islands
 
 
 def analyze(
@@ -40,6 +42,7 @@ def analyze(
     base_dir: Path | None = None,
     check_files: bool = True,
     env: SandboxedEnvironment | None = None,
+    island_key_by: str = "path",
     components: "components_mod.ComponentCatalog | None" = None,
     component_types: "components_mod.TypeMode" = "error",
     shared: SharedData | None = None,
@@ -86,7 +89,15 @@ def analyze(
         validate.validate_live(doc, template, report)
         if names or scan.defs:
             components_mod.check_calls(template, components, doc.data_by_name(), report, doc.layout.first_line, component_types, exclude=set())
-    return Analysis(report, doc, template, source)
+        plan = islands_mod.validate_islands(doc, set(template.list_blocks()), report, key_by=island_key_by)
+        if plan is not None:
+            # compile the rewritten layout: plume-* became Alpine attributes naming generated properties
+            prefix = source[:len(source) - len(doc.layout.source)]
+            doc = islands_mod.apply_plan(doc, plan)
+            source = prefix + doc.layout.source
+            template = layout_mod.compile_source(env, source, name, doc.layout.first_line, report, names)
+            return Analysis(report, doc, template, layout_source=source, islands=plan.configs)
+    return Analysis(report, doc, template, layout_source=source)
 
 
 class Page:
@@ -117,6 +128,7 @@ class Page:
         self._env = env
         self._base_dir = base_dir
         self._doc_template: Template | None = None
+        self._islands: dict[str, dict] = {}
         self._live: Template | None = None
 
     @classmethod
@@ -130,7 +142,9 @@ class Page:
         result = analyze(text, path, base_dir=base_dir, env=env, shared=shared)
         if not result.report.ok or result.document is None or result.template is None:
             raise PlumeError(result.report, str(path) if path else None)
-        return cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None), shared=shared)
+        page = cls(result.document, result.template, env, result.report, base_dir or (path.parent if path else None), shared=shared)
+        page._islands = result.islands or {}
+        return page
 
     # -- facts -----------------------------------------------------------
 
@@ -145,6 +159,11 @@ class Page:
     @property
     def interactions(self):
         return self.document.interactions
+
+    @property
+    def islands(self) -> dict[str, dict]:
+        """Compiled islands: name -> the JSON config chirp.ext.alpine_islands registers."""
+        return dict(self._islands)
 
     # -- data ------------------------------------------------------------
 

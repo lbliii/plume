@@ -46,6 +46,20 @@ jobs:
           ref: af0cbf82f1cbb406793e1e88ba1ed7b9c2c35d78
           path: .ci/kida
           persist-credentials: false
+      - name: Check out the companion island runtime for the 0.3 preview
+        uses: actions/checkout@v7
+        with:
+          repository: lbliii/chirp
+          ref: a0aa5e504ae70eff04eb3b2971c3036acfb86612
+          path: .ci/islands
+          sparse-checkout: src/chirp/ext/alpine_islands.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Pair the preview extension with the tested Chirp stack
+        run: |
+          target=.ci/chirp/src/chirp/ext/alpine_islands.py
+          test ! -e "$target"
+          cp .ci/islands/src/chirp/ext/alpine_islands.py "$target"
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14t"

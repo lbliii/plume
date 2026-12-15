@@ -365,3 +365,11 @@ document loads for that tree. Existing trees without a manifest keep their
 prior navigation behavior. BNG-570 reports invalid public asset declarations.
 BNG-571 reports route, view or fragment drift. The page grammar stays at
 `@plume 1`.
+
+## Plume 0.3 development preview
+
+The optional `@islands` section sits after `@interactions` and before `@live`
+and `@keep`. It declares typed local state and event handlers for the Chirp
+extension. See [interactive islands](docs/design/alpine-islands.md) for the
+grammar and [request loaders](docs/design/python-data-loaders.md) for the
+opt-in `load` data source. Both features retain the version 1 header.
