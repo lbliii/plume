@@ -64,7 +64,7 @@ title = "Atelier · Creative workspace"
  .atelier .stage{grid-template-rows:55px 1fr}
  .atelier .bar{padding:0 13px}
  .atelier .bar .mono,.rail small,#resize,.railhead b{display:none}
- .atelier .railhead{position:absolute;top:-45px;right:6px;padding:0}
+ .atelier .railhead{position:absolute;z-index:1;top:-45px;right:6px;padding:0}
  .railhead button{background:#fff;padding:0 10px;border-radius:8px}
  .rail{inset:auto 0 0 0;width:100%;height:164px;display:block;padding:7px 10px}
  .board{inset:0 0 164px 0}

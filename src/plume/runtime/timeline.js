@@ -180,7 +180,15 @@
     for (const root of roots) {
       if (name && root.dataset.plumeTimeline !== name) continue;
       const spec = definitions.get(root.dataset.plumeTimeline);
-      if (spec && !mounted.has(root)) create(root, spec);
+      if (!spec || mounted.has(root)) continue;
+      try {
+        create(root, spec);
+      } catch (error) {
+        // Registration is atomic. A later swap can insert unrelated scenes
+        // together, so report its broken root and continue mounting siblings.
+        if (name) throw error;
+        console.error("Plume timeline", root.dataset.plumeTimeline, error);
+      }
     }
   }
   motion.choreograph = (name, spec) => {

@@ -191,6 +191,8 @@ local to the nearest timeline. Use explicit start and end values for each
 animated property and give each property one track. Times range from 0 to 1
 including the final stagger. Duration defaults to 1000 ms. Invalid schedules,
 duplicate property owners and missing targets fail at registration or mount.
+Registration rolls back on failure. If a later swap inserts a malformed root,
+Plume cancels its effects, reports the error and mounts the remaining scenes.
 
 Targets bind on mount. Keep them stable while editing their contents. Replace
 the entire root to change the set of tracks. Partial navigation gets a fresh

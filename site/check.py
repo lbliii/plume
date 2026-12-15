@@ -144,6 +144,10 @@ def check(browser, out):
                     if dest.scheme == "file" and not Path(unquote(dest.path)).exists():
                         errors.append(f"{file} links to missing {dest.path}")
         print(f"Checked all previews at {width}px", flush=True)
+    page.goto((out / "gallery.html").as_uri() + "#choreography")
+    page.frame_locator("#frame").locator(".source").click()
+    page.wait_for_url("**/gallery.html#choreography/source")
+    page.wait_for_function("document.querySelector('#code').textContent.includes('data-plume-timeline')")
     page.goto((out / "gallery.html").as_uri() + "#fieldnotes")
     page.click('[data-width="390"]')
     assert (

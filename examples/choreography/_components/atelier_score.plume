@@ -110,6 +110,7 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
       on(find("#restore"),"click",()=>{
         for (const row of original) {
           layer(row).removeAttribute("style");
+          delete layer(row).dataset.ink;
           row.querySelector("i").style.background=layer(row).getAttribute("color");
         }
         size(248);
@@ -131,6 +132,15 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
         if (e.key==="Escape") clock.to(clock.destination>.5 ? .5 : 0);
       });
       let level;
+      const compact=matchMedia("(max-width:700px)");
+      function syncRail() {
+        const covered=compact.matches && level>0;
+        if (covered && rail.contains(document.activeElement)) {
+          (level===2 ? inks : drawer).querySelector(".close").focus({preventScroll:true});
+        }
+        rail.inert=covered;
+      }
+      on(compact,"change",syncRail);
       clock.subscribe(p=>{
         const next=p>=.75 ? 2 : p>=.3 ? 1 : 0;
         if (level===next) return;
@@ -138,6 +148,7 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
         const inside=drawer.contains(document.activeElement) || inks.contains(document.activeElement);
         drawer.inert=level!==1;
         inks.inert=level!==2;
+        syncRail();
         ink.setAttribute("aria-expanded",level===2);
         inspect.setAttribute("aria-expanded",level>0);
         if (inside) (level===2 ? find("#inks .close") : level===1 ? ink : inspect).focus({preventScroll:true});

@@ -50,20 +50,30 @@ document.addEventListener("studio:ready", ({detail:{choreograph,controls,ease}})
       on(window,"resize",()=>sync(clock.progress));
       on(art,"pointerdown",e=>{
         if (!e.isPrimary || e.button!==0) return;
-        clock.pause();
-        drag={x:e.clientX,p:clock.progress};
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,active:false};
         art.setPointerCapture(e.pointerId);
       });
       on(art,"pointermove",e=>{
-        if (!drag || !art.hasPointerCapture(e.pointerId)) return;
-        const p=drag.p+(e.clientX-drag.x)/(art.getBoundingClientRect().width*.68);
+        if (drag?.id!==e.pointerId || !art.hasPointerCapture(e.pointerId)) return;
+        const dx=e.clientX-drag.x;
+        if (!drag.active) {
+          if (Math.abs(dx)<4 || Math.abs(dx)<Math.abs(e.clientY-drag.y)) return;
+          drag.active=true;
+          drag.p=clock.progress;
+        }
+        const p=drag.p+dx/(art.getBoundingClientRect().width*.68);
         clock.seek(Math.max(0,Math.min(1,p)));
       });
-      on(art,"lostpointercapture",()=>{
-        if (!drag) return;
+      on(art,"pointerup",e=>{
+        if (drag?.id!==e.pointerId) return;
+        if (drag.active) go(Math.round(clock.progress*2)/2);
         drag=null;
-        go(Math.round(clock.progress*2)/2);
       });
+      function cancel(e) {
+        if (drag?.id===e.pointerId) drag=null;
+      }
+      on(art,"pointercancel",cancel);
+      on(art,"lostpointercapture",cancel);
     }
   });
 }, {once:true});

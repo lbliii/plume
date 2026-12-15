@@ -334,6 +334,11 @@ def test_scene_workspace_edits_survive_tools_and_updates(scene):
     scene.set_viewport_size({"width": 375, "height": 740})
     scene.click("#inspect")
     assert scene.input_value("#opacity") == "63"
+    assert scene.evaluate("document.querySelector('.rail').inert")
+    scene.click("#inspect")
+    scene.click("#restore")
+    assert scene.locator(".layers li").first.get_attribute("data-plume-key") == "Sun"
+    assert scene.locator('[data-art="Sun"]').evaluate("el=>!el.hasAttribute('data-ink') && !el.style.opacity")
 
 
 @pytest.mark.parametrize("route", ["/product"])
@@ -344,6 +349,9 @@ def test_scene_scroll_drag_and_spring(scene):
     box = scene.locator(".optics").bounding_box()
     x, y = box["x"] + box["width"]*.35, box["y"] + box["height"]*.5
     scene.mouse.move(x, y)
+    before = scene.evaluate("clock.progress")
+    scene.mouse.click(x, y)
+    assert scene.evaluate("!clock.playing && clock.progress") == before
     scene.mouse.down()
     scene.mouse.move(x + box["width"]*.24, y, steps=6)
     assert scene.evaluate("clock.progress > .54 && clock.progress < .62")
@@ -370,6 +378,28 @@ def test_scene_article_focus_and_stagger(scene):
         scene.set_viewport_size({"width": width, "height": 800})
         scene.evaluate("clock.seek(1)")
         assert scene.locator(".view").bounding_box()["width"] == pytest.approx(width*fold, abs=1)
+
+
+def test_timeline_failed_swap_does_not_strand_siblings(page):
+    errors = []
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+    page.add_script_tag(content=list(motion.assets(timeline=True).values())[1][0])
+    page.evaluate("""async () => {
+        PlumeMotion.choreograph("book", {tracks:[
+            {target:"page",frames:[{opacity:0},{opacity:1}]},
+            {target:"title",frames:[{scale:0},{scale:1}]}
+        ]});
+        const group = document.createElement("div");
+        group.innerHTML = '<section data-plume-timeline="book"><p data-plume-track="page"></p></section>' +
+            '<section data-plume-timeline="book"><p data-plume-track="page"></p><b data-plume-track="title"></b></section>';
+        document.body.append(group);
+        await Promise.resolve();
+        const [bad, good] = group.children;
+        if (PlumeMotion.getTimeline(bad) || bad.getAnimations({subtree:true}).length) throw Error('Leaked effect');
+        PlumeMotion.getTimeline(good).seek(.5);
+        if (getComputedStyle(good.firstChild).opacity !== '0.5') throw Error('Uninitialized sibling');
+    }""")
+    assert len(errors) == 1 and "Plume timeline book" in errors[0]
 
 
 def test_timeline_without_web_animations(page):

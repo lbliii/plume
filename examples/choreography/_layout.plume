@@ -47,9 +47,9 @@ svg{display:block}
 <noscript><style>.player,.read,.marks,.hint,.atelier button,#resize{display:none}</style>Enable JavaScript to explore the timeline and interactive tools.</noscript>
 <div data-plume-navigation="fade">
 <header class="menu">
-  <a class="home" href="https://lbliii.github.io/plume/motion.html" hx-boost="false"><svg width="26" height="26" viewBox="0 0 40 40" fill="#3659da" aria-hidden="true"><path d="M3 38C13 13 18 3 37 2c-1 12-4 17-12 20l7-1c-6 7-13 9-21 9L29 9C17 19 12 26 6 38Z"/></svg>Plume <span>Motion Studio</span></a>
+  <a class="home" target="_parent" href="https://lbliii.github.io/plume/motion.html" hx-boost="false"><svg width="26" height="26" viewBox="0 0 40 40" fill="#3659da" aria-hidden="true"><path d="M3 38C13 13 18 3 37 2c-1 12-4 17-12 20l7-1c-6 7-13 9-21 9L29 9C17 19 12 26 6 38Z"/></svg>Plume <span>Motion Studio</span></a>
   <nav aria-label="Scenes"><a href="/" data-link="strata">Magazine</a><a href="/workspace" data-link="atelier">Workspace</a><a href="/product" data-link="orbit">Product</a></nav>
-  <a class="source" href="https://github.com/lbliii/plume/tree/master/examples/choreography" hx-boost="false">Source ↗</a>
+  <a class="source" target="_parent" href="https://github.com/lbliii/plume/tree/master/examples/choreography" hx-boost="false">Source ↗</a>
 </header>
 {% block content %}{% end %}
 </div>
