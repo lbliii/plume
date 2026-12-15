@@ -44,6 +44,8 @@ The compiler can validate an island without the host. A standalone render or a s
 
 ## Give a disclosure motion
 
+[Try Motion Studio](https://lbliii.github.io/plume/motion.html) to play with each recipe and inspect its markup.
+
 The motion preview works with [local bindings](/docs/interactions/) and plain HTML. Use the same boolean for the button and the panel. Replace the layout in the profile example with this markup.
 
 ```html

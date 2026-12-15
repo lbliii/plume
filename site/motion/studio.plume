@@ -1,0 +1,165 @@
+@plume 1
+title = "Motion Studio"
+
+@data
+[opened]
+type = "bool"
+value = false
+state = true
+
+@layout
+{% def icon(path: str) %}
+<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
+{% end %}
+<div id="studio">
+  <div class="studio-head">
+    <h1>Motion <em>Studio</em></h1>
+    <div class="studio-actions">
+      <a href="guides/motion.md" download>Motion guide {{ icon(path="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4") }}</a>
+      <button id="code-open" aria-haspopup="dialog">{{ icon(path="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16") }} View code</button>
+    </div>
+  </div>
+  <nav class="studies" aria-label="Motion studies">
+    <a href="#bloom">{{ icon(path="M12 12C1-1 23-1 12 12 25 1 25 23 12 12 23 25 1 25 12 12-1 23-1 1 12 12Z") }}Bloom</a>
+    <a href="#entrances">{{ icon(path="M5 20h14M12 16V3m-5 5 5-5 5 5M3 11v4m18-4v4") }}Entrances</a>
+    <a href="#panels">{{ icon(path="M3 4h18v16H3zM14 4v16") }}Panels</a>
+    <a href="#lists">{{ icon(path="M3 5h12M3 12h8M3 19h12M18 8v8m-3-3 3 3 3-3") }}Lists</a>
+    <a href="#feedback">{{ icon(path="M2 12h5l3-9 4 18 3-9h5") }}Feedback</a>
+    <a href="#scroll">{{ icon(path="M12 2a7 7 0 0 1 7 7v6a7 7 0 0 1-14 0V9a7 7 0 0 1 7-7ZM12 7v4") }}Scroll</a>
+    <a href="#navigation">{{ icon(path="M9 4H3v16h6m6-16h6v16h-6M7 12h10m-4-4 4 4-4 4") }}Navigation</a>
+  </nav>
+  <noscript><style>.bench,.studies,.studio-actions { display:none }</style>Enable JavaScript to play these studies, or <a href="preview/motion/index.html">browse the prints</a>.</noscript>
+  <p id="quiet" hidden>Reduced motion is on. You can still change the artwork and try every state.</p>
+  <div class="bench">
+    <div class="canvas">
+      <section data-demo="bloom" aria-label="Interactive bloom" data-plume-scene="bloom">
+        <canvas id="flower" aria-label="A spiral of folded petals. Use the openness slider to unfold it."></canvas>
+        <span class="drag">{{ icon(path="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5") }} Drag to unfold</span>
+      </section>
+      <section data-demo="entrances" hidden>
+        <div class="print" id="poster" data-plume-motion="rise"><span>01</span><b>Solstice</b></div>
+      </section>
+      <section data-demo="panels" hidden>
+        <div class="print"><span>02</span><b>Meridian</b></div>
+        <aside hidden id="blade" data-plume-show="opened" data-plume-motion="panel-end" aria-label="Print details">
+          <button id="close-blade" aria-label="Close panel">{{ icon(path="M6 6l12 12M6 18 18 6") }}</button>
+          <h3>Meridian</h3>
+          <div data-plume-group="cascade">
+            <p data-plume-motion="rise">Edition <b>12 of 50</b></p>
+            <p data-plume-motion="rise">Paper <b>Cotton</b></p>
+            <p data-plume-motion="rise">Weight <b>310 gsm</b></p>
+            <p data-plume-motion="rise">Size <b>40 × 50 cm</b></p>
+          </div>
+        </aside>
+      </section>
+      <section data-demo="lists" hidden>
+        <ol id="prints" data-plume-group="reorder"><!--plume:prints--><!--/plume:prints--></ol>
+      </section>
+      <section data-demo="feedback" hidden>
+        <button id="sample" data-plume-motion="press">{{ icon(path="M5 12l5 5 9-10") }}<span>Save print</span></button>
+      </section>
+      <section data-demo="scroll" hidden>
+        <div id="strip" tabindex="0" role="region" aria-label="Scrollable prints"></div>
+      </section>
+      <section data-demo="navigation" hidden>
+        <iframe title="Form Studies print gallery"></iframe>
+      </section>
+      <span class="figure" aria-hidden="true"></span>
+      <button id="expand" aria-label="Expand preview" aria-pressed="false">{{ icon(path="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5") }}</button>
+    </div>
+    <div class="controls">
+      <section data-controls="bloom">
+        <h2>Bloom</h2>
+        <p>Shape a spiral of folded paper. Drag the petals or press Play to spin the bloom.</p>
+        <label for="spread">Openness <output for="spread" aria-live="off"></output></label>
+        <input type="range" id="spread" min="0" max="100" value="64">
+        <label for="petals">Petals <output for="petals"></output></label>
+        <input type="range" id="petals" min="8" max="64" step="2" value="36">
+        <div class="color-label">Palette <span id="color-name"></span></div>
+        <div class="swatches" role="group" aria-label="Palette">
+          {% for color in ["Iris", "Citrus", "Lagoon", "Rose", "Graphite"] %}
+          <button aria-label="{{ color }}" title="{{ color }}" data-palette="{{ color }}"></button>
+          {% end %}
+        </div>
+        <div class="playback">
+          <button class="primary" id="play">{{ icon(path="M6 4v16l13-8z") }}<span>Play</span></button>
+          <button id="reset" aria-label="Reset bloom" title="Reset bloom">{{ icon(path="M3 4v6h6M3 10a9 9 0 1 1 2 8") }}</button>
+        </div>
+      </section>
+      <section data-controls="entrances" hidden>
+        <h2>Entrances</h2>
+        <p>Bring a print into view. Compare a quiet fade with a lift or a change in scale.</p>
+        <label for="entry">Effect</label>
+        <select id="entry"><option>Rise</option><option>Scale</option><option>Fade</option><option>Arrive</option></select>
+        <label for="duration">Duration <output for="duration"></output></label>
+        <input type="range" id="duration" min="100" max="1600" value="600" step="50">
+        <label for="distance">Distance <output for="distance"></output></label>
+        <input type="range" id="distance" min="5" max="120" value="65" step="5">
+        <button class="primary" id="replay">Replay entrance</button>
+      </section>
+      <section data-controls="panels" hidden>
+        <h2>Panels</h2>
+        <p>Open the inspector to see its rows arrive in sequence. Close it halfway to reverse the slide.</p>
+        <label for="edge">Slide from</label>
+        <select id="edge"><option value="end">Right</option><option value="start">Left</option></select>
+        <label for="slide-time">Duration <output for="slide-time"></output></label>
+        <input type="range" id="slide-time" min="100" max="1600" step="50" value="500">
+        <button class="primary" id="toggle-blade" aria-controls="blade" data-plume-expanded="opened" aria-expanded="false"><span>Open panel</span><span>Close panel</span></button>
+      </section>
+      <section data-controls="lists" hidden>
+        <h2>Lists</h2>
+        <p>Follow a print as it moves to a new position, or cascade the whole collection into view.</p>
+        <label for="quantity">Prints <output for="quantity"></output></label>
+        <input type="range" id="quantity" min="3" max="6" value="4">
+        <div class="playback"><button class="primary" id="shuffle">Shuffle</button><button id="cascade">Cascade</button></div>
+      </section>
+      <section data-controls="feedback" hidden>
+        <h2>Feedback</h2>
+        <p id="feedback-hint"></p>
+        <label for="effect">Effect</label>
+        <select id="effect">{% for effect in ["Confirm","Pulse","Pending","Blink","Press","Lift"] %}<option>{{ effect }}</option>{% end %}</select>
+        <button class="primary" id="try-effect">Replay feedback</button>
+        <p id="saved" role="status"></p>
+      </section>
+      <section data-controls="scroll" hidden>
+        <h2>Scroll</h2>
+        <p>Scroll through the prints. Reveal plays once on entry. Scroll links each print’s movement to your position.</p>
+        <label for="scroll-kind">Trigger</label>
+        <select id="scroll-kind"><option>Reveal</option><option>Scroll</option></select>
+        <button class="primary" id="next-print">Next print</button>
+        <p id="scroll-note" role="status"></p>
+      </section>
+      <section data-controls="navigation" hidden>
+        <h2>Navigation</h2>
+        <p>Pick a print, then choose All prints to return. Its public key connects the artwork across both pages.</p>
+        <p>Page transitions need a supported browser and an HTTP connection. The gallery also works offline.</p>
+        <a class="primary" href="preview/motion/index.html" target="_blank" rel="noopener">Open gallery ↗</a>
+        <a href="gallery.html#motion/source">Read the templates →</a>
+      </section>
+    </div>
+  </div>
+  <div class="after">
+    <span>Plume Motion <span class="version">0.3 preview</span></span>
+    <a href="gallery.html#motion-study">Explore the spring study →</a>
+  </div>
+  <dialog id="snippet" aria-labelledby="snippet-name">
+    <button id="code-close" aria-label="Close code">{{ icon(path="M6 6l12 12M6 18 18 6") }}</button>
+    <h2 id="snippet-name"></h2>
+    <pre tabindex="0"><code></code></pre>
+    <div class="playback"><button id="copy" class="primary">Copy code</button><a href="https://github.com/lbliii/plume/tree/master/site/motion" target="_blank" rel="noopener">Full source ↗</a></div>
+  </dialog>
+</div>
+
+@interactions
+[toggle]
+on = "click"
+element = "toggle-blade"
+do = "toggle"
+state = "opened"
+
+[close]
+on = "click"
+element = "close-blade"
+do = "set"
+state = "opened"
+to = false

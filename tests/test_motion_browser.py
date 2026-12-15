@@ -5,6 +5,8 @@ from importlib.resources import files
 from pathlib import Path
 
 import pytest
+from hypothesis import example, given
+from hypothesis import strategies as st
 
 from plume import motion
 from plume.enhance import runtime_source
@@ -221,3 +223,89 @@ def test_standalone_study_keyboard_and_cleanup(page):
     page.click("#inspect")
     assert page.is_visible("#notes")
     assert page.evaluate("document.getAnimations().length") == 0
+
+
+# Use the project's Hypothesis profiles. Shrinking leaves a replayable list of
+# actions. Seek animations to controlled fractions instead of racing a timer.
+@given(actions=st.lists(st.sampled_from([
+    "toggle", "close", "reverse", "midpoint", "cancel", "finish", "reduce",
+    "restore", "rotate", "prepend", "delete", "cancel-swap",
+]), min_size=2, max_size=28))
+@example(actions=["toggle", "midpoint", "close", "toggle", "rotate", "reduce", "restore"])
+@example(actions=["toggle", "reverse", "reverse", "cancel", "close", "prepend", "cancel-swap"])
+def test_motion_fuzz(page, actions):
+    # New document and JS realm on every example, also during shrinking.
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto("about:blank")
+    page.set_content(RouteTree.load(GALLERY).render("/prints/fold"))
+    page.add_script_tag(content=runtime_source())
+    page.evaluate("""() => {
+        const ol = document.createElement('ol');
+        ol.dataset.plumeGroup = 'reorder';
+        ol.innerHTML = '<!--plume:items--><!--/plume:items-->';
+        document.body.append(ol);
+        window.swapItems = keys => Plume.swap('items', keys.map(key =>
+            '<li data-plume-key="'+key+'" data-plume-motion="rise">'+key+'</li>').join(''));
+        window.state = () => {
+            const tools = document.querySelector('#tools');
+            return [
+                document.querySelector('#inspect').getAttribute('aria-expanded') === 'true',
+                Array.from(ol.children, el => Number(el.dataset.plumeKey)),
+                !tools.hidden && !tools.inert,
+                !tools.contains(document.activeElement)
+            ];
+        };
+    }""")
+    opened = False
+    keys = [1, 2, 3]
+    page.evaluate("keys => swapItems(keys)", keys)
+    for i, action in enumerate(actions):
+        if action in ("toggle", "reverse"):
+            page.evaluate("""reverse => {
+                const trigger = document.querySelector('#inspect');
+                trigger.focus();
+                trigger.click();
+                if (reverse) trigger.click();
+            }""", action == "reverse")
+            if action == "toggle":
+                opened = not opened
+        elif action == "close" and opened:
+            page.evaluate("""() => {
+                const close = document.querySelector('#close');
+                close.focus();
+                close.click();
+            }""")
+            assert page.evaluate("document.activeElement.id") == "inspect"
+            opened = False
+        elif action in ("reduce", "restore"):
+            reduce = action == "reduce"
+            page.emulate_media(reduced_motion="reduce" if reduce else "no-preference")
+            if reduce:
+                page.wait_for_function("!document.getAnimations().length")
+        elif action in ("midpoint", "cancel", "finish"):
+            page.evaluate("""op => {
+                for (const a of document.getAnimations()) {
+                    if (op === 'midpoint') a.currentTime = a.effect.getTiming().duration / 2;
+                    else a[op]();
+                }
+            }""", action)
+        elif action == "cancel-swap":
+            assert not page.evaluate("""() => {
+                document.addEventListener('plume:before-swap', e => e.preventDefault(), {once:true});
+                return swapItems([999]);
+            }""")
+        elif action in ("rotate", "prepend", "delete"):
+            if action == "rotate":
+                keys = keys[1:] + keys[:1]
+            elif action == "prepend":
+                keys.insert(0, i + 4)
+            else:
+                keys = keys[:-1]
+            assert page.evaluate("keys => swapItems(keys)", keys)
+        assert page.evaluate("state()") == [opened, keys, opened, True]
+    page.evaluate("document.getAnimations().forEach(a => a.finish())")
+    page.wait_for_function("""opened => {
+        const el = document.querySelector('#tools');
+        return !document.getAnimations().length && !el.inert && el.hidden !== opened;
+    }""", arg=opened)
+    assert page.evaluate("state()") == [opened, keys, opened, True]

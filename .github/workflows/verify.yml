@@ -112,7 +112,7 @@ jobs:
           .publisher/.venv/bin/python site/gallery_previews.py "$RUNNER_TEMP/plume-gallery"
           .publisher/.venv/bin/python -m furatena.catalog.preview_audit "$RUNNER_TEMP/plume-gallery" \
             --site-url https://lbliii.github.io/plume \
-            --extra-page gallery.html --extra-page how.html --extra-page docs.html
+            --extra-page gallery.html --extra-page motion.html --extra-page how.html --extra-page docs.html
           .venv/bin/python site/check_guide.py "$RUNNER_TEMP/plume-gallery"
       - name: Save the tested public site
         if: matrix.job == 'wheel-kida-candidate' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
