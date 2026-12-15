@@ -78,6 +78,23 @@ def check_studio(page):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (name, width)
             assert page.locator(".controls").evaluate("el=>el.scrollWidth <= el.clientWidth + 1"), (name, width)
 
+    page.click('.studio-actions a[href="#scenes"]')
+    assert page.locator(".scene-links span").evaluate_all(
+        "cards => new Set(cards.map(card=>card.clientWidth)).size === 1"
+    )
+    page.click(".scene-links a:first-child")
+    page.click(".read")
+    assert page.get_attribute(".read", "aria-expanded") == "true"
+    page.click('[data-link="atelier"]')
+    page.click("#inspect")
+    page.click(".deck")
+    assert page.inner_text(".player output") == "100%"
+    page.click('[data-link="orbit"]')
+    page.click(".marks button:nth-child(2)")
+    assert page.inner_text(".player output") == "50%"
+    page.click(".home")
+    page.wait_for_selector("#flower")
+
 
 def check(browser, out):
     page = browser.new_page(reduced_motion="reduce")
@@ -127,6 +144,10 @@ def check(browser, out):
                     if dest.scheme == "file" and not Path(unquote(dest.path)).exists():
                         errors.append(f"{file} links to missing {dest.path}")
         print(f"Checked all previews at {width}px", flush=True)
+    page.goto((out / "gallery.html").as_uri() + "#choreography")
+    page.frame_locator("#frame").locator(".source").click()
+    page.wait_for_url("**/gallery.html#choreography/source")
+    page.wait_for_function("document.querySelector('#code').textContent.includes('data-plume-timeline')")
     page.goto((out / "gallery.html").as_uri() + "#fieldnotes")
     page.click('[data-width="390"]')
     assert (

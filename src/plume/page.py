@@ -379,7 +379,7 @@ class Page:
         """The standalone page as plain Kida source, for hosts that own a Kida environment."""
         body = local.wrap(self._layout_source, self.local_config)
         if self.motion_attrs:
-            body += motion.inline(motion.NAVIGATION in self.motion_attrs)
+            body += motion.inline(motion.NAVIGATION in self.motion_attrs, timeline=motion.TIMELINE in self.motion_attrs)
         return layout_mod.wrap_document(body + (local.runtime_tag() if self.local_config else ""))
 
     def document_template(self) -> Template:

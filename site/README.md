@@ -25,6 +25,8 @@ PLUME_MOTION_BROWSER=webkit uv run --extra dev --extra browser pytest -q -s test
 PLUME_FUZZ=random PLUME_FUZZ_EXAMPLES=600 uv run --extra dev --extra browser pytest tests/test_motion_visual.py --hypothesis-seed=788423
 ```
 
+Use `-k scene` on the visual suite to exercise the [choreography examples](../examples/choreography). A test clock advances real browser effects through generated actions, comparing every track's opacity and bounds before and after interruptions. A smaller raster pass compares the full scene on a direct seek and a reverse traversal at the same progress, then checks the return to rest. Failed images go to the pytest temporary directory. Native playback, drag, focus, scrolling, reduced motion and remounting have separate checks.
+
 The state tests cover which items are visible and where focus lands. The [visual suite](../tests/test_motion_visual.py) interrupts real animations, samples opacity and rectangle edges, and checks continuity at the cut, along the path and at rest. Hypothesis shrinks failing recipe sequences and interruption times. Keep the minimized case as an explicit example. The [browser probe](../tests/motion_probe.js) reads the rendered elements without accessing the controller's internal state.
 
 The smaller screenshot pass compares the same browser's pixels before and after a replay and against its own resting frame. A movement check catches a missing animation. Failures save the resting, interrupted, restarted and final PNGs in the reported pytest directory. The fixture keeps the tile on one composited layer to avoid changes in edge antialiasing. No baseline images or image libraries are required.

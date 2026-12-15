@@ -177,6 +177,44 @@ def test_arrival_on_a_boosted_slot_with_a_quiet_start(page, tmp_path, version):
         assert page.evaluate("window.arrivals") == 1
 
 
+@pytest.mark.parametrize("version", ["2.0.10", "4.0.2"])
+def test_choreography_mounts_across_boosted_layouts(page, version):
+    pytest.importorskip("chirp")
+    from plume.chirp_plugin import route_app
+    from pounce.testing import TestServer
+
+    app = route_app(GALLERY.parent / "choreography", managed_assets="bundle", htmx_version=version)
+    with TestServer(app) as server:
+        page.goto(server.url + "/")
+        page.evaluate("window.shell = document.querySelector('.menu')")
+        page.click(".read")
+        page.wait_for_function("PlumeMotion.getTimeline(document.querySelector('main')).playing")
+        for target in ("atelier", "orbit", "strata"):
+            page.evaluate("window.old = document.querySelector('main')")
+            page.click(f'[data-link="{target}"]')
+            page.wait_for_selector(f'[data-plume-timeline="{target}"]')
+            page.wait_for_function("!!PlumeMotion.getTimeline(document.querySelector('main'))")
+            assert page.evaluate("window.shell === document.querySelector('.menu')")
+            assert page.evaluate("!PlumeMotion.getTimeline(old) && !old.getAnimations({subtree:true}).length")
+            page.focus(".player input")
+            page.keyboard.press("End")
+            assert page.inner_text(".player output") == "100%"
+
+
+def test_choreography_guide_standalone(page):
+    from plume import Page
+
+    guide = (GALLERY.parents[1] / "docs/motion.md").read_text()
+    snippet = guide.split("## Choreograph a scene", 1)[1].split("@plume 1", 1)[1].split("```")[0]
+    page.emulate_media(reduced_motion="reduce")
+    page.set_content(Page.from_string("@plume 1" + snippet).render_document())
+    for alpha in (1, .4):
+        page.click("button")
+        assert page.locator("p").evaluate_all(
+            "lines => lines.map(el => Number(getComputedStyle(el).opacity))"
+        ) == [alpha, alpha]
+
+
 def test_alpine_owns_its_visibility(page, tmp_path):
     pytest.importorskip("chirp.ext.alpine_islands")
     from plume.chirp_plugin import route_app

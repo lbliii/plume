@@ -29,6 +29,11 @@ PICKS = {
         "/",
     ),
     "desktop/chat": ("Messages", "Search a thread and send a message in a local workspace.", "/"),
+    "choreography": (
+        "Motion scenes",
+        "Open a magazine, edit a print and take a lens apart on a shared timeline.",
+        "/",
+    ),
     "motion": ("Form Studies", "Open a print, follow the artwork and reverse the inspector.", "/"),
     "motion-study": ("Bloom", "Drag a rosette and release its two rings on a spring.", "/"),
     "routes/docs": ("Documentation", "Navigate a nested handbook from section to article.", "/"),
@@ -86,6 +91,12 @@ def preview(path, root, sites, key, table):
         return m[1] + prefix + sites[route] + raw[len(dest.path) :]
 
     html = re.sub(r"""(\b(?:href|src)=["'])(/[^"']*)""", relative, html)
+    if key == "choreography":
+        html = html.replace("https://lbliii.github.io/plume/motion.html", prefix + "../../motion.html")
+        html = html.replace(
+            "https://github.com/lbliii/plume/tree/master/examples/choreography",
+            prefix + "../../gallery.html#choreography/source",
+        )
     # Offline examples have no POST backend. Keep the example endpoint
     # inspectable and block native submission even if JavaScript is off.
     if "<form" in html or key == "live/runs":

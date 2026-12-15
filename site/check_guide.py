@@ -10,6 +10,12 @@ from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 
 
+class PreviewServer(ThreadingHTTPServer):
+    # Chromium fetches the guide and scene scripts in parallel. The default
+    # five pending connections can drop a vendor script during navigation.
+    request_queue_size = 64
+
+
 class SiteHandler(SimpleHTTPRequestHandler):
     def translate_path(self, path):
         # Map the project prefix to the staged root without exposing sibling folders.
@@ -18,7 +24,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
 
 def check(root):
     handler = partial(SiteHandler, directory=str(root))
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+    with PreviewServer(("127.0.0.1", 0), handler) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -46,6 +52,11 @@ def check(root):
                     for width in (1440, 375):
                         page.set_viewport_size({"width": width, "height": 850})
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (route, width)
+                page.goto(base + "../motion.html#scenes")
+                page.click('.scene-links a[href*="/product/"]')
+                page.emulate_media(reduced_motion="reduce")
+                page.click(".marks button:nth-child(2)")
+                assert page.inner_text(".player output") == "50%"
                 assert not errors, errors
         finally:
             server.shutdown()

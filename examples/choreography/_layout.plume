@@ -1,0 +1,96 @@
+@plume 1
+title = "Motion Studio · Scenes"
+
+@layout
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#171c2c;background:#fff;font:15px/1.45 system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button,select{background:transparent;border:0;padding:0}
+a{text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #5385ff;outline-offset:3px}
+[hidden]{display:none!important}
+h1,h2,h3,p,figure{margin:0}
+svg{display:block}
+.menu,.player,.home,.menu nav,.player button,.player label{display:flex;align-items:center}
+.menu,.player{height:65px;padding:0 4%;gap:24px;font-size:14px;background:#fff;position:relative;z-index:2}
+.menu{justify-content:space-between;box-shadow:0 1px #1112}
+.home{font-size:18px;letter-spacing:-.05em;font-weight:650;gap:8px}
+.home span{font-weight:400;color:#57647d}
+.menu nav{gap:5px}
+.menu nav a{padding:7px 16px;border-radius:24px}
+.menu nav a:is(:hover,[aria-current]){background:#ecf0ff;color:#284bbb}
+.menu .source{color:#324479;font-weight:550}
+.stage{height:max(600px,calc(100svh - 132px));position:relative;overflow:hidden;isolation:isolate}
+.player{border-top:1px solid #dce1ed;gap:18px;justify-content:center}
+.player button{width:38px;height:38px;justify-content:center;border-radius:50%;flex:none}
+.player button:hover{background:#e6eaff}
+.player .play{background:#223dba;color:white}
+.player .play:hover{background:#142b87}
+.player label{flex:1;gap:14px;max-width:1040px}
+.player input{width:100%;accent-color:#284bbb;min-width:0}
+.player select{background:#f2f4fb;padding:6px;border-radius:7px}
+.player output,.mono{font:12px/1.4 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+.player output{width:42px;text-align:right}
+.player button[aria-pressed=true] .run,.player button[aria-pressed=false] .pause{display:none}
+.player .quiet{font-size:12px;color:#526379}
+@media(max-width:760px){
+ .menu{height:auto;min-height:86px;flex-wrap:wrap;padding:10px 4% 6px;gap:6px}
+ .menu nav{order:3;justify-content:space-between;width:100%}
+ .menu nav a{font-size:13px;padding:6px 11px}
+ .player{gap:6px;height:58px;padding:0 3%}
+ .player label{gap:4px;min-width:0}
+ .player .quiet{display:none}
+ .stage{height:max(555px,calc(100svh - 152px))}
+}
+</style>
+<noscript><style>.player,.read,.marks,.hint,.atelier button,#resize{display:none}</style>Enable JavaScript to explore the timeline and interactive tools.</noscript>
+<div data-plume-navigation="fade">
+<header class="menu">
+  <a class="home" target="_parent" href="https://lbliii.github.io/plume/motion.html" hx-boost="false"><svg width="26" height="26" viewBox="0 0 40 40" fill="#3659da" aria-hidden="true"><path d="M3 38C13 13 18 3 37 2c-1 12-4 17-12 20l7-1c-6 7-13 9-21 9L29 9C17 19 12 26 6 38Z"/></svg>Plume <span>Motion Studio</span></a>
+  <nav aria-label="Scenes"><a href="/" data-link="strata">Magazine</a><a href="/workspace" data-link="atelier">Workspace</a><a href="/product" data-link="orbit">Product</a></nav>
+  <a class="source" target="_parent" href="https://github.com/lbliii/plume/tree/master/examples/choreography" hx-boost="false">Source ↗</a>
+</header>
+{% block content %}{% end %}
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const {choreograph} = window.PlumeMotion;
+  const ease = "cubic-bezier(.22,.65,.25,1)";
+  function controls({root,clock,signal}) {
+    const player = root.querySelector(".player"), media = matchMedia("(prefers-reduced-motion: reduce)");
+    const on = (el,type,fn) => el.addEventListener(type,fn,{signal});
+    const play = player.querySelector(".play"), slider = player.querySelector("input");
+    for (const a of document.querySelectorAll("[data-link]")) {
+      if (a.dataset.link === root.dataset.plumeTimeline) a.setAttribute("aria-current","page");
+      else a.removeAttribute("aria-current");
+    }
+    on(play,"click", () => {
+      if (clock.playing) clock.pause();
+      else if (clock.paused) clock.resume();
+      else if (clock.progress === 1) clock.to(0);
+      else clock.play();
+    });
+    on(player.querySelector(".back"),"click", () => clock.reverse());
+    on(slider,"input", () => clock.seek(Number(slider.value)/1000));
+    const speed = player.querySelector("select"), output = player.querySelector("output");
+    clock.rate = Number(speed.value);
+    on(speed,"change",() => {clock.rate=Number(speed.value)});
+    const preference = () => {player.querySelector(".quiet").hidden = !media.matches};
+    on(media,"change",preference);
+    preference();
+    clock.subscribe(p => {
+      play.setAttribute("aria-pressed",clock.playing);
+      play.setAttribute("aria-label",clock.playing ? "Pause" : clock.paused ? "Resume" : p===1 ? "Play backward" : "Play");
+      slider.value = Math.round(p*1000);
+      const value = Math.round(p*100)+"%";
+      if (output.value !== value) output.value = value;
+    });
+    return on;
+  }
+  document.dispatchEvent(new CustomEvent("studio:ready",{detail:{choreograph,controls,ease}}));
+}, {once:true});
+</script>
+  {{ strata_score() }}
+  {{ atelier_score() }}
+  {{ orbit_score() }}

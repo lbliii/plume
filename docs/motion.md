@@ -123,6 +123,85 @@ See [design and acceptance scenes](design/motion.md) for architecture and longer
 * **Navigation** belongs on a public layout containing the links and content slot. When a tree opts in, `route_app` turns off Chirp's global transition injection. Native htmx 2 and 4 handle the actual swap. Manual mounts leave global view transitions off. Ordinary same-origin page loads can transition when both documents opt in. A duplicate match skips sharing. Keep public keys within 128 characters.
 * **Delivery** uses fingerprinted JS and CSS on the route host. A layout that can load a moving page through a partial swap gets the controller up front. Standalone documents and static exports embed it, so the script and style policy must permit that content. Bare fragments depend on their host. A route tree without motion loads no motion assets. Unsupported API features degrade to the normal state change.
 
+## Choreograph a scene
+
+Run `plume serve examples/choreography` and use the slider to stop time. In
+[Strata](../examples/choreography/page.plume) one landscape changes crop as the
+cover opens into an article. In [Atelier](../examples/choreography/workspace/page.plume)
+the canvas makes room for an inspector and a second tool slides over it.
+Reorder the layers with their handles or arrow keys. Edits and the simulated
+feed live in the page. In [Orbit 50](../examples/choreography/product/page.plume)
+scroll, drag horizontally or choose a chapter to take the lens apart.
+
+Put the parts in a named root. Register the schedule once in trusted code in
+the shared layout, after the runtime loads. This example also works as a
+standalone document.
+
+```html
+@plume 1
+title = "Spread"
+@layout
+<section data-plume-timeline="spread">
+  <button>Change layout</button>
+  <h1 data-plume-track="title">The long light</h1>
+  <p data-plume-track="line">The sun went down twice.</p>
+  <p data-plume-track="line">The river caught the last light.</p>
+</section>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  PlumeMotion.choreograph("spread", {
+    duration: 900,
+    tracks: [
+      {target: "title", end: .6, frames: [{translate: "0 0"}, {translate: "12% 0"}]},
+      {target: "line", at: .3, end: .85, stagger: .15, easing: "ease-out",
+       frames: [{opacity: .4}, {opacity: 1}]}
+    ],
+    setup({root, clock, signal}) {
+      root.querySelector("button").addEventListener("click", () => {
+        clock.to(clock.destination === 1 ? 0 : 1);
+      }, {signal});
+    }
+  });
+});
+</script>
+```
+
+The whole scene lasts 900 ms at normal speed. The title moves for the first
+60%. The paragraphs start at 30% and 45%. Each holds its first and last
+keyframe outside its window. See the [timing diagram](design/choreography.md).
+
+| Clock command | Effect |
+| --- | --- |
+| `clock.play()`, `clock.pause()`, `clock.resume()` | Travel toward 1, hold the current frame or continue a paused trip with its original destination and timing. |
+| `clock.reverse()` | Change direction from here. At rest on either end, travel to the other end. |
+| `clock.seek(.4)` | Stop and set progress directly. Use this for scroll and drag. |
+| `clock.to(.5, {spring: true})` | Settle at a chapter stop. The spring can overshoot an interior stop. Omit the options for linear travel. |
+| `clock.rate = .5` | Play at half speed. Rates must be positive and finite. |
+| `clock.subscribe(fn)` | Read progress immediately and after each update. Returns an unsubscribe function. |
+
+Read `progress`, `playing`, `paused` and `destination` on the clock. A host can retrieve it
+with `PlumeMotion.getTimeline(root)`. Reduced motion, hidden documents and a
+`data-plume-motion="none"` ancestor settle playback at its destination. Direct
+seeking still selects a frame. Without Web Animations the controller displays
+the nearest authored frame by index.
+
+Use literal lowercase names starting with a letter, up to 48 letters, digits
+and hyphens. A root owns either a timeline or a custom scene. Track names are
+local to the nearest timeline. Use explicit start and end values for each
+animated property and give each property one track. Times range from 0 to 1
+including the final stagger. Duration defaults to 1000 ms. Invalid schedules,
+duplicate property owners and missing targets fail at registration or mount.
+Registration rolls back on failure. If a later swap inserts a malformed root,
+Plume cancels its effects, reports the error and mounts the remaining scenes.
+
+Targets bind on mount. Keep them stable while editing their contents. Replace
+the entire root to change the set of tracks. Partial navigation gets a fresh
+clock when it inserts a new root. Plume aborts the signal, cancels effects and
+runs any cleanup function returned by `setup` when the old root leaves.
+Keep data changes outside progress callbacks. Use those callbacks for focus,
+inert regions and accessible labels, which must also work when playback skips
+straight to the destination.
+
 ## Direct an illustration
 
 ```sh

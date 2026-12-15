@@ -1,0 +1,136 @@
+@plume 1
+title = "Atelier · Creative workspace"
+
+@layout
+<style>
+.atelier{--rail:248px;--drawer:285px;--violet:#6138ce;--edge:#dddde4;color:#252435}
+.atelier button{min-height:36px}
+.atelier .stage{display:grid;grid-template-rows:64px 1fr;background:#efeff2}
+.atelier .bar,.deck,.stream,.inkset,.atelier .railhead{display:flex;align-items:center;gap:10px}
+.atelier .bar{background:#fff;padding:0 20px;border-bottom:1px solid var(--edge);position:relative;z-index:3}
+.atelier .bar b{font-size:20px;letter-spacing:-.04em}
+.atelier .bar .mono{font-size:11px;color:#716f82;border-left:1px solid #d5d3db;padding-left:16px;margin-left:8px}
+.tool{padding:8px 14px;border-radius:8px;background:var(--violet);color:white;font-size:14px;font-weight:550}
+.atelier #inspect{margin-left:auto}
+.atelier #inspect[aria-expanded=true]{background:#eae3ff;color:#4623ae}
+.bench-area{position:relative;min-height:0;overflow:hidden}
+.rail{position:absolute;inset:0 auto 0 0;width:var(--rail);background:white;border-right:1px solid var(--edge);padding:22px 12px;display:flex;flex-direction:column}
+.railhead{justify-content:space-between;padding:0 9px;margin-bottom:20px}
+.railhead b,.drawer h2{font-size:16px;letter-spacing:-.025em}
+.railhead button,.stream button{font-size:13px;color:var(--violet)}
+#resize{position:absolute;top:0;bottom:0;right:-5px;width:9px;cursor:ew-resize;z-index:2;touch-action:none;display:grid;place-items:center}
+#resize::after{content:"";border-radius:4px;width:4px;height:46px;background:#b9b9cb}
+#resize:hover::after{background:var(--violet)}
+.layers{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.layers li{display:flex;align-items:center;padding:6px 7px;gap:7px;border-radius:8px;position:relative}
+.layers li:has([aria-pressed=true]){background:#ede7ff;color:#472396}
+.layers li.drop{box-shadow:inset 0 3px var(--violet)}
+.layers .layer{display:flex;align-items:center;gap:9px;flex:1;text-align:left;font-weight:550;font-size:14px}
+.layers i,.patch{background:var(--color);display:block;width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1px #0001}
+.handle{cursor:grab;touch-action:none;color:#727084;font-size:21px;width:22px}
+.move{margin:13px 4px;display:flex;gap:8px}
+.move button{border:1px solid var(--edge);border-radius:8px;flex:1;font-size:13px}
+.move button:disabled{opacity:.38;cursor:default}
+.rail small{color:#67677b;padding:0 5px;line-height:1.6}
+.stream{margin-top:auto;flex-wrap:wrap;padding:12px 6px 0;border-top:1px solid var(--edge);font-size:13px}
+.stream b{font-weight:550}
+.stream b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#838398;margin-right:6px}
+.stream:has([aria-pressed=true]) b:before{background:#169e78}
+.stream button{margin-left:auto}
+.updates{width:100%;min-height:54px;color:#636278;overflow-wrap:anywhere}
+.board{position:absolute;inset:0 0 0 var(--rail);display:grid;place-items:center;background:radial-gradient(#c8c8d4 .8px,transparent 1px) center/16px 16px}
+.board svg{background:#fff2d6;box-shadow:0 16px 36px #37325327,0 2px 6px #34344816;max-width:84%;height:82%;aspect-ratio:4/5;position:absolute}
+.board .mono{position:absolute;bottom:2.7%;font-size:10px;color:#59576c}
+.drawer{position:absolute;inset:0 0 0 auto;width:var(--drawer);background:#fff;padding:24px;border-left:1px solid var(--edge);overflow:auto;z-index:2}
+.drawer h2{margin-bottom:30px}
+.drawer h3{font-size:28px;letter-spacing:-.05em;margin:25px 0}
+.drawer label{display:flex;justify-content:space-between;font-size:14px}
+.drawer input[type=range]{width:100%;accent-color:var(--violet);margin:12px 0 26px}
+.drawer .deck{width:100%;justify-content:space-between;padding:12px 0;border-block:1px solid var(--edge);font-size:14px}
+.drawer .deck i{margin-right:auto}
+.drawer .visibility{display:flex;align-items:center;gap:8px;margin:24px 0}
+.visibility input{accent-color:var(--violet)}
+.drawer{translate:108% 0}
+.drawer .close{float:right;font-size:21px;min-width:36px;margin-top:-7px}
+.inkset{flex-wrap:wrap;margin:22px 0}
+.inkset button{width:42px;height:42px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002}
+.inkset button[aria-pressed=true]{outline:2px solid #312c51;outline-offset:2px}
+.inks .custom{align-items:center;gap:12px}
+.inks input{height:42px;width:65px;border:0;background:none;padding:0}
+@media(max-width:920px){.atelier{--reserve:0px}.drawer{box-shadow:-12px 0 36px #15133b14}}
+@media(min-width:921px){.atelier{--reserve:var(--drawer)}}
+@media(min-width:701px) and (max-height:790px){.railhead{margin-bottom:4px}.rail{padding-top:12px}.layers li{padding-block:3px}.updates{min-height:36px}}
+@media(max-width:700px){
+ .atelier .stage{grid-template-rows:55px 1fr}
+ .atelier .bar{padding:0 13px}
+ .atelier .bar .mono,.rail small,#resize,.railhead b{display:none}
+ .atelier .railhead{position:absolute;z-index:1;top:-45px;right:6px;padding:0}
+ .railhead button{background:#fff;padding:0 10px;border-radius:8px}
+ .rail{inset:auto 0 0 0;width:100%;height:164px;display:block;padding:7px 10px}
+ .board{inset:0 0 164px 0}
+ .board svg{height:78%}
+ .layers{display:flex;overflow-x:auto;gap:0}
+ .layers li{flex:none;padding:4px 6px;gap:2px}
+ .layers .layer{font-size:13px;gap:5px}
+ .layers li.drop{box-shadow:inset 3px 0 var(--violet)}
+ .move{margin:4px}
+ .stream{display:grid;grid-template-columns:auto 1fr auto;gap:7px;font-size:11px;padding:5px 3px}
+ .updates{grid-row:1;grid-column:2;min-height:0}
+ .stream button{font-size:12px}
+ .drawer{width:min(85vw,285px)}
+}
+</style>
+<main class="atelier" data-plume-timeline="atelier">
+ <div class="stage">
+  <div class="bar">
+   <svg width="29" height="29" viewBox="-16 -16 32 32" aria-hidden="true">{% for n in range(6) %}<rect x="-2" y="-15" width="4" height="30" fill="#6236d7" transform="rotate({{n*30}})"/>{% end %}</svg>
+   <b>Atelier</b><span class="mono">Study 04 &nbsp; / &nbsp; Overlap</span>
+   <button class="tool" aria-controls="inspector" aria-expanded="false" id="inspect">Inspector</button>
+  </div>
+  <div class="bench-area">
+   <aside class="rail" aria-label="Layers">
+    <div class="railhead"><b>Layers</b><button id="restore">Reset</button></div>
+    <ol class="layers" data-plume-group="reorder">
+    {% for name in ["Sun","Orbit","Wave","Arch","Grid"] %}
+     <li data-plume-key="{{ name }}"><button class="handle" aria-label="Move {{ name }}" title="Drag or use the arrow keys">⠿</button><button class="layer"><i></i>{{ name }}</button></li>
+    {% end %}
+    </ol>
+    <div class="move"><button id="up">↑ Raise</button><button id="down">↓ Lower</button></div>
+    <small>Drag the dots to reorder layers. Select a layer to edit its ink.</small>
+    <div class="stream"><b>Demo feed</b><button id="stream" aria-pressed="false">Start</button><div class="updates"></div></div>
+    <div id="resize" tabindex="0" role="separator" aria-label="Layer rail width" aria-valuenow="248" aria-valuemin="192" aria-valuemax="360" aria-orientation="vertical"></div>
+   </aside>
+   <div class="board" data-plume-track="board">
+    <svg viewBox="0 0 400 500" role="img" aria-label="Abstract print of overlapping geometric shapes">
+     <g id="art-layers">
+      <g data-art="Grid" color="#b4a6f8">
+       {% for i in range(22) %}<path d="M{{ 15+i*18 }} 0v500" stroke="currentColor" stroke-width="1.6"/>{% end %}
+      </g>
+      <g data-art="Arch" color="#263290"><path fill="currentColor" d="M0 450V162A162 162 0 0 1 324 162V450Z"/></g>
+      <g data-art="Wave" color="#f66630"><path fill="currentColor" d="M0 209a200 200 0 0 0 400 0v291H0Z"/></g>
+      <g data-art="Orbit" color="#ffcf83" stroke="currentColor" fill="none">
+       {% for i in range(33) %}<ellipse cx="{{260-i*2.9}}" cy="270" rx="175" ry="{{160-i*4}}" transform="rotate(-42 210 260)" stroke-width="2.4"/>{% end %}
+      </g>
+      <g data-art="Sun" color="#effb83"><circle cx="268" cy="138" r="84" fill="currentColor"/></g>
+     </g>
+     <g fill="#241e42" font-family="Arial,sans-serif"><text x="17" y="476" font-size="39" letter-spacing="-2.5">Overlap</text><text x="370" y="474" font-size="18" text-anchor="end">04</text></g>
+    </svg>
+    <span class="mono">400 × 500 &nbsp; · &nbsp; Canvas</span>
+   </div>
+   <aside id="inspector" class="drawer" data-plume-track="drawer" inert>
+    <button class="close" aria-label="Close inspector">×</button><h2>Inspector</h2>
+    <div data-plume-track="field"><span class="mono">Selected layer</span><h3></h3></div>
+    <div data-plume-track="field"><label for="opacity">Opacity <output></output></label><input id="opacity" type="range" min="0" max="100"></div>
+    <button class="deck" data-plume-track="field" aria-controls="inks" aria-expanded="false"><i class="patch"></i><span></span> Ink →</button>
+    <label class="visibility"><input type="checkbox" checked> Show layer</label>
+   </aside>
+   <aside id="inks" class="drawer inks" data-plume-track="inks" inert>
+    <button class="close" aria-label="Back to inspector">←</button><h2>Ink library</h2>
+    <span class="mono"></span>
+    <div class="inkset">{% for ink in ["#effb83","#263290","#f66630","#b4a6f8","#ffcf83","#288176","#ff8796","#1c1c2a"] %}<button aria-label="Use {{ink}}" data-ink="{{ink}}" style="background:{{ink}}"></button>{% end %}</div>
+    <label class="custom">Custom ink <input type="color"></label>
+   </aside>
+  </div>
+ </div>
+ {{ player() }}
+</main>
