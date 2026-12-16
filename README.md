@@ -136,3 +136,29 @@ uv sync --extra dev --extra stack-test
 ```
 
 [Architecture](https://github.com/lbliii/plume/blob/master/docs/architecture-guide.md) · [Build the site](https://github.com/lbliii/plume/blob/master/site/README.md) · [MIT license](https://github.com/lbliii/plume/blob/master/LICENSE)
+
+## Check a rendered page
+
+Install the browser extra from this checkout with `python -m pip install '.[browser]'`
+and install Chromium with `python -m playwright install chromium`. Use the sync
+Playwright API on the fully rendered page, including any site styles.
+
+```python
+from plume.browser import check_contrast, check_in_view, check_viewport, click_stable
+from playwright.sync_api import expect
+
+def open_guide(page):
+    check_viewport(page)
+    link = page.get_by_role("link", name="Guide")
+    check_in_view(link)
+    check_contrast(link)
+    click_stable(link)
+    expect(page.get_by_role("heading", name="Guide")).to_be_visible()
+```
+
+Use `check_stacked(path, title, section)` when labels need separate rows.
+`check_in_view` checks the element box without scrolling. `click_stable` checks
+that the same top-level control receives the pointer after focus changes.
+Check the destination independently. `check_contrast` measures solid text and
+background colors, raising `BrowserCheckError` for unverified cases such as
+gradients. Call it on the element that paints the text.
