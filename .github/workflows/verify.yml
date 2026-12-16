@@ -125,7 +125,7 @@ jobs:
                      and (expected != "0.14.0" or c.find("skipped").get("type") != "pytest.xfail")]
           if skipped:
               raise SystemExit(f"Tests skipped: {skipped}")
-          for suite in ("test_form_browser", "test_keep_browser", "test_live_chirp", "test_live_browser",
+          for suite in ("test_browser", "test_form_browser", "test_keep_browser", "test_live_chirp", "test_live_browser",
                         "test_routes_serving", "test_tenancy_samples", "test_journeys", "test_islands", "test_motion_visual"):
               if not any(suite in c.get("classname", "").split(".") for c in cases):
                   raise SystemExit(f"Missing suite: {suite}")
