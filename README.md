@@ -1,26 +1,27 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lbliii/plume/master/site/brand/assets/feather-light.svg">
-    <img src="https://raw.githubusercontent.com/lbliii/plume/master/site/mark.svg" width="76" height="76" alt="">
-  </picture>
-</p>
+# [![Plume — Python page format](https://raw.githubusercontent.com/lbliii/plume/master/site/brand/assets/readme.webp)](https://lbliii.github.io/plume/)
 
-<h1 align="center">Plume</h1>
+**Change a line of copy and see which pages it affects.**
 
-<p align="center"><strong>One edit. Every affected page.</strong></p>
+Plume is a single-file page format for Python. Put typed data, a
+[Kida](https://github.com/lbliii/kida) layout and interactions in a
+`.plume` file. Check the data before rendering HTML. When you split a site
+into shared components, Plume can trace an edit back to its source file and
+show which routes change.
 
-<p align="center">
-  <a href="https://lbliii.github.io/plume/docs/">Documentation</a> ·
-  <a href="https://lbliii.github.io/plume/gallery.html">Gallery</a> ·
-  <a href="https://github.com/lbliii/plume/blob/master/SPEC.md">Format</a> ·
-  <a href="https://pypi.org/project/plume-pages/">PyPI</a>
-</p>
+A headline edit can stay on one page. Edit the shared navigation and every
+page that uses it changes. The [Plume homepage](https://lbliii.github.io/plume/)
+replays both reviews, and the [gallery](https://lbliii.github.io/plume/gallery.html)
+runs on [Plume’s own page template](site/page.plume).
 
-Plume is a page format and toolkit for Python. Write typed data, a Kida template and interactions in one `.plume` file. When the project grows, split it into pages and shared components. You can still edit it as one document and see which routes change before accepting a diff.
+[Documentation](https://lbliii.github.io/plume/docs/) · [File format](SPEC.md) · [PyPI](https://pypi.org/project/plume-pages/)
 
 ## Render your first page
 
-Use Python 3.14 or later. Install the latest stable reader with `python -m pip install plume-pages`. For the workflow below, run the examples from a checkout.
+Install on Python 3.14 or later.
+
+```sh
+python -m pip install plume-pages
+```
 
 Save this as `ridge.plume`.
 
@@ -43,19 +44,37 @@ value = 3240
 ```sh
 plume check --strict ridge.plume
 plume render ridge.plume
+plume render --document ridge.plume > ridge.html
 ```
 
-The result includes `<p>Elevation 3240 m</p>`. Put quotes around `3240` and the checker catches the type mismatch before a browser opens.
+Open `ridge.html` to see **Field log** and **Elevation 3240 m**. Now change
+`3240` to `"3240"` and run the check again. Plume flags the string where the
+page expects an integer.
 
-## See where a change lands
+## When to use Plume
 
-From a [source checkout](https://github.com/lbliii/plume), assemble the two-page Field notes example. Open `draft.plume-edit` and change one phrase. Keep the source markers intact.
+| You’re building | Start with |
+| --- | --- |
+| A page with typed inputs, local interactions or a reviewable set of edits | Plume. Render to static HTML or serve it with Chirp. |
+| An application that already owns the data model and templates | [Kida](https://github.com/lbliii/kida) directly. Keep your existing Python routes. |
+| A form that writes to a database or a live dashboard | [Chirp](https://github.com/lbliii/chirp) for the Python handlers. Plume can describe what the page displays. |
+
+With a plain HTML file or a Jinja template, you can review the lines that
+changed. Plume also renders the affected routes with known inputs and shows
+which pages a reader will see change.
+
+## Review a change across a site
+
+From a [source checkout](https://github.com/lbliii/plume), assemble the
+[Field notes example](site/fieldnotes) into one editable draft.
 
 ```sh
 uv run plume assemble site/fieldnotes draft.plume-edit
-# Replace First light. with Daybreak. in the draft.
-uv run plume review site/fieldnotes draft.plume-edit
 ```
+
+Open `draft.plume-edit` and replace **First light.** with **Daybreak.**
+Keep the source markers intact. Run `uv run plume review site/fieldnotes draft.plume-edit`
+to see which file owns the text and which routes change.
 
 | Edit | Source | Affected routes |
 | --- | --- | --- |
@@ -73,10 +92,7 @@ Review compares rendered HTML and named blocks for known inputs. Test other stat
 
 [Walk through both edits](https://lbliii.github.io/plume/docs/review/) · [Try the interactive demo](https://lbliii.github.io/plume/)
 
-## Choose a starting point
-
-[Plume Motion](docs/motion.md) covers panels, cascades and shared artwork in the [print gallery](examples/motion).
-[Choreography](docs/motion.md#choreograph-a-scene) coordinates a whole layout on one reversible timeline. Combine [automatic shared layouts](docs/motion.md#automatic-shared-layouts) with [nested clips and sequences](docs/motion.md#compose-clips) in the [magazine, workspace and lens](examples/choreography).
+## Build a static or live page
 
 | Goal | Start here |
 | --- | --- |
@@ -86,7 +102,14 @@ Review compares rendered HTML and named blocks for known inputs. Test other stat
 | Track stylesheets and measure delivery | [Static builds](https://lbliii.github.io/plume/docs/delivery/) |
 | Connect forms and live feeds | [Chirp hosting](https://lbliii.github.io/plume/docs/hosting/) |
 
-## Serving live pages
+For animation, explore the [print gallery](examples/motion) and
+[Plume Motion](docs/motion.md). The [choreography examples](examples/choreography)
+coordinate multiple elements on one reversible timeline.
+
+### Serve live pages with Chirp
+
+Install `python -m pip install "bengal-chirp[forms,sessions]>=0.15,<0.16"`.
+From the project root, connect the [runs dashboard](examples/live/runs) to a live event hub.
 
 ```python
 from plume.chirp_plugin import route_app
@@ -98,9 +121,9 @@ app = route_app("examples/live/runs", live=hub, managed_assets="bundle")
 
 Use a single worker with `LiveHub`. For multiple workers on one machine, configure [SQLite replay](https://lbliii.github.io/plume/docs/live/). The host owns authorization, handlers and persistent state.
 
-## New in Plume 0.3
-
-Try [Python loaders](docs/design/python-data-loaders.md) with `plume check --trust-loaders demos/monitor` in a trusted checkout. The flag executes application code. Check [interactive islands](docs/design/alpine-islands.md) with `plume check demos/islands`. For hosting, install `python -m pip install "bengal-chirp[forms,sessions]>=0.15,<0.16"`.
+[Python loaders](docs/design/python-data-loaders.md) run application code.
+Use `plume check --trust-loaders demos/monitor` only in a trusted checkout.
+See [interactive islands](docs/design/alpine-islands.md) for client-side behavior.
 
 ## Contributing
 
