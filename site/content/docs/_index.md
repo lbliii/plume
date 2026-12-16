@@ -27,3 +27,7 @@ Use the [page format](/docs/format/) for section order and data sources, or the 
 ## Motion, loaders and islands
 
 Try [Motion, Python loaders and islands](/docs/preview/) in the 0.3 checkout.
+
+## Case study
+
+[What survives an app rewrite?](/docs/pressroom/) follows a print queue from its original implementation through three independent rebuilds. See which claims in the manual still held up.
