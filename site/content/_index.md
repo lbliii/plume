@@ -1,6 +1,6 @@
 ---
-title: Plume | Single-file pages
-description: Keep the data, layout and interactions together. Validate the file before connecting a handler or starting a server.
+title: Plume | One checked file for each page
+description: Check each page's data, layout and interactions, then see which file owns an edit and which pages change before anything is written back.
 layout: home
 ---
 

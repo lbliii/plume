@@ -1,12 +1,14 @@
 # [![Plume — Python page format](https://raw.githubusercontent.com/lbliii/plume/master/site/brand/assets/readme.webp)](https://lbliii.github.io/plume/)
 
-**Change a line of copy and see which pages it affects.**
+**One checked file for each page. One edit, and every affected page, before anything is written back.**
 
-Plume is a single-file page format for Python. Put typed data, a
-[Kida](https://github.com/lbliii/kida) layout and interactions in a
-`.plume` file. Check the data before rendering HTML. When you split a site
-into shared components, Plume can trace an edit back to its source file and
-show which routes change.
+Plume is a page format for Python. Each `.plume` file declares its typed
+data, a [Kida](https://github.com/lbliii/kida) layout and its interactions,
+and `plume check` tells you exactly what is wrong, with a line number.
+When a site grows into shared components and routes, `plume assemble`
+gathers it into one editable draft. After an edit, `plume review` names
+the file that owns the changed text and the routes whose rendered pages
+change, and writes a separate candidate for you to compare.
 
 A headline edit can stay on one page. Edit the shared navigation and every
 page that uses it changes. The [Plume homepage](https://lbliii.github.io/plume/)
@@ -55,9 +57,9 @@ page expects an integer.
 
 | You’re building | Start with |
 | --- | --- |
-| A page with typed inputs, local interactions or a reviewable set of edits | Plume. Render to static HTML or serve it with Chirp. |
+| A Plume site or app, including pages with forms or live updates, when you want each page checked and want to see which files and routes an edit to the page text touches | Plume. Render to static HTML or serve it with Chirp. |
 | An application that already owns the data model and templates | [Kida](https://github.com/lbliii/kida) directly. Keep your existing Python routes. |
-| A form that writes to a database or a live dashboard | [Chirp](https://github.com/lbliii/chirp) for the Python handlers. Plume can describe what the page displays. |
+| The server side of a Plume app: Python handlers, stored data and authorization | [Chirp](https://github.com/lbliii/chirp), as the host that runs them. Plume pages declare the forms and live sections. |
 
 With a plain HTML file or a Jinja template, you can review the lines that
 changed. Plume also renders the affected routes with known inputs and shows

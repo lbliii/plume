@@ -3,7 +3,9 @@ title: Plume documentation
 description: Write a typed page, trace an edit across routes and ship a static site or a Chirp app.
 ---
 
-Plume keeps a page’s data, layout and interactions in a single file. As you add pages, move repeated pieces into shared components. A review shows which files and rendered routes a change touches.
+One checked file for each page. One edit, and every affected page, before anything is written back.
+
+Plume keeps a page’s data, layout and interactions in a single `.plume` file, and `plume check` tells you exactly what is wrong, with a line number. As you add pages, move repeated pieces into shared components. A review then shows which files and rendered routes a change to the page text touches, and stages a separate candidate for you to compare.
 
 ## Make your first edit
 

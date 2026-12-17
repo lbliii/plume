@@ -4,8 +4,8 @@ presentation:
 brand: true
 site:
   name: Plume
-  tagline: Single-file pages for Python
-  description: Write typed pages and see which routes an edit changes before staging it.
+  tagline: One checked file for each page
+  description: Check each page's data, layout and interactions, then see which file owns an edit and which routes change before staging it.
   mark: P
   home:
     cta_primary:
@@ -22,7 +22,7 @@ site:
         href: /docs/
         kicker: Plume
         title: Documentation
-        blurb: Start with one file and grow into a route tree.
+        blurb: One checked file for each page, and every page an edit changes.
       links:
       - href: /docs/get-started/
         label: Render a page
