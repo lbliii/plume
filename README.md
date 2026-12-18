@@ -127,7 +127,7 @@ See [interactive islands](docs/design/alpine-islands.md) for client-side behavio
 
 ## Contributing
 
-Use Kida 0.15 for new projects. On 0.14 a filtered top-level `let` can fail in a block or layout slot. Move the computation into typed data or upgrade.
+Use Kida 0.16 for new projects; Plume is tested against 0.14, 0.15 and 0.16. On 0.14 a filtered top-level `let` can fail in a block or layout slot. Move the computation into typed data or upgrade.
 
 ```sh
 uv sync --extra dev --extra stack-test

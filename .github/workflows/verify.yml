@@ -24,6 +24,8 @@ jobs:
             kida: kida-templates==0.14.0
           - job: wheel-kida-015
             kida: kida-templates==0.15.0
+          - job: wheel-kida-016
+            kida: kida-templates==0.16.0
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -117,7 +119,7 @@ jobs:
           .venv/bin/python - <<'PY'
           import xml.etree.ElementTree as ET
           import kida
-          expected = "0.15.0" if "${{ matrix.job }}" == "wheel-kida-015" else "0.14.0"
+          expected = {"wheel-kida-015": "0.15.0", "wheel-kida-016": "0.16.0"}.get("${{ matrix.job }}", "0.14.0")
           if kida.__version__ != expected:
               raise SystemExit(f"Expected Kida {expected}, got {kida.__version__}")
           cases = list(ET.parse("results.xml").iter("testcase"))
