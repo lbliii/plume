@@ -8,7 +8,7 @@ A route tree gives each page a URL. Layouts wrap the routes below them, and comp
 
 ## Build or migrate a site
 
-- [Share a masthead across two routes](/docs/routes/). Then add a route parameter and supply concrete values for checks.
+- [Build the two-route journal](/docs/routes/). Start with the checked Field log, share a masthead, review an edit, and open the static build.
 - [Map a large Plume page before splitting it](https://github.com/lbliii/plume/blob/master/docs/roundtrip.md). A split can be folded back; migrating named views to real URLs is a separate operation.
 - [See the Gilded migration](https://lbliii.github.io/plume/how.html#case) for a worked example with a reviewed route policy and adapter. It is not a converter for arbitrary projects.
 

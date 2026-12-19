@@ -8,7 +8,7 @@ Publishing starts with a choice: build HTML and public assets, or serve pages th
 
 ## Build, then inspect
 
-[Build and compare Field notes](/docs/delivery/). The elevation chart uses a stylesheet on one route. Follow the asset to its source, inspect the proposed ownership, and keep ambiguous usage shared.
+For a first build, [publish the reviewed journal to a local folder](/docs/routes/#build-and-open-the-site). Then [compare builds of the full Field Notes example](/docs/delivery/). The elevation chart uses a stylesheet on one route. Follow the asset to its source, inspect the proposed ownership, and keep ambiguous usage shared.
 
 - [Find an asset’s owner](/docs/delivery/#find-the-owner).
 - [Compare two builds](/docs/delivery/#compare-two-builds).
