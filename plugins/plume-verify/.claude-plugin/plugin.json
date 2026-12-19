@@ -1,0 +1,10 @@
+{
+  "name": "plume-verify",
+  "version": "0.1.0",
+  "description": "Check Plume page contracts and preview draft impact before a coding agent stops.",
+  "repository": "https://github.com/lbliii/plume",
+  "license": "MIT",
+  "author": {
+    "name": "Plume"
+  }
+}
