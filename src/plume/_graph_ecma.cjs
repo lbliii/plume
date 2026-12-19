@@ -14,6 +14,7 @@ function scan(path, text) {
   const line=n=>file.getLineAndCharacterOfPosition(n.getStart(file)).line+1;
   const fn=n=>n && (ts.isFunctionDeclaration(n)||ts.isFunctionExpression(n)||ts.isArrowFunction(n));
   const evidence=require("./_graph_evidence.cjs")(ts,file,line);
+  const contracts=require("./_graph_contracts.cjs")(ts,file,line);
   function source(n){
     return n && ts.isCallExpression(n) && n.expression.getText(file)==="require" ? literal(n.arguments[0]) : null;
   }
@@ -29,7 +30,7 @@ function scan(path, text) {
     }
     return literal(expr);
   }
-  function define(name,n,wrapper=null){
+  function define(name,n,wrapper=null,schema=null){
     if(!n.body)return;
     const renders=[],sql=[],calls=[],jsx=[];
     const {orm,action,argumentsByCall,async,localServer}=evidence.inspect(n);
@@ -42,7 +43,7 @@ function scan(path, text) {
         if(/^[A-Z]/.test(tag)||["form","a","link","img"].includes(tag)){
           const method=tag==="form"?attribute(x,"method","GET"):"GET";
           const to=attribute(x,tag==="form"?"action":tag==="img"?"src":"href");
-          jsx.push([tag,method,to,line(x),x.attributes.properties.some(p=>ts.isJsxSpreadAttribute(p)),tag==="form"?action(x):null,evidence.attributes(x)]);
+          jsx.push([tag,method,to,line(x),x.attributes.properties.some(p=>ts.isJsxSpreadAttribute(p)),tag==="form"?action(x):null,evidence.attributes(x),tag==="form"?contracts.controls(x):[]]);
         }
       }
       if (ts.isCallExpression(x)) {
@@ -59,7 +60,7 @@ function scan(path, text) {
       ts.forEachChild(x,walk);
     }
     walk(n.body);
-    defs.push({name,line:line(n),start:n.body.getStart(file),end:n.body.end,renders,sql,calls,jsx,orm,argumentsByCall,async,localServer,wrapper});
+    defs.push({name,line:line(n),start:n.body.getStart(file),end:n.body.end,renders,sql,calls,jsx,orm,argumentsByCall,async,localServer,wrapper,schema,guard:contracts.guard(n)});
   }
   function register(n){
     const e=n.expression;
@@ -111,7 +112,12 @@ function scan(path, text) {
           evidence.declare(name,rhs);
           if(evidence.data.server&&ts.isCallExpression(rhs)&&ts.isIdentifier(rhs.expression)){
             const callbacks=rhs.arguments.filter(fn);
-            if(callbacks.length===1)define(name,callbacks[0],rhs.expression.text);
+            if(callbacks.length===1){
+              const first=rhs.arguments[0];
+              const schema=rhs.arguments.length===2 && callbacks[0]===rhs.arguments[1] &&
+                ts.isIdentifier(first) ? contracts.schemas.get(first.text) : null;
+              define(name,callbacks[0],rhs.expression.text,schema);
+            }
           }
         }
         if(n.parent.parent.modifiers?.some(m=>m.kind===ts.SyntaxKind.ExportKeyword))exports.push([name,name]);
