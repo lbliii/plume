@@ -3,34 +3,31 @@ title: Plume documentation
 description: Build typed Python pages and see which files and routes an edit changes before staging it.
 ---
 
-Plume puts typed data, a layout and interactions in one file. As a site grows, extract shared components. When you edit the site, review shows which source files and rendered routes change.
+A Plume page keeps typed data, a layout and interactions together. Pages become a site as they gain URLs and share components. Before staging a change, you can see which source file owns it and which rendered routes it affects.
 
 ## Start here
 
-1. [Render a page](/docs/get-started/) and catch a type error.
-2. [Create a route tree](/docs/routes/) with a shared masthead.
-3. [Review two edits](/docs/review/): a local heading on one route and a masthead on both routes. Stage only the changes you approve.
+1. [Replay the two edits](https://lbliii.github.io/plume/#study). Compare a heading edit with a shared masthead edit. No install.
+2. [Render a page](/docs/get-started/) and catch a type error with the installed package.
+3. [Review two edits](/docs/review/), then stage only the files and routes you approve.
 
-The [two-edit offline workshop](https://lbliii.github.io/plume/docs.html#start) ships with the downloadable gallery. This searchable guide is the main documentation.
+The [Offline workshop](https://lbliii.github.io/plume/docs.html#start) uses the same sample and ships with the downloadable gallery.
 
 ## Use cases
 
-| I want to… | Start here |
+| Part of Plume | What you can do |
 | --- | --- |
-| Build and publish a static site | [Routes and components](/docs/routes/) and [Delivery and builds](/docs/delivery/) |
-| Turn a prototype into real URLs | [Gilded migration walkthrough](https://lbliii.github.io/plume/how.html#case) |
-| Review my edit or a coding agent’s | [Review two edits](/docs/review/) |
-| Add controls without starting a server | [Local interactions](/docs/interactions/) |
-| Connect a form or build a dashboard | [Chirp hosting](/docs/hosting/) |
-| Keep a live feed current across reconnects | [Live updates](/docs/live/) |
-| Add reversible motion | [Motion Studio guide](/docs/motion/) |
-| Trace an asset or check that a route is reachable | [Delivery and builds](/docs/delivery/) and [CLI and diagnostics](/docs/cli/) |
+| [Pages](/docs/pages/) | Declare data and layout, catch mistakes, and render HTML. |
+| [Sites and routes](/docs/sites/) | Give pages URLs, share components, or split a prototype into routes. |
+| [Reviewing changes](/docs/review/) | See where an edit lands and stage a separate candidate. |
+| [Running pages](/docs/running/) | Add browser interactions or connect a host for forms, data, and live updates. |
+| [Publishing and delivery](/docs/publishing/) | Publish static output, trace asset ownership, and compare builds. |
 
-[Browse examples by use case](https://lbliii.github.io/plume/gallery.html) to see rendered previews and their source. A browser simulation does not prove what happens on a live host.
+[Browse examples by use case](https://lbliii.github.io/plume/gallery.html) for previews and source.
 
 ## Reference
 
-Look up sections and data sources in the [page format](/docs/format/) or flags in the [CLI reference](/docs/cli/). Use [Python loaders and islands](/docs/preview/) for host-backed examples.
+For a quick lookup, use the [page format](/docs/format/), [CLI and diagnostics](/docs/cli/) or [catalog and exports](/develop/). The topic pages above link to the relevant reference next to the walkthrough.
 
 ## Research
 

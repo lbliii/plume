@@ -121,6 +121,8 @@ def check(browser, out):
 
     page.set_viewport_size({"width": 375, "height": 865})
     visit("index.html")
+    page.get_by_role("link", name="Replay two edits", exact=False).click()
+    page.wait_for_url("**/index.html#study")
     assert page.inner_text("#count") == "1 of 2"
     assert page.inner_text("#owner") == "field/page.plume"
     page.click('[data-edit="1"]')
@@ -134,7 +136,7 @@ def check(browser, out):
     assert page.locator("#marks a:not(.changed)").count() == 0
     page.click("#theme")
     rows = page.evaluate("window.examples")
-    page.get_by_role("link", name="Try two edits", exact=False).click()
+    page.get_by_role("link", name="Offline workshop", exact=False).click()
     page.wait_for_url("**/docs.html#start")
     assert page.get_by_role("heading", name="Make your first edit.").is_visible()
     visit("gallery.html")

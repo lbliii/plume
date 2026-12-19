@@ -22,39 +22,26 @@ site:
         href: /docs/
         kicker: Plume
         title: Documentation
-        blurb: Start with one file, find a use case or review a change.
+        blurb: Start with a page, build a site, and see which routes an edit changes.
       links:
-      - href: /docs/get-started/
-        label: Render a page
-        blurb: Write and check a typed field log.
+      - href: /docs/pages/
+        label: Pages
+        blurb: Declare typed data and render HTML.
         icon: book-open
+      - href: /docs/sites/
+        label: Sites and routes
+        blurb: Give pages URLs and share components.
+        icon: code
       - href: /docs/review/
-        label: Review two edits
-        blurb: Trace a change across pages.
+        label: Reviewing changes
+        blurb: Review affected routes and stage a candidate.
         icon: code
-      - href: /docs/hosting/
-        label: Chirp hosting
-        blurb: Connect forms and live updates.
+      - href: /docs/running/
+        label: Running pages
+        blurb: Choose browser behavior or a Python host.
         icon: code
-      - href: /docs/research/
-        label: Research
-        blurb: Read the experiments and inspect the evidence.
-        icon: book-open
-    develop:
-      menu_label: Reference
-      dropdown_href: /docs/format/
-      overview:
-        href: /docs/format/
-        kicker: Plume
-        title: Page format
-        blurb: Look up sections and data sources.
-      links:
-      - href: /docs/cli/
-        label: CLI and diagnostics
-        blurb: Check pages and trace journeys.
-        icon: code
-      - href: /develop/
-        label: Catalog and exports
-        blurb: Find Markdown, search and agent resources.
+      - href: /docs/publishing/
+        label: Publishing and delivery
+        blurb: Build static output and inspect what ships.
         icon: code
 mounts: mounts.yaml

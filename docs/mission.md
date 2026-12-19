@@ -4,7 +4,7 @@ Make a mature application as easy to change as its first sketch. Keep every edit
 
 A developer or coding agent can see a complete interface in one prototype. Months later the same text can come from a JSON collection, the same button can appear on fifteen routes, and a stylesheet can reach pages that never use it. Editing the right source requires knowing where a change will land.
 
-Plume gives Python teams two ways to work on one application. Keep typed data, reusable components and routes as the maintained project. Assemble a single document when the task spans that structure. Then ask what changed before staging the result.
+Plume starts with one checked file per page. As the site grows, the ability to see which source files and rendered routes an edit changes is the reason to keep using it. Plume gives Python teams two ways to work on one application. Keep typed data, reusable components and routes as the maintained project. Assemble a single document when the task spans that structure. Then ask what changed before staging the result.
 
 ## Product commitments
 

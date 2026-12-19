@@ -1,6 +1,6 @@
 # Plume documentation: architecture and rewrite plan
 
-**Status:** proposed. The Research landing page is a first, reversible change. The rest of this plan is not an implementation or a release commitment.
+**Status:** initial implementation in this PR: product navigation and hubs, the Field notes walkthrough, and the Research landing page. The wider rewrite and reference audit below are follow-up work, not a release commitment.
 
 ## The story the docs should tell
 
