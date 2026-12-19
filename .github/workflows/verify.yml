@@ -54,6 +54,10 @@ jobs:
           uv pip install dist/*.whl "${{ matrix.kida }}" "bengal-chirp[forms,sessions]==0.15.1" bengal-pounce==0.11.1 "patitas[syntax]>=0.4,<0.5" "rosettes>=0.2,<0.3" itsdangerous httpx pytest hypothesis "pyyaml>=6" playwright==1.66.0
           uv pip check
           .venv/bin/playwright install --with-deps chromium
+      - name: Install trusted syntax parser outside the inspected projects
+        run: |
+          npm install --prefix "$RUNNER_TEMP/parser" --no-audit --no-fund --ignore-scripts typescript@5.9.3
+          echo "PLUME_TYPESCRIPT=$RUNNER_TEMP/parser/node_modules/typescript/lib/typescript.js" >> "$GITHUB_ENV"
       - name: Verify installed CLI and package
         run: |
           .venv/bin/python -c 'import plume,sys; from pathlib import Path; assert Path(plume.__file__).is_relative_to(sys.prefix)'

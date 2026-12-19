@@ -37,7 +37,7 @@ plume = "plume.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-plume = ["py.typed", "journeys.html", "analysis.html", "ownership.html", "keep.js", "runtime/*.js", "runtime/*.css", "static/*.js"]
+plume = ["py.typed", "_graph_ecma.cjs", "_graph_evidence.cjs", "journeys.html", "analysis.html", "ownership.html", "keep.js", "runtime/*.js", "runtime/*.css", "static/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

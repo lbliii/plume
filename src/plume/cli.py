@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--json", action="store_true", help="emit JSON (default)")
     graph = sub.add_parser("graph", help="trace an app, page or template from source (default: current folder)")
     source = graph.add_mutually_exclusive_group()
-    source.add_argument("path", nargs="?", type=Path, help="Plume, Chirp or Kida sources, without importing app code")
+    source.add_argument("path", nargs="?", type=Path, help="Plume, Chirp, Kida, Express or Next.js App Router sources, without importing app code")
     source.add_argument("--trust-host", metavar="FILE.py:APP", help="execute trusted Python for mounted Chirp registrations")
     source.add_argument("--draft", type=Path, help="inspect a proposed app from a JSON route contract")
     graph.add_argument("--claims", type=Path, action="append", metavar="GUIDE.md", help="link Markdown statements to the graph (repeatable, requires Patitas)")
