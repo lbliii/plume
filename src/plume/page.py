@@ -6,6 +6,7 @@ import re
 from contextlib import contextmanager
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 from kida import SandboxedEnvironment, Template, TemplateError
@@ -136,6 +137,13 @@ class Page:
         self._doc_template: Template | None = None
         self._islands: dict[str, dict] = {}
         self._live: Template | None = None
+
+    @cached_property
+    def graph(self):
+        """Inspect this checked page on demand, using its existing Kida tree."""
+        from plume.graph import build
+
+        return build(self)
 
     @classmethod
     def load(cls, path: str | Path, *, env: SandboxedEnvironment | None = None, shared: SharedData | None = None) -> "Page":

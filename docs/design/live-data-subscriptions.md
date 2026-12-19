@@ -150,6 +150,43 @@ Frames, all with `event: plume`:
 HTML is rendered by Kida with autoescape on, exactly as the first paint. Heartbeats are
 Chirp's (every 15 s). The stream runs on Chirp's `EventStream`; no Chirp change was needed.
 
+#### Optional Burrow snapshots
+
+A manifest with `"rows":true` lets the runtime request `plume-live=2`. A v1 client
+continues to receive replacements. Both use the same named event and URL.
+Watched entries always start with a fresh replacement and never set an SSE ID.
+Only published entries consume or advance replay cursors.
+
+A patchable replacement carries `"count":N`. The browser retains references to
+those N child elements. A message such as `{"m":"rows","s":"updates","edits":[[1,"<li>new</li>"]]}`
+addresses zero-based positions in that connection's snapshot. Validate all edits
+before changing the DOM. A missing or moved target requires a fresh stream.
+A denial clears each live region via replacements and v2 sends `{"m":"revoked"}`
+to stop automatic retries. The host must protect initial HTML separately.
+
+#### Reproduce the row update comparison
+
+Run `PYTHON_GIL=0 python tests/burrow_fanout.py` from an installed development
+environment with the stack test dependencies. The harness opens independent
+HTTP connections to one async Pounce worker and verifies each delivery.
+Both protocols follow the same Burrow window of 50 notes. It commits five
+single-row edits, waiting for every client after each commit. The comparison
+excludes the initial lists, HTTP headers and transfer encoding. Bytes include
+the SSE event name, data lines and delimiters across all viewers.
+
+| Viewers | Full list renders (v1) | Single row renders (v2) | SSE bytes (v1) | SSE bytes (v2) |
+|---:|---:|---:|---:|---:|
+| 1 | 5 | 5 | 6,720 | 460 |
+| 4 | 20 | 5 | 26,880 | 1,840 |
+| 16 | 80 | 5 | 107,520 | 7,360 |
+| 64 | 320 | 5 | 430,080 | 29,440 |
+
+Measured on free-threaded Python 3.14.8, Kida 0.15.0, Chirp 0.15.1 and
+Pounce 0.11.1. The 93.2% reduction in SSE bytes depends on list size and
+markup. These measurements cover render calls and payload size. They do
+not measure throughput or latency. The shared result ends at the immutable
+Plume event. Chirp still encodes SSE and Pounce writes to each connection.
+
 ### 3.3 The browser runtime
 
 `src/plume/static/plume-live.js`, served at `/_plume/live.js`, about 150 lines, no dependencies.

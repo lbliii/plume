@@ -161,11 +161,12 @@ class PlumeRoutes:
     shared, no current URL, or a history restore: a full load.
     """
 
-    def __init__(self, directory: str | Path, *, loaders: Any = None, services: Any = None, actions: Any = None, live: Any = None, live_authorize: Any = None, state_namespace: Any = None, optimize: bool = False) -> None:
+    def __init__(self, directory: str | Path, *, loaders: Any = None, services: Any = None, actions: Any = None, live: Any = None, live_authorize: Any = None, burrow: Mapping[str, Any] | None = None, state_namespace: Any = None, optimize: bool = False) -> None:
         """actions: plume.actions.Actions for post interactions.
 
         live: a plume.live.LiveHub; turns on @live subscriptions (SSE on each page's own URL).
         live_authorize(request, topics) -> bool (or awaitable): an extra gate on each stream.
+        burrow: topic pattern -> BurrowSource. Requires current per-viewer live_authorize.
 
         state_namespace(request) -> str splits kept state (@keep) by tenant or user.
         """
@@ -182,10 +183,22 @@ class PlumeRoutes:
             self.generated = self.tree.site.assets.keys() - original.keys()
         self.actions = actions  # plume.actions.Actions: handlers for post interactions
         self.state_namespace = state_namespace
+        self.burrow = None
+        if burrow:
+            from plume.burrow import Bindings
+            from plume.live import LiveHub
+
+            self.burrow = Bindings(self.tree, burrow, live_authorize)
+            if live is None:
+                if any(sub.topic not in burrow for _, sub in self.tree.live_entries()):
+                    raise ValueError("Provide a live hub for topics without a Burrow source.")
+                live = LiveHub()
         self.live = live
         self.live_authorize = live_authorize
         if live is not None:
             for rel, sub in self.tree.live_entries():
+                if self.burrow is not None and (rel, sub.name) in self.burrow.views:
+                    continue
                 live.declare(sub.topic, self.tree.page(rel).live_check(sub.name))
 
     def register(self, app: Any, prefix: str) -> None:
@@ -307,7 +320,7 @@ class PlumeRoutes:
                     since = await live.current_seq() if live is not None else 0
                     body = await tree.arender(path, request=request, from_slot=depth, csrf_field=_csrf_field(), namespace=self._namespace(request))
                     if live is not None:
-                        body += _manifest(tree, path, base, since, live.generation)
+                        body += _manifest(tree, path, base, since, live.generation, self.burrow)
                     response = rendered(body, path)
                     if depth != asked:
                         swap = LOCAL_SWAP if tree.motion_navigation else SWAP
@@ -328,6 +341,8 @@ class PlumeRoutes:
 
             app.route(base + LIVE_SCRIPT_PATH, name="plume.live_script")(live_script)
 
+        # Attach provenance to the registered handler, without a global app registry.
+        handler.__plume_mount__ = (self, base)
         for route in tree.routes:
             app.route((base + route.pattern) if route.pattern != "/" else (base or "/"), name=_route_name(route.pattern))(handler)
 
@@ -354,7 +369,7 @@ class PlumeRoutes:
         )
         if live is not None:
             attr = f' nonce="{html.escape(nonce)}"' if nonce else ""
-            tail = _manifest(self.tree, path, base, since, live.generation)
+            tail = _manifest(self.tree, path, base, since, live.generation, self.burrow)
             tail += f'<script src="{html.escape(base + LIVE_SCRIPT_PATH)}" defer{attr}></script>\n'
             body = body.replace("</body>", tail + "</body>", 1)
         return body
@@ -473,14 +488,17 @@ def _runtime_js() -> str:
     return files("plume").joinpath("static/plume-live.js").read_text(encoding="utf-8")
 
 
-def _manifest(tree: Any, path: str, base: str, since: int, generation: str) -> str:
+def _manifest(tree: Any, path: str, base: str, since: int, generation: str, burrow=None) -> str:
     """The live manifest for one render. An empty subs object tells the runtime to close its stream."""
     import json
 
     plans = tree.live_plan(path)
     subs = {p.sub.name: {"el": p.sub.element, "mode": p.sub.mode, "keep": p.sub.keep} for p in plans}
     url = (base + plans[0].url) if plans else (base + path)
-    data = json.dumps({"v": 1, "url": url, "since": since, "generation": generation, "subs": subs}, separators=(",", ":"))
+    manifest = {"v": 1, "url": url, "since": since, "generation": generation, "subs": subs}
+    if burrow is not None and any(burrow.bound(p) for p in plans):
+        manifest["rows"] = True
+    data = json.dumps(manifest, separators=(",", ":"))
     data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return f'<script type="application/json" data-plume-live>{data}</script>'
 
@@ -510,14 +528,21 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
     if not plans:
         return Response("no live regions on this page", status=404)
     topics = tuple(dict.fromkeys(p.topic for p in plans))
-    if routes.live_authorize is not None:
+    watched = [p for p in plans if routes.burrow is not None and routes.burrow.bound(p)]
+
+    async def authorize():
+        if routes.live_authorize is None:
+            return not watched
         ok = routes.live_authorize(request, topics)
         if inspect.isawaitable(ok):
             ok = await ok
-        if not ok:
-            return Response("forbidden", status=403)
+        return ok is True if watched else bool(ok)
+
+    if not await authorize():
+        return Response("forbidden", status=403)
     await tree.validate_subscription(path, plans, request=request)
-    if not hub.can_connect(topics):
+    capacity = routes.burrow.can_connect(hub, topics) if routes.burrow else hub.can_connect(topics)
+    if not capacity:
         return Response("live updates are busy; retry soon", status=503).with_header("Retry-After", "5")
     generation = request.query.get("generation")
     raw = request.headers.get("last-event-id") or request.query.get("since")
@@ -529,55 +554,108 @@ async def _live_stream(routes: "PlumeRoutes", request: Any, path: str, base: str
         since = await hub.current_seq()
     by_topic: dict[str, list[Any]] = {}
     for p in plans:
-        by_topic.setdefault(p.topic, []).append(p)
+        if routes.burrow is None or not routes.burrow.bound(p):
+            by_topic.setdefault(p.topic, []).append(p)
 
     def frame(msg: dict[str, object], seq: int | None) -> SSEEvent:
         return SSEEvent(data=json.dumps(msg, separators=(",", ":")), event="plume", id=str(seq) if seq is not None else None)
 
+    async def published(conn):
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + hub.stream_lifetime
+        while True:
+            left = deadline - loop.time()
+            if left <= 0:
+                break  # bounded lifetime: the browser reconnects with Last-Event-ID
+            event = await conn.get(timeout=left)
+            if event is None:
+                break
+            targets = by_topic[event.topic]
+            for plan in targets:
+                cursor = event.seq if event.checkpoint and plan is targets[-1] else None
+                sub = plan.sub
+                try:
+                    values = await tree.aresolve(plan.url, request=request) if tree.page(plan.file).loads else {}
+                    if event.kind == "reset":
+                        ring = event.payload if isinstance(event.payload, list) else []
+                        if not ring:
+                            yield frame({"m": "resync", "s": sub.name}, cursor)
+                            continue
+                        payload = _flatten_reset(ring, sub.keep) if sub.mode == "append" else ring[-1]
+                        html = tree.render_live(plan, payload, loaded=values.get(plan.file))
+                        yield frame({"m": "replace", "s": sub.name, "html": html}, cursor)
+                    else:
+                        html = tree.render_live(plan, event.payload, loaded=values.get(plan.file))
+                        yield frame({"m": sub.mode, "s": sub.name, "html": html}, cursor)
+                except Exception:  # one bad render never kills the stream
+                    log.exception("live entry %s on %s failed to render", sub.name, plan.url)
+                    yield frame({"m": "resync", "s": sub.name}, cursor)
+
     async def generate():
         from plume.live import TooManyConnections
 
-        if generation and generation != hub.generation:
+        if by_topic and generation and generation != hub.generation:
             # IDs from another process can overlap this hub's sequence.
             yield frame({"m": "restart"}, None)
             return
         try:
-            conn = hub.connect(topics, since)
+            if routes.burrow:
+                conn = routes.burrow.connect(hub, watched, by_topic, since)
+            else:
+                conn = hub.connect(topics, since)
         except TooManyConnections:
             return
         try:
             yield SSEEvent(data='{"m":"hello"}', event="plume", retry=hub.retry_ms)
-            loop = asyncio.get_running_loop()
-            deadline = loop.time() + hub.stream_lifetime
-            while True:
-                left = deadline - loop.time()
-                if left <= 0:
-                    break  # bounded lifetime: the browser reconnects with Last-Event-ID
-                event = await conn.get(timeout=left)
-                if event is None:
-                    break
-                targets = by_topic[event.topic]
-                for plan in targets:
-                    cursor = event.seq if event.checkpoint and plan is targets[-1] else None
-                    sub = plan.sub
+            if not watched:
+                async for event in published(conn):
+                    yield event
+                return
+
+            from contextlib import aclosing
+            from plume.burrow import Revoked, multiplex
+
+            patches = request.query.get("plume-live") == "2"
+            gate = asyncio.Lock()
+            revoked = False
+
+            async def current_access():
+                nonlocal revoked
+                async with gate:
+                    if conn.closed or revoked:
+                        return False
                     try:
-                        values = await tree.aresolve(plan.url, request=request) if tree.page(plan.file).loads else {}
-                        if event.kind == "reset":
-                            ring = event.payload if isinstance(event.payload, list) else []
-                            if not ring:
-                                yield frame({"m": "resync", "s": sub.name}, cursor)
-                                continue
-                            payload = _flatten_reset(ring, sub.keep) if sub.mode == "append" else ring[-1]
-                            html = tree.render_live(plan, payload, loaded=values.get(plan.file))
-                            yield frame({"m": "replace", "s": sub.name, "html": html}, cursor)
-                        else:
-                            html = tree.render_live(plan, event.payload, loaded=values.get(plan.file))
-                            yield frame({"m": sub.mode, "s": sub.name, "html": html}, cursor)
-                    except Exception:  # one bad render never kills the stream
-                        log.exception("live entry %s on %s failed to render", sub.name, plan.url)
-                        yield frame({"m": "resync", "s": sub.name}, cursor)
+                        revoked = not await authorize()
+                    except Exception:
+                        log.exception("live authorization failed for %s", path)
+                        revoked = True
+                    return not revoked and not conn.closed
+
+            streams = [routes.burrow.events(p, request, current_access, frame, patches) for p in watched]
+            if by_topic:
+                streams.append(published(conn))
+            try:
+                async with aclosing(multiplex(streams, hub.stream_lifetime)) as updates:
+                    async for event in updates:
+                        # A delayed loader or another ready source may have
+                        # crossed a policy change since the watch last checked.
+                        if conn.closed:
+                            return
+                        if not await current_access():
+                            raise Revoked
+                        yield event
+            except Revoked:
+                if conn.closed:
+                    return
+                for plan in plans:
+                    yield frame({"m": "replace", "s": plan.sub.name, "html": ""}, None)
+                if patches:
+                    yield frame({"m": "revoked"}, None)
         finally:
-            conn.close()
+            if routes.burrow:
+                routes.burrow.disconnect(conn, watched)
+            else:
+                conn.close()
 
     return EventStream(generate(), heartbeat_interval=15.0)
 
@@ -592,6 +670,7 @@ def route_app(
     state_namespace: Any = None,
     live: Any = None,
     live_authorize: Any = None,
+    burrow: Mapping[str, Any] | None = None,
     optimize: bool = False,
     csrf: bool = False,
     secret_key: str | None = None,
@@ -611,7 +690,7 @@ def route_app(
     """
     from chirp import App, AppConfig
 
-    routes = PlumeRoutes(directory, loaders=loaders, services=services, actions=actions, optimize=optimize, live=live, live_authorize=live_authorize, state_namespace=state_namespace)
+    routes = PlumeRoutes(directory, loaders=loaders, services=services, actions=actions, optimize=optimize, live=live, live_authorize=live_authorize, burrow=burrow, state_namespace=state_namespace)
     from plume.site import SITE
     document = (Path(directory) / SITE).exists()
     settings: dict[str, Any] = {"htmx": not document, "view_transitions": False if document or routes.tree.motion_navigation else "full"}

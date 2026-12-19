@@ -338,6 +338,8 @@ Not decided yet: loading and error pages per route, and whether this moves onto 
 
 Status: draft for Lawrence's review. The optional @live section, before @keep, keeps a block current: the app publishes to a topic on a LiveHub, and every open page showing that topic re-renders the block on the server and swaps it in over SSE on the page's own URL. Full design, limits, failure modes and check codes BNG-601..614: docs/design/live-data-subscriptions.md. Sample: examples/live/runs/.
 
+A host can instead [bind a typed replacement list to Burrow](site/content/docs/live.md#watch-a-sqlite-list-with-burrow). The page grammar stays the same. This binding requires per-viewer authorization and uses fresh snapshots on reconnect. Independent list rows can update individually.
+
 ### Author checks
 
 The checker follows declared record types through list loops, direct

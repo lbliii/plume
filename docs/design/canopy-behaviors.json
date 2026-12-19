@@ -1,0 +1,247 @@
+{
+  "version": 1,
+  "routes": [
+    {
+      "route": "GET /",
+      "file": "app.py",
+      "template": "templates/home.html",
+      "owner": "integration",
+      "reads": [
+        "sightings.species",
+        "sightings.place",
+        "sightings.seen_on",
+        "sightings.count",
+        "outings.place",
+        "outings.day",
+        "outings.done",
+        "targets.species",
+        "targets.found"
+      ]
+    },
+    {
+      "file": "canopy/sightings.py",
+      "owner": "sightings",
+      "route": "GET /sightings",
+      "template": "templates/sightings.html",
+      "reads": [
+        "sightings.id",
+        "sightings.species",
+        "sightings.place",
+        "sightings.seen_on",
+        "sightings.count"
+      ]
+    },
+    {
+      "file": "canopy/sightings.py",
+      "owner": "sightings",
+      "route": "POST /sightings",
+      "writes": [
+        "sightings.species",
+        "sightings.place",
+        "sightings.seen_on",
+        "sightings.count"
+      ]
+    },
+    {
+      "file": "canopy/sightings.py",
+      "owner": "sightings",
+      "route": "POST /sightings/{item_id}/delete",
+      "reads": [
+        "sightings.id"
+      ],
+      "writes": [
+        "sightings"
+      ]
+    },
+    {
+      "file": "canopy/outings.py",
+      "owner": "outings",
+      "route": "GET /outings",
+      "template": "templates/outings.html",
+      "reads": [
+        "outings.id",
+        "outings.place",
+        "outings.day",
+        "outings.notes",
+        "outings.done"
+      ]
+    },
+    {
+      "file": "canopy/outings.py",
+      "owner": "outings",
+      "route": "POST /outings",
+      "writes": [
+        "outings.place",
+        "outings.day",
+        "outings.notes"
+      ]
+    },
+    {
+      "file": "canopy/outings.py",
+      "owner": "outings",
+      "route": "POST /outings/{item_id}/toggle",
+      "reads": [
+        "outings.id",
+        "outings.done"
+      ],
+      "writes": [
+        "outings.done"
+      ]
+    },
+    {
+      "file": "canopy/targets.py",
+      "owner": "targets",
+      "route": "GET /targets",
+      "template": "templates/targets.html",
+      "reads": [
+        "targets.id",
+        "targets.species",
+        "targets.habitat",
+        "targets.found"
+      ]
+    },
+    {
+      "file": "canopy/targets.py",
+      "owner": "targets",
+      "route": "POST /targets",
+      "writes": [
+        "targets.species",
+        "targets.habitat"
+      ]
+    },
+    {
+      "file": "canopy/targets.py",
+      "owner": "targets",
+      "route": "POST /targets/{item_id}/toggle",
+      "reads": [
+        "targets.id",
+        "targets.found"
+      ],
+      "writes": [
+        "targets.found"
+      ]
+    }
+  ],
+  "behaviors": [
+    {
+      "name": "remove_sighting",
+      "setup": [
+        {
+          "route": "POST /sightings",
+          "form": {
+            "species": "Lazuli bunting",
+            "place": "Pine bluff",
+            "seen_on": "2026-06-11",
+            "count": "2"
+          },
+          "status": 303,
+          "location": "/sightings"
+        }
+      ],
+      "action": {
+        "route": "POST /sightings/{item_id}/delete",
+        "from_form": "GET /sightings",
+        "status": 303,
+        "location": "/sightings"
+      },
+      "observe": [
+        {
+          "route": "GET /sightings",
+          "before": [
+            "Lazuli bunting"
+          ]
+        },
+        {
+          "route": "GET /",
+          "before": [
+            "Lazuli bunting"
+          ]
+        }
+      ],
+      "repeat": 404
+    },
+    {
+      "name": "complete_outing",
+      "setup": [
+        {
+          "route": "POST /outings",
+          "form": {
+            "place": "Otter fen",
+            "day": "2031-09-04",
+            "notes": "Walk east"
+          },
+          "status": 303,
+          "location": "/outings"
+        }
+      ],
+      "action": {
+        "route": "POST /outings/{item_id}/toggle",
+        "from_form": "GET /outings",
+        "status": 303,
+        "location": "/outings"
+      },
+      "observe": [
+        {
+          "route": "GET /outings",
+          "always": [
+            "Otter fen"
+          ],
+          "before": [
+            "Mark visited Otter fen"
+          ],
+          "after": [
+            "Reopen Otter fen"
+          ]
+        },
+        {
+          "route": "GET /",
+          "before": [
+            "Otter fen"
+          ]
+        }
+      ],
+      "repeat": "restore"
+    },
+    {
+      "name": "find_target",
+      "setup": [
+        {
+          "route": "POST /targets",
+          "form": {
+            "species": "Black skimmer",
+            "habitat": "Quiet sandbar"
+          },
+          "status": 303,
+          "location": "/targets"
+        }
+      ],
+      "action": {
+        "route": "POST /targets/{item_id}/toggle",
+        "from_form": "GET /targets",
+        "status": 303,
+        "location": "/targets"
+      },
+      "observe": [
+        {
+          "route": "GET /targets",
+          "always": [
+            "Black skimmer"
+          ],
+          "before": [
+            "Mark found"
+          ],
+          "after": [
+            "Look again"
+          ]
+        },
+        {
+          "route": "GET /",
+          "before": [
+            "Black skimmer"
+          ]
+        }
+      ],
+      "repeat": "restore"
+    }
+  ]
+}
