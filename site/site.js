@@ -22,10 +22,9 @@ $('theme').onclick = () => {
   try { localStorage.setItem('plume.theme', value); } catch {}
 };
 const gilded = find('gilded');
-const target = gilded || find('fieldnotes');
+const target = find('fieldnotes');
 if ($('study')) {
-  const changes = gilded ? [['Publish one guide.', 'Publish one page.'], ['aria-label="Site"', 'aria-label="Main navigation"']]
-    : [['First light.', 'Daybreak.'], ['Ridge journal','Trail journal']];
+  const changes = [['First light.', 'Daybreak.'], ['Ridge journal','Trail journal']];
   const buttons = document.querySelectorAll('[data-edit]');
   const routes=Object.keys(target.files).sort();
   const marks=routes.map(route=>{
@@ -93,7 +92,9 @@ if ($('case-study')) {
 function path(row,url) {return 'preview/'+row.id+'/'+row.files[url];}
 if ($('picks')) {
   for(const row of examples.slice(0,$('collection')?featured:2)) {
-    const link=text($('picks'),'a','');
+    const card=text($('picks'),'article','');
+    const link=text(card,'a','');
+    link.setAttribute('aria-label','Try '+row.title);
     link.href='gallery.html#'+row.id;
     const holder=text(link,'div','');
     holder.className='thumb';
@@ -114,8 +115,16 @@ if ($('picks')) {
     frame.tabIndex=-1;
     holder.inert=true;
     new ResizeObserver(([entry])=>frame.style.transform='scale('+entry.contentRect.width/1100+')').observe(holder);
-    text(link,'h3',row.title+' ↗');
-    text(link,'p',row.desc);
+    text(link,'h3',row.goal);
+    text(card,'div',row.title+' · '+row.mode).className='kicker card-mode';
+    text(card,'p',row.desc);
+    const actions=text(card,'div','');
+    actions.className='card-actions';
+    for (const [label, href] of [['Try it',link.href],['View source',link.href+'/source'],['Follow guide',row.guide]]) {
+      const action=text(actions,'a',label);
+      action.href=href;
+      action.setAttribute('aria-label',label+' for '+row.title);
+    }
   }
 }
 if ($('collection')) {

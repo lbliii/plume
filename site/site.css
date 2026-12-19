@@ -67,6 +67,11 @@ h3 {font-size:1.32rem;letter-spacing:-.035em;margin:.6em 0 .25em;font-weight:600
 .cards a {font-weight:400;color:var(--ink)}
 .cards a:hover {text-decoration:none;color:var(--accent)}
 .thumb {aspect-ratio:1.85;overflow:hidden;background:var(--tint);border-radius:15px;box-shadow:0 0 0 1px var(--line)}
+.cards article {min-width:0}
+.card-mode {margin-top:.2rem}
+.card-actions {display:flex;flex-wrap:wrap;gap:.4rem 1.15rem}
+.cards .card-actions a {color:var(--accent);font-weight:550}
+.cards .card-actions a:hover {text-decoration:underline}
 .cards a:hover .thumb {outline:2px solid var(--accent);outline-offset:3px}
 .thumb iframe {width:1100px;height:600px;transform-origin:0 0;pointer-events:none}
 .lead {padding:5.4rem 0 2.5rem}

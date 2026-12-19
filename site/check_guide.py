@@ -35,6 +35,13 @@ def check(root):
                 errors = []
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(base)
+                page.locator("main h2#use-cases").wait_for()
+                page.click('main a[href$="/docs/motion/"]')
+                page.wait_for_url(base + "motion/**")
+                page.wait_for_selector('main h1:has-text("Motion Studio")')
+                page.goto(base + "preview/#give-a-disclosure-motion")
+                page.locator("#give-a-disclosure-motion").wait_for()
+                page.goto(base)
                 page.click("button.nav-search-trigger")
                 page.fill("#search-modal input", "masthead")
                 page.click('#search-modal-results a[href*="/docs/review/"]')

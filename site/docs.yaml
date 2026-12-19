@@ -4,7 +4,7 @@ presentation:
 brand: true
 site:
   name: Plume
-  tagline: Single-file pages for Python
+  tagline: Build Python pages and review edits by route
   description: Write typed pages and see which routes an edit changes before staging it.
   mark: P
   home:
@@ -22,7 +22,7 @@ site:
         href: /docs/
         kicker: Plume
         title: Documentation
-        blurb: Start with one file and grow into a route tree.
+        blurb: Start with one file, find a use case or review a change.
       links:
       - href: /docs/get-started/
         label: Render a page

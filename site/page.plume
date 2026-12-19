@@ -1,6 +1,6 @@
 @plume 1
-title = "Plume — Review changes across a whole app"
-description = "A single editable view of your modular Python website. Trace edits to their sources, review affected routes and inspect delivery."
+title = "Plume — Build Python pages and review edits by route"
+description = "Build typed Python pages. Trace edits to their source files and see which rendered routes change before staging."
 lang = "en"
 
 @data
@@ -18,13 +18,13 @@ default = "index"
 <header class="mast">
   <a href="index.html" class="brand"><img alt="" src="mark.svg" width="36" height="36">Plume</a>
   <nav aria-label="Main">
-  {% for key in ["how","gallery","motion","docs"] %}
-    <a href="{{ key }}.html"{% if key == screen %} aria-current="page"{% end %}>{{ "How it works" if key == "how" else "Gallery" if key == "gallery" else "Motion" if key == "motion" else "Tutorial" }}</a>
+  {% for key in ["how","gallery","motion"] %}
+    <a href="{{ key }}.html"{% if key == screen %} aria-current="page"{% end %}>{{ "How it works" if key == "how" else "Gallery" if key == "gallery" else "Motion" }}</a>
   {% end %}
     <a href="https://lbliii.github.io/plume/docs/">Docs</a>
   </nav>
   <button id="theme" aria-label="Switch color theme">◐</button>
-  <a class="btn small" href="docs.html#start">Get started ↗</a>
+  <a class="btn small" href="https://lbliii.github.io/plume/docs/get-started/">Render a page ↗</a>
 </header>
 <main id="content">
 {% if screen == "index" %}
@@ -33,9 +33,9 @@ default = "index"
   <div class="veil" aria-hidden="true"></div>
   <div class="opening">
     <div class="kicker"><i></i> Plume 0.3 &nbsp; / &nbsp; Python 3.14+</div>
-    <h1>One edit.<br><em>Every affected page.</em></h1>
-    <p>Bring a modular Python site into one editable file. Make a change with your coding agent and see which sources and pages it touches before you write it back.</p>
-    <div class="actions"><a class="btn" href="docs.html#start">Try two edits &nbsp; →</a><a href="gallery.html">Explore the gallery ↗</a></div>
+    <h1>Build pages in Python.<br><em>See what an edit changes.</em></h1>
+    <p>Start with typed data, a layout and interactions in one file. When your site grows, review which files and rendered routes an edit changes before you stage it.</p>
+    <div class="actions"><a class="btn" href="docs.html#start">Try two edits &nbsp; →</a><a href="https://lbliii.github.io/plume/docs/get-started/">Render your first page ↗</a></div>
   </div>
   <div class="study" id="study">
     <div class="label"><strong id="example-name"></strong><span>Recorded review</span></div>
@@ -49,23 +49,30 @@ default = "index"
 </section>
 <section class="band">
   <div class="kicker">The workflow</div>
-  <h2>Keep the context. <em>Review the diff.</em></h2>
+  <h2>From one page to a site you can review.</h2>
   <div class="steps">
-    <article><code>01 / assemble</code><h3>See the whole page</h3><p>Bring templates, shared components and bound data together without flattening the project on disk.</p></article>
-    <article><code>02 / review</code><h3>Catch the ripple effects</h3><p>A heading can belong to one route. A label in the menu can change every page. Check both against rendered HTML.</p></article>
-    <article><code>03 / stage</code><h3>Choose what goes back</h3><p>Approve specific files and routes. Write a separate candidate and compare it with your original.</p></article>
+    <article><code>01 / build</code><h3>Start with one file</h3><p>Check typed data, render HTML, and move repeated pieces into shared components as your site grows.</p><a href="https://lbliii.github.io/plume/docs/get-started/">Render a page →</a></article>
+    <article><code>02 / review</code><h3>See where an edit lands</h3><p>Assemble the site into an editable draft. Compare rendered routes, then stage only the files and routes you approve.</p><a href="docs.html#start">Try the two-edit workshop →</a></article>
+    <article><code>03 / verify</code><h3>Check what a reader sees</h3><p>Review rendered HTML and run bounded journey checks against known inputs. Test other states and host behavior separately.</p><a href="https://lbliii.github.io/plume/docs/cli/">Explore checks and diagnostics →</a></article>
   </div>
-  <a href="how.html">See the workflow →</a>
 </section>
-<section class="band"><div class="kicker">From the gallery</div><h2>Try it on a <em>working site.</em></h2>
-<div class="cards" id="picks"></div><a href="gallery.html">All examples →</a></section>
+<section class="band">
+  <div class="kicker">Examples by use case</div><h2>Find a starting point.</h2>
+  <div class="cards" id="picks"></div><a href="gallery.html">Browse all use cases →</a>
+</section>
+<section class="band">
+  <div class="kicker">Research / Pressroom</div>
+  <h2>The screenshots matched. <em>The app was still wrong.</em></h2>
+  <p>The original print queue and the rebuilds could show the same order in a screenshot, even when their sorting rules differed. A prototype paired documentation claims with executable checks to find what screenshots missed. This is a case study, not a feature in the Plume package.</p>
+  <a href="https://lbliii.github.io/plume/docs/pressroom/">Read the Pressroom case study →</a>
+</section>
 {% elif screen == "motion" %}
 <!-- motion studio -->
 {% elif screen == "gallery" %}
 <div id="collection">
-  <section class="lead"><div class="kicker">Plume / Gallery</div><h1>Inside the <em>examples.</em></h1>
-    <p>Try each interface at different widths, read the Plume source and inspect what ships.</p>
-    <a class="studio-link" href="motion.html">Play with Motion Studio →</a>
+  <section class="lead"><div class="kicker">Plume / Gallery</div><h1>Find your <em>use case.</em></h1>
+    <p>Try a rendered example, inspect its source, or follow a guide. Each card says what runs in the gallery and what needs a host.</p>
+    <a class="studio-link" href="motion.html">Try Motion Studio →</a>
   </section>
   <div class="cards" id="picks"></div>
   <section id="library" class="band">
@@ -112,8 +119,9 @@ plume migrate tests/fixtures/gilded/website.plume</pre>
   <a href="gallery.html#fieldnotes/owners">See a chart stylesheet traced to one component →</a>
 </section>
 {% else %}
-<section class="lead"><div class="kicker">Docs / Plume 0.3</div><h1>Make your <em>first edit.</em></h1>
-<p>Try a page change and a shared change on a two-route journal. Both start from the same source.</p></section>
+<section class="lead"><div class="kicker">Offline workshop / Plume 0.3</div><h1>Make your <em>first edit.</em></h1>
+<p>Try a page change and a shared change on a two-route journal. Both start from the same source.</p>
+<p>The <a href="https://lbliii.github.io/plume/docs/">searchable documentation</a> is the main guide. This workshop ships with the downloadable gallery.</p></section>
 <section class="guide" id="start">
   <h2>01 &nbsp; Set up</h2>
   <p>Use Python 3.14 and the <a href="https://github.com/lbliii/plume/tree/master">Plume 0.3 source</a>. From its root run the commands below. To install from source, use <code>python -m pip install .</code>.</p>

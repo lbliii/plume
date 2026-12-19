@@ -1,33 +1,37 @@
 ---
 title: Plume documentation
-description: Write a typed page, trace an edit across routes and ship a static site or a Chirp app.
+description: Build typed Python pages and see which files and routes an edit changes before staging it.
 ---
 
-Plume keeps a page’s data, layout and interactions in a single file. As you add pages, move repeated pieces into shared components. A review shows which files and rendered routes a change touches.
+Plume puts typed data, a layout and interactions in one file. As a site grows, extract shared components. When you edit the site, review shows which source files and rendered routes change.
 
-## Make your first edit
+## Start here
 
 1. [Render a page](/docs/get-started/) and catch a type error.
 2. [Create a route tree](/docs/routes/) with a shared masthead.
-3. [Review two edits](/docs/review/) and stage only the changes you approve.
+3. [Review two edits](/docs/review/): a local heading on one route and a masthead on both routes. Stage only the changes you approve.
 
-## Choose how the page runs
+The [two-edit offline workshop](https://lbliii.github.io/plume/docs.html#start) ships with the downloadable gallery. This searchable guide is the main documentation.
 
-| Goal | Guide |
+## Use cases
+
+| I want to… | Start here |
 | --- | --- |
-| Toggle an elevation profile in the browser | [Local interactions](/docs/interactions/) |
-| Measure CSS and publish static HTML | [Delivery and builds](/docs/delivery/) |
-| Process a form or package a desktop app | [Chirp hosting](/docs/hosting/) |
-| Keep a feed current across reconnects | [Live updates](/docs/live/) |
+| Build and publish a static site | [Routes and components](/docs/routes/) and [Delivery and builds](/docs/delivery/) |
+| Turn a prototype into real URLs | [Gilded migration walkthrough](https://lbliii.github.io/plume/how.html#case) |
+| Review my edit or a coding agent’s | [Review two edits](/docs/review/) |
+| Add controls without starting a server | [Local interactions](/docs/interactions/) |
+| Connect a form or build a dashboard | [Chirp hosting](/docs/hosting/) |
+| Keep a live feed current across reconnects | [Live updates](/docs/live/) |
+| Add reversible motion | [Motion Studio guide](/docs/motion/) |
+| Trace an asset or check that a route is reachable | [Delivery and builds](/docs/delivery/) and [CLI and diagnostics](/docs/cli/) |
 
-## Look up a detail
+[Browse examples by use case](https://lbliii.github.io/plume/gallery.html) to see rendered previews and their source. A browser simulation does not prove what happens on a live host.
 
-Use the [page format](/docs/format/) for section order and data sources, or the [CLI reference](/docs/cli/) for diagnostics and journey checks. The [gallery](https://lbliii.github.io/plume/gallery.html) pairs rendered examples with source files.
+## Reference
 
-## Motion, loaders and islands
+Look up sections and data sources in the [page format](/docs/format/) or flags in the [CLI reference](/docs/cli/). Use [Python loaders and islands](/docs/preview/) for host-backed examples.
 
-Try [Motion, Python loaders and islands](/docs/preview/) in the 0.3 checkout.
+## Research
 
-## Case study
-
-[What survives an app rewrite?](/docs/pressroom/) follows a print queue from its original implementation through three independent rebuilds. See which claims in the manual still held up.
+[The screenshots matched. The app was still wrong.](/docs/pressroom/) follows a print queue through three independent rebuilds. See which claims in its manual held up, which needed more evidence, and what the prototype caught that the screenshots missed. Pressroom is not a shipped Plume feature.

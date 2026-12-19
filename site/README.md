@@ -7,7 +7,7 @@ uv sync
 uv run python site/build.py build/preview
 ```
 
-Open `build/preview/index.html` directly or serve that directory locally. The builder refuses a nonempty output. It renders [the site template](page.plume) with five screen inputs, discovers the example library and builds previews, source panels and reports. Add a curated example in `PICKS`. The home page replays two actual reviews computed at build time. No Python runs in the browser.
+Open `build/preview/index.html` directly or serve that directory locally. The builder refuses a nonempty output. It renders [the site template](page.plume) with five screen inputs, discovers the example library and builds previews, source panels and reports. Add a curated example in `PICKS` with a reader goal, a real preview route and a guide. The first two appear on the homepage, and every card displays the generated preview mode. The home page replays two actual reviews computed at build time. No Python runs in the browser.
 
 ## Motion Studio
 

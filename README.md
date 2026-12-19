@@ -1,19 +1,18 @@
 # [![Plume — Python page format](https://raw.githubusercontent.com/lbliii/plume/master/site/brand/assets/readme.webp)](https://lbliii.github.io/plume/)
 
-**Change a line of copy and see which pages it affects.**
+**Build pages in Python. See what an edit changes before you stage it.**
 
 Plume is a single-file page format for Python. Put typed data, a
 [Kida](https://github.com/lbliii/kida) layout and interactions in a
-`.plume` file. Check the data before rendering HTML. When you split a site
-into shared components, Plume can trace an edit back to its source file and
-show which routes change.
+`.plume` file. Render it to HTML, then extract shared components as the
+site grows. Plume can assemble those pieces into one editable draft and
+trace each edit back to its source and affected routes.
 
-A headline edit can stay on one page. Edit the shared navigation and every
-page that uses it changes. The [Plume homepage](https://lbliii.github.io/plume/)
-replays both reviews, and the [gallery](https://lbliii.github.io/plume/gallery.html)
-runs on [Plume’s own page template](site/page.plume).
+**Try it:** change a heading and only one route changes. Edit the shared
+masthead and both routes change. The [interactive demo](https://lbliii.github.io/plume/)
+replays the two real reviews and shows the source file for each.
 
-[Documentation](https://lbliii.github.io/plume/docs/) · [File format](SPEC.md) · [PyPI](https://pypi.org/project/plume-pages/)
+[Start with the docs](https://lbliii.github.io/plume/docs/) · [Browse use cases](https://lbliii.github.io/plume/gallery.html) · [Take the offline workshop](https://lbliii.github.io/plume/docs.html#start) · [File format](SPEC.md) · [PyPI](https://pypi.org/project/plume-pages/)
 
 ## Render your first page
 
@@ -92,19 +91,23 @@ Review compares rendered HTML and named blocks for known inputs. Test other stat
 
 [Walk through both edits](https://lbliii.github.io/plume/docs/review/) · [Try the interactive demo](https://lbliii.github.io/plume/)
 
-## Build a static or live page
+## Find your use case
 
-| Goal | Start here |
+| I want to… | Start here |
 | --- | --- |
-| Add a button that works offline | [Local state](https://lbliii.github.io/plume/docs/interactions/) |
-| Build a multi-page site | [Routes and components](https://lbliii.github.io/plume/docs/routes/) |
-| Find a broken path or check a build | [CLI and diagnostics](https://lbliii.github.io/plume/docs/cli/) |
-| Track stylesheets and measure delivery | [Static builds](https://lbliii.github.io/plume/docs/delivery/) |
-| Connect forms and live feeds | [Chirp hosting](https://lbliii.github.io/plume/docs/hosting/) |
+| Build a static site with shared layouts | [Routes and components](https://lbliii.github.io/plume/docs/routes/) |
+| Turn a prototype into real URLs | [Gilded migration walkthrough](https://lbliii.github.io/plume/how.html#case) |
+| See the impact of my edit or a coding agent’s | [Review two edits](https://lbliii.github.io/plume/docs/review/) |
+| Connect forms, dashboards or a live feed | [Chirp hosting](https://lbliii.github.io/plume/docs/hosting/) and [live updates](https://lbliii.github.io/plume/docs/live/) |
+| Add motion that can reverse mid-transition | [Motion Studio](https://lbliii.github.io/plume/motion.html) |
+| Trace CSS, check links or inspect delivery | [Delivery and builds](https://lbliii.github.io/plume/docs/delivery/) and [journey checks](https://lbliii.github.io/plume/docs/cli/) |
 
-For animation, explore the [print gallery](examples/motion) and
-[Plume Motion](docs/motion.md). The [choreography examples](examples/choreography)
-coordinate multiple elements on one reversible timeline.
+Host code owns authorization, writes and persistent state. Gallery previews
+use static builds or browser adapters; they do not connect to a production host.
+
+**Research:** [The screenshots matched. The app was still wrong.](https://lbliii.github.io/plume/docs/pressroom/)
+Pressroom tests whether selected documentation claims hold after a rebuild.
+The case study uses custom checks. It is not a feature of the Plume package.
 
 ### Serve live pages with Chirp
 
