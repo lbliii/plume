@@ -35,9 +35,9 @@ default = "index"
     <div class="kicker"><i></i> Plume 0.3 &nbsp; / &nbsp; Python 3.14+</div>
     <h1>Build pages in Python.<br><em>See what an edit changes.</em></h1>
     <p>Start with typed data, a layout and interactions in one file. When your site grows, review which files and rendered routes an edit changes before you stage it.</p>
-    <div class="actions"><a class="btn" href="docs.html#start">Try two edits &nbsp; →</a><a href="https://lbliii.github.io/plume/docs/get-started/">Render your first page ↗</a></div>
+    <div class="actions"><a class="btn" href="#study">Replay two edits &nbsp; →</a><a href="https://lbliii.github.io/plume/docs/get-started/">Render your first page ↗</a></div>
   </div>
-  <div class="study" id="study">
+  <div class="study" id="study" tabindex="-1">
     <div class="label"><strong id="example-name"></strong><span>Recorded review</span></div>
     <div class="switch"><button data-fura-cue data-edit="0">Page copy</button><button data-fura-cue data-edit="1">Shared navigation</button></div>
     <div class="diff"><code id="old"></code><code id="new"></code></div>
@@ -52,7 +52,7 @@ default = "index"
   <h2>From one page to a site you can review.</h2>
   <div class="steps">
     <article><code>01 / build</code><h3>Start with one file</h3><p>Check typed data, render HTML, and move repeated pieces into shared components as your site grows.</p><a href="https://lbliii.github.io/plume/docs/get-started/">Render a page →</a></article>
-    <article><code>02 / review</code><h3>See where an edit lands</h3><p>Assemble the site into an editable draft. Compare rendered routes, then stage only the files and routes you approve.</p><a href="docs.html#start">Try the two-edit workshop →</a></article>
+    <article><code>02 / review</code><h3>See where an edit lands</h3><p>Assemble the site into an editable draft. Compare rendered routes, then stage only the files and routes you approve.</p><a href="docs.html#start">Offline workshop →</a></article>
     <article><code>03 / verify</code><h3>Check what a reader sees</h3><p>Review rendered HTML and run bounded journey checks against known inputs. Test other states and host behavior separately.</p><a href="https://lbliii.github.io/plume/docs/cli/">Explore checks and diagnostics →</a></article>
   </div>
 </section>

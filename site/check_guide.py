@@ -36,23 +36,62 @@ def check(root):
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(base)
                 page.locator("main h2#use-cases").wait_for()
-                page.click('main a[href$="/docs/motion/"]')
+                product_topics = {
+                    "Pages": ("pages", "Pages"),
+                    "Sites and routes": ("sites", "Sites and routes"),
+                    "Reviewing changes": ("review", "Review two edits"),
+                    "Running pages": ("running", "Running pages"),
+                    "Publishing and delivery": ("publishing", "Publishing and delivery"),
+                }
+                topics = page.locator('nav[aria-label="Plume product topics"]')
+                assert [label.strip() for label in topics.get_by_role("link").all_text_contents()] == [
+                    "Documentation home", *product_topics, "Research"
+                ]
+                for label, (route, title) in product_topics.items():
+                    page.locator(".docs-content").get_by_role("link", name=label, exact=True).click()
+                    page.wait_for_url(base + route + "/**")
+                    page.wait_for_selector(f'main h1:has-text("{title}")')
+                    page.goto(base)
+                page.locator(".docs-content").get_by_role("link", name="Pages", exact=True).click()
+                page.get_by_role("link", name="Write and render a Field log", exact=True).click()
+                page.wait_for_url(base + "get-started/**")
+                page.get_by_role("link", name="review two edits in Field notes", exact=True).click()
+                page.wait_for_url(base + "review/**")
+                page.locator("main #approve-the-affected-routes").wait_for()
+                page.goto(base)
+                page.locator(".docs-content").get_by_role("link", name="Running pages", exact=True).click()
+                page.locator(".docs-content").get_by_role("link", name="Motion Studio", exact=True).click()
                 page.wait_for_url(base + "motion/**")
                 page.wait_for_selector('main h1:has-text("Motion Studio")')
                 page.goto(base + "preview/#give-a-disclosure-motion")
                 page.locator("#give-a-disclosure-motion").wait_for()
+                page.goto(base)
+                page.get_by_role("link", name="Browse Plume research", exact=True).click()
+                page.wait_for_url(base + "research/**")
+                page.wait_for_selector('main h1:has-text("Research")')
+                page.get_by_role("link", name="Read the Pressroom study", exact=True).click()
+                page.wait_for_url(base + "pressroom/**")
+                page.wait_for_selector('main h1:has-text("What survives an app rewrite?")')
                 page.goto(base)
                 page.click("button.nav-search-trigger")
                 page.fill("#search-modal input", "masthead")
                 page.click('#search-modal-results a[href*="/docs/review/"]')
                 page.wait_for_url(base + "review/**")
                 page.wait_for_selector('main h1:has-text("Review two edits")')
-                page.click('main a[href$="/docs/delivery/"]')
+                page.get_by_role("link", name="trace the chart stylesheet", exact=True).click()
                 page.wait_for_url(base + "delivery/**")
                 page.wait_for_selector('main h1:has-text("Delivery and builds")')
                 page.go_back()
                 page.wait_for_selector('main h1:has-text("Review two edits")')
                 assert urlsplit(page.url).path == "/plume/docs/review/"
+                page.set_viewport_size({"width": 375, "height": 850})
+                page.goto(base)
+                page.get_by_role("button", name="Toggle navigation sidebar").click()
+                page.locator('nav[aria-label="Plume product topics"]').get_by_role(
+                    "link", name="Running pages", exact=True
+                ).click()
+                page.wait_for_url(base + "running/**")
+                page.wait_for_selector('main h1:has-text("Running pages")')
                 for index in sorted((root / "docs").rglob("index.html")):
                     route = index.parent.relative_to(root / "docs")
                     page.goto(base if not route.parts else base + route.as_posix() + "/")

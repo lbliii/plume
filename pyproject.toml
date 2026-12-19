@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "plume-pages"
 version = "0.3.2"
-description = "Single-file pages: data, layout and interactions in one .plume file, rendered by Kida"
+description = "Typed single-file pages for Python, with reviews that show which files and rendered routes an edit changes."
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MIT"

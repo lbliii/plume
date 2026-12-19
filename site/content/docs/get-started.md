@@ -4,10 +4,10 @@ description: Turn a typed Plume file into HTML and check a deliberate type error
 weight: 10
 ---
 
-Use Python 3.14 or later. From a [Plume checkout](https://github.com/lbliii/plume), install the local 0.3 package in a virtual environment. This also gives you the examples used throughout the guide.
+Use Python 3.14 or later. In an activated virtual environment, install the published package. You do not need a source checkout to make this page.
 
 ```sh
-python -m pip install .
+python -m pip install plume-pages
 plume --version
 ```
 
@@ -52,4 +52,4 @@ page = Page.load("ridge.plume")
 print(page.render())
 ```
 
-Next, [share a layout between routes](/docs/routes/) or [add a button](/docs/interactions/).
+Next, [review two edits in Field notes](/docs/review/) to see how the same idea works across a shared layout. To build your own route tree, start with [Sites and routes](/docs/sites/).

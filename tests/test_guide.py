@@ -1,6 +1,7 @@
 """Keep the public quickstart and edit tutorial executable against the installed wheel."""
 
 import json
+import shutil
 from pathlib import Path
 
 from plume.cli import main
@@ -32,20 +33,31 @@ def test_readme_and_guide_examples(tmp_path, capsys):
 
 
 def test_guide_edit_approvals(tmp_path, capsys):
-    app = str(ROOT / "site/fieldnotes")
+    # The guide's default is a downloaded public fixture, not a repo checkout.
+    app = tmp_path / "fieldnotes"
+    shutil.copytree(ROOT / "site/fieldnotes", app)
+    original = {p: p.read_bytes() for p in app.rglob("*") if p.is_file()}
     for name, before, after, owner, views in (
         ("local", "First light.", "Daybreak.", "field/page.plume", ["/field"]),
         ("shared", ">Ridge journal<", ">Trail journal<", "_components/masthead.plume", ["/", "/field"]),
     ):
         draft = tmp_path / f"{name}.plume-edit"
-        assert main(["assemble", app, str(draft)]) == 0
+        assert main(["assemble", str(app), str(draft)]) == 0
         draft.write_text(draft.read_text().replace(before, after))
         capsys.readouterr()
-        args = ["review", app, str(draft), "--owner", owner, "--out", str(tmp_path / name)]
-        assert main(args) == 1
+        report_args = ["review", str(app), str(draft)]
+        assert main(report_args) == 0
+        report = json.loads(capsys.readouterr().out)
+        assert (report["views"], report["owners"], report["staged"]) == (views, [owner], False)
+        args = report_args + ["--owner", owner, "--out", str(tmp_path / name)]
+        partial = ["--view", "/field"] if name == "shared" else []
+        assert main(args + partial) == 1
         assert not (tmp_path / name).exists()
-        capsys.readouterr()
+        blocked = capsys.readouterr()
+        if name == "shared":
+            assert "Unapproved views: /" in blocked.out + blocked.err
         assert main(args + [arg for view in views for arg in ("--view", view)]) == 0
         report = json.loads(capsys.readouterr().out)
-        assert report["views"] == views and report["owners"] == [owner]
+        assert report["views"] == views and report["owners"] == [owner] and report["staged"]
         assert after in (tmp_path / name / owner).read_text()
+        assert {p: p.read_bytes() for p in app.rglob("*") if p.is_file()} == original
