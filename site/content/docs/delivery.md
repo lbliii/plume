@@ -4,7 +4,7 @@ description: Trace the chart stylesheet, compare delivery estimates and export s
 weight: 50
 ---
 
-The Field notes journal loads a chart on just one route. Start in the Plume checkout to see which styles can stay with the chart.
+Already [built the two-route journal](/docs/routes/#build-and-open-the-site)? The full Field Notes example adds a chart on just one route. Start in the Plume checkout to see which styles can stay with the chart.
 
 ## Find the owner
 

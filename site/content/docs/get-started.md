@@ -52,4 +52,4 @@ page = Page.load("ridge.plume")
 print(page.render())
 ```
 
-Next, [review two edits in Field notes](/docs/review/) to see how the same idea works across a shared layout. To build your own route tree, start with [Sites and routes](/docs/sites/).
+Next, [review two edits in Field notes](/docs/review/) to see how the same idea works across a shared layout. To turn the page you just made into a site, [build the two-route journal](/docs/routes/).

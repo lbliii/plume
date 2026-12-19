@@ -1,6 +1,8 @@
 """Keep the public quickstart and edit tutorial executable against the installed wheel."""
 
 import json
+import re
+import shlex
 import shutil
 from pathlib import Path
 
@@ -61,3 +63,52 @@ def test_guide_edit_approvals(tmp_path, capsys):
         assert report["views"] == views and report["owners"] == [owner] and report["staged"]
         assert after in (tmp_path / name / owner).read_text()
         assert {p: p.read_bytes() for p in app.rglob("*") if p.is_file()} == original
+
+
+def test_guide_builds_the_reviewed_two_route_journal(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "ridge.plume").write_text(example(DOCS / "get-started.md"))
+    recipe = (DOCS / "routes.md").read_text().split("## Add a route parameter", 1)[0]
+    blocks = re.findall(r"^```(sh|text)\n(.*?)^```$", recipe, re.M | re.S)
+    snippets = iter(("page.plume", "_components/masthead.plume", "_layout.plume"))
+    commands = []
+    for kind, body in blocks:
+        if kind == "text":
+            target = next(snippets)
+            assert body == (ROOT / "site/fieldnotes" / target).read_text()
+            Path("journal", target).write_text(body)
+            continue
+        for line in body.replace("\\\n", "").splitlines():
+            program, *args = shlex.split(line)
+            commands.append((program, args))
+            if program == "mkdir":
+                for name in args[1:]:
+                    Path(name).mkdir(parents=True)
+            elif program == "cp":
+                shutil.copyfile(*args)
+            elif program == "python":
+                assert args == ["-m", "http.server", "8000", "--bind", "127.0.0.1", "--directory", "public"]
+                continue
+            else:
+                assert program == "plume"
+                assert main(args) == 0
+                result = capsys.readouterr().out
+                if args[0] == "assemble":
+                    draft = Path(args[-1])
+                    raw = draft.read_text()
+                    assert raw.count(">Ridge journal<") == 1
+                    draft.write_text(raw.replace(">Ridge journal<", ">Trail journal<"))
+                if args[0] == "review":
+                    report = json.loads(result)
+                    assert report["views"] == ["/", "/field"]
+                    assert report["owners"] == ["_components/masthead.plume"]
+                    assert report["staged"] is ("--out" in args)
+    assert ("plume", ["build", "reviewed", "public"]) in commands
+    assert "Ridge journal" in Path("journal/_components/masthead.plume").read_text()
+    assert "Trail journal" in Path("reviewed/_components/masthead.plume").read_text()
+    home = Path("public/index.html").read_text()
+    entry = Path("public/field/index.html").read_text()
+    assert 'href="/field"' in home and "Above the clouds." in home
+    assert "<h1>Field log</h1>" in entry and "<p>Elevation 3240 m</p>" in entry
+    assert ">Trail journal<" in home and ">Trail journal<" in entry
+    assert not list(Path("public").rglob("*.plume*"))
