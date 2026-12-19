@@ -36,6 +36,20 @@ class Actions:
                     wrapper=body["wrapper"],
                 )
                 self.nodes[site] = node
+                if body["schema"] and body["wrapper"]:
+                    wrapper = binding(file, body["wrapper"])
+                    guard = defs.get(wrapper, {}).get("guard")
+                    if guard:
+                        graph.validation[node] = dict(
+                            body["schema"],
+                            file=file,
+                            guard_file=wrapper[0],
+                            guard_line=guard,
+                        )
+                        if body["schema"]["partial"]:
+                            graph.gap(node, "unsupported schema field or refinement")
+                    else:
+                        graph.gap(node, "unverified validation wrapper")
                 if body["wrapper"] and binding(file, body["wrapper"]) not in defs:
                     graph.gap(node, "unresolved server action wrapper")
 
@@ -59,7 +73,7 @@ class Actions:
 
         for site, owner in self.nodes.items():
             trace(site, owner, set())
-        for file, owner, expr, line in self.forms:
+        for file, owner, expr, line, controls in self.forms:
             names = expr["names"]
             sources = self.callers.get(owner) or [(owner, {})]
             for caller, props in sources:
@@ -81,6 +95,7 @@ class Actions:
                 self.graph.edge(
                     owner, "submits_to", target, line, "inferred", reference=True
                 )
+                self.graph.form_controls[owner, line, target] = controls
                 for key in _reach([caller], self.graph.forward):
                     if self.graph.nodes[key]["kind"] == "route":
                         self.graph.edge(

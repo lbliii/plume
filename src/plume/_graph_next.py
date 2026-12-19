@@ -165,9 +165,9 @@ def discover(
             for alias, spec, _ in rows[file]["imports"]
             if spec and not spec.startswith((".", "@/", "~/"))
         }
-        for tag, method, target, line, spread, action, props in body["jsx"]:
+        for tag, method, target, line, spread, action, props, controls in body["jsx"]:
             if tag == "form" and action and not spread:
-                actions.forms.append((file, node, action, line))
+                actions.forms.append((file, node, action, line, controls))
                 continue
             if tag in {"a", "form"} or tag in links:
                 link(node, tag, method, target, line, spread)

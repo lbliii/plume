@@ -59,6 +59,8 @@ class ApplicationGraph:
         self.served_assets = defaultdict(set)
         self.template_scopes = defaultdict(set)
         self._script_spans = {}
+        self.validation = {}
+        self.form_controls = {}
         self._links = []
         self._named_links = []
         self.theme_roots = []
@@ -129,6 +131,12 @@ class ApplicationGraph:
             case for case in self.behaviors
             if any("route:" + r in affected for r in case.routes)
         ]
+
+    def snapshot(self):
+        """Return portable structure, behavior and presentation evidence."""
+        from plume.snapshot import snapshot
+
+        return snapshot(self)
 
     def acceptance_tests(self, focus=None):
         """Emit standalone client tests from the proposed transitions in a draft."""

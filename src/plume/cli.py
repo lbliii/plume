@@ -119,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--asset", action="append", default=[], help="relative CSS or JS file to include (repeatable)")
     for cmd in (mapping, migrate, split, fold, assemble, review):
         cmd.add_argument("--json", action="store_true", help="emit JSON (default)")
+    snapshot = sub.add_parser("snapshot", help="export structure, behavior and presentation evidence as JSON")
+    snapshot.add_argument("path", type=Path, help="application root for static discovery")
     graph = sub.add_parser("graph", help="trace an app, page or template from source (default: current folder)")
     source = graph.add_mutually_exclusive_group()
     source.add_argument("path", nargs="?", type=Path, help="Plume, Chirp, Kida, Express or Next.js App Router sources, without importing app code")
@@ -184,6 +186,17 @@ def main(argv: list[str] | None = None) -> int:
     for parser in (b, sv):
         parser.add_argument("--optimize", action="store_true", help="apply asset sharing and declared document delivery rules")
     args = ap.parse_args(argv)
+
+    if args.cmd == "snapshot":
+        from plume.graph import build
+
+        try:
+            result = build(args.path).snapshot()
+        except (ValueError, OSError, PlumeError) as exc:
+            print(json.dumps({"error": str(exc)}))
+            return 1
+        print(json.dumps(result, sort_keys=True, indent=2))
+        return 0
 
     if args.cmd == "graph":
         from plume.graph import run

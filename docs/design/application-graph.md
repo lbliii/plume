@@ -728,3 +728,15 @@ python tests/graph_saas.py /tmp/plume-saas-reference --graph graph.json --output
 ```
 
 The benchmark checks source-only copies against the untouched checkout. Scoring uses separately reviewed form, action, route and operation labels plus the migration snapshot. Only application operations reachable from the pages, explicit routes or server actions are in scope. Setup and seed scripts are excluded. The harness neither installs application dependencies nor runs the app.
+
+### Portable application evidence
+
+Run `plume snapshot ./project > app.json` or call `build(path).snapshot()`. Version 1 of `plume.application` is a static description for review. Logical IDs join the following projections. Unique names survive ordinary file moves. Duplicate names retain their graph scopes.
+
+- `structure` lists routes, visible data definitions and the identifiers of associated views and actions.
+- `behavior` separates request effects from action effects. Reads and writes describe possible dependencies. A missing effect or validator is unknown.
+- `presentation` describes view composition, form bindings and selected JSX control attributes. It does not measure pixels or render a browser.
+
+The `evidence` section links rules back to their schema and guard locations. Inspect `review`, `gaps` and `diagnostics` alongside the projections. Review source names and enum values before distributing a snapshot. Literal input values, error messages and function bodies are excluded.
+
+For supported Next.js actions Plume follows the schema argument to a wrapper that checks `schema.safeParse(Object.fromEntries(formData))`, returns early on failure and passes the parsed data to the callback. It recognizes literal Zod string lengths, email checks, enums, numbers and optional fields. Unknown refinements make a schema partial. The scanner checks form limits against inferred rules and flags a text input sent to a strict number schema. These are review candidates. Client transformations, session gates, application logic and database outcomes still need independent evidence.
