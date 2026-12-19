@@ -119,6 +119,9 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--asset", action="append", default=[], help="relative CSS or JS file to include (repeatable)")
     for cmd in (mapping, migrate, split, fold, assemble, review):
         cmd.add_argument("--json", action="store_true", help="emit JSON (default)")
+    contracts = sub.add_parser("contracts", help="derive form validation cases from a Plume snapshot")
+    contracts.add_argument("snapshot", type=Path, help="version 1 application snapshot")
+    contracts.add_argument("--pytest", action="store_true", help="emit a standalone pytest module")
     snapshot = sub.add_parser("snapshot", help="export structure, behavior and presentation evidence as JSON")
     snapshot.add_argument("path", type=Path, help="application root for static discovery")
     graph = sub.add_parser("graph", help="trace an app, page or template from source (default: current folder)")
@@ -186,6 +189,22 @@ def main(argv: list[str] | None = None) -> int:
     for parser in (b, sv):
         parser.add_argument("--optimize", action="store_true", help="apply asset sharing and declared document delivery rules")
     args = ap.parse_args(argv)
+
+    if args.cmd == "contracts":
+        from plume.contracts import contracts as plan, pytest_source
+
+        try:
+            with args.snapshot.open("rb") as stream:
+                data = stream.read(16_777_217)
+            if len(data) > 16_777_216:
+                raise ValueError("Snapshot exceeds 16 MiB")
+            snapshot_data = json.loads(data)
+            output = pytest_source(snapshot_data) if args.pytest else json.dumps(plan(snapshot_data), indent=2, sort_keys=True)
+        except (ValueError, OSError, RecursionError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(output)
+        return 0
 
     if args.cmd == "snapshot":
         from plume.graph import build

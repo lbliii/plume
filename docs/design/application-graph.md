@@ -740,3 +740,27 @@ Run `plume snapshot ./project > app.json` or call `build(path).snapshot()`. Vers
 The `evidence` section links rules back to their schema and guard locations. Inspect `review`, `gaps` and `diagnostics` alongside the projections. Review source names and enum values before distributing a snapshot. Literal input values, error messages and function bodies are excluded.
 
 For supported Next.js actions Plume follows the schema argument to a wrapper that checks `schema.safeParse(Object.fromEntries(formData))`, returns early on failure and passes the parsed data to the callback. It recognizes literal Zod string lengths, email checks, enums, numbers and optional fields. Unknown refinements make a schema partial. The scanner checks form limits against inferred rules and flags a text input sent to a strict number schema. These are review candidates. Client transformations, session gates, application logic and database outcomes still need independent evidence.
+
+### Generate acceptance tests for input validation
+
+You can work from a saved snapshot without access to the original application or compiler. A replacement supplies a pure `validate_form(action_id, fields) -> bool` pytest fixture that checks the validator on text values. Keep database writes, network calls and real credentials out of the fixture.
+
+```sh
+plume snapshot ./my-project > app.json
+plume contracts app.json > cases.json
+plume contracts app.json --pytest > test_replacement.py
+python -m pytest test_replacement.py
+```
+
+Review `cases.json` before using a contract as a requirement. Each example includes a synthetic form, a logical action ID, a boundary label and the expected validator decision. The generator exercises omissions, numeric text, invalid email, allowed and unknown enum values, and representable string length boundaries. It skips partial schemas and leaves an explanation under `review`. A required strict number has a negative case only because FormData sends text. Preserving a rejection can reproduce a bug. Decide which source behavior to carry forward before using the tests to gate a migration.
+
+These cases cover the declared schema. Session and authorization decisions, cross-field comparisons, handlers, persistence and side effects need separate tests. The generated module depends only on pytest and the standard library. It encodes case data as JSON and never interpolates identifiers into executable syntax.
+
+To compare with the seven independently transcribed validators in the pinned SaaS example, generate the files above from that checkout and run the following from Plume.
+
+```sh
+npm install --prefix /tmp/plume-validator --ignore-scripts --no-audit --no-fund zod@3.24.4
+node tests/graph_saas_oracle.cjs /tmp/plume-validator/node_modules/zod cases.json
+```
+
+The oracle sends each case through FormData and Zod. It also checks that relaxed password lengths, numeric coercion, a required invitation, a missing email check and a removed enum option produce visible differences. This comparison does not start Next.js or contact Stripe.
