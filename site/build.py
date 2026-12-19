@@ -7,6 +7,7 @@ import re
 import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import NamedTuple
 from urllib.parse import urlsplit
 
 from plume import Page, analyze, local, motion
@@ -21,30 +22,65 @@ from plume.routes import RouteTree
 
 HERE = Path(__file__).resolve().parent
 EXAMPLES = HERE.parent / "examples"
-PICKS = {
-    "gilded": ("Gilded", "Follow a shared navigation edit across a documentation site.", "/"),
-    "stress/dashboard": (
-        "Atlas analytics",
-        "Switch date ranges and segments across nine server-drawn reports.",
-        "/",
-    ),
-    "desktop/chat": ("Messages", "Search a thread and send a message in a local workspace.", "/"),
-    "choreography": (
-        "Motion scenes",
-        "Open a magazine, edit a print and take a lens apart on a shared timeline.",
-        "/",
-    ),
-    "motion": ("Form Studies", "Open a print, follow the artwork and reverse the inspector.", "/"),
-    "motion-study": ("Bloom", "Drag a rosette and release its two rings on a spring.", "/"),
-    "routes/docs": ("Documentation", "Navigate a nested handbook from section to article.", "/"),
-    "live/runs": (
-        "Live collaboration",
-        "Publish a run update and see a second reader follow it.",
-        "/runs/r1",
-    ),
-    "fieldnotes": ("Component explorer", "See why the chart stylesheet belongs on just one route.", "/field"),
-}
+DOCS = "https://lbliii.github.io/plume/docs/"
 
+
+class Pick(NamedTuple):
+    title: str
+    goal: str
+    description: str
+    route: str
+    guide: str
+
+
+# The same ordered catalog powers the homepage and the gallery.
+PICKS = {
+    "fieldnotes": Pick(
+        "Field notes", "Review an edit before staging",
+        "Compare a heading edit on one route with a masthead edit on both. Inspect where the chart stylesheet lands.",
+        "/field", DOCS + "review/",
+    ),
+    "routes/docs": Pick(
+        "Documentation", "Build a site with shared layouts",
+        "Navigate a nested handbook from section to article, then inspect which layouts each route uses.",
+        "/", DOCS + "routes/",
+    ),
+    "gilded": Pick(
+        "Gilded", "Give a prototype real URLs",
+        "See the result of mapping a single prototype into routes using a reviewed route policy and adapter.",
+        "/", "how.html#case",
+    ),
+    "stress/dashboard": Pick(
+        "Atlas analytics", "Prototype an internal dashboard",
+        "Switch date ranges and segments across nine pre-rendered report variants. No live data is queried.",
+        "/", DOCS + "hosting/",
+    ),
+    "live/runs": Pick(
+        "Live collaboration", "Design a live feed",
+        "Publish a simulated run update and see a second reader follow it. This preview does not use a live host.",
+        "/runs/r1", DOCS + "live/",
+    ),
+    "desktop/chat": Pick(
+        "Messages", "Prototype a desktop workspace",
+        "Search a thread and send a local message. The browser adapter does not persist server data.",
+        "/", DOCS + "hosting/",
+    ),
+    "choreography": Pick(
+        "Motion scenes", "Coordinate motion across elements",
+        "Open a magazine, edit a print or take a lens apart on one reversible timeline.",
+        "/", DOCS + "motion/",
+    ),
+    "motion": Pick(
+        "Form Studies", "Carry an object between views",
+        "Open a print, follow the artwork and reverse the inspector.",
+        "/", DOCS + "motion/",
+    ),
+    "motion-study": Pick(
+        "Bloom", "Add a browser-only gesture",
+        "Drag a rosette and release its rings on a spring, or use the keyboard.",
+        "/", DOCS + "interactions/",
+    ),
+}
 
 def inventory():
     for path in sorted(EXAMPLES.rglob("*.plume")):
@@ -234,7 +270,12 @@ def entry(key, src, out):
             report = json.dumps(report, indent=2)
         (out / target).write_text(report)
         links[label] = target
-    name, desc, start = PICKS.get(key, (title, key, "/" if "/" in files else urls[0]))
+    pick = PICKS.get(key)
+    name, desc, start = (pick.title, pick.description, pick.route) if pick else (
+        title, key, "/" if "/" in files else urls[0]
+    )
+    if pick and start not in files:
+        raise ValueError(f"Featured preview {key} has no route {start}")
     if key in ("desktop/files", "desktop/player", "desktop/editor", "desktop/settings"):
         mode = "Layout study · host actions unavailable"
     if key == "desktop/chat":
@@ -248,6 +289,8 @@ def entry(key, src, out):
         "title": name,
         "desc": desc,
         "mode": mode,
+        "goal": pick.goal if pick else None,
+        "guide": pick.guide if pick else None,
         "files": files,
         "start": start,
         "size": size,
@@ -297,7 +340,7 @@ def main(out, gilded=None):
     )
     page = Page.load(HERE / "page.plume")
     for screen, label in {
-        "index": "Review changes across a whole app",
+        "index": "Build Python pages and review edits by route",
         "gallery": "Gallery",
         "motion": "Motion Studio",
         "how": "How it works",

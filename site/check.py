@@ -121,7 +121,11 @@ def check(browser, out):
 
     page.set_viewport_size({"width": 375, "height": 865})
     visit("index.html")
+    assert page.inner_text("#count") == "1 of 2"
+    assert page.inner_text("#owner") == "field/page.plume"
     page.click('[data-edit="1"]')
+    assert page.inner_text("#count") == "2 of 2"
+    assert page.inner_text("#owner") == "_components/masthead.plume"
     # Loading the example apps during first playback can stall WebKit.
     assert page.locator("#picks iframe[src]").count() == 0
     page.locator("#picks .thumb").first.scroll_into_view_if_needed()
@@ -130,6 +134,19 @@ def check(browser, out):
     assert page.locator("#marks a:not(.changed)").count() == 0
     page.click("#theme")
     rows = page.evaluate("window.examples")
+    page.get_by_role("link", name="Try two edits", exact=False).click()
+    page.wait_for_url("**/docs.html#start")
+    assert page.get_by_role("heading", name="Make your first edit.").is_visible()
+    visit("gallery.html")
+    assert page.get_by_role("heading", name="Build a site with shared layouts").is_visible()
+    assert page.get_by_text("Live collaboration · Local event adapter", exact=True).is_visible()
+    page.get_by_role("link", name="View source for Field notes", exact=True).click()
+    page.wait_for_url("**/gallery.html#fieldnotes/source")
+    page.wait_for_function("document.querySelector('#code').textContent.includes('@plume')")
+    visit("gallery.html")
+    assert page.get_by_role("link", name="Follow guide for Field notes").get_attribute(
+        "href"
+    ) == "https://lbliii.github.io/plume/docs/review/"
     check_studio(page)
     pages = ["index.html", "gallery.html", "how.html", "docs.html", "motion.html"]
     for row in rows:

@@ -1,6 +1,6 @@
 ---
-title: Plume | Single-file pages
-description: Keep the data, layout and interactions together. Validate the file before connecting a handler or starting a server.
+title: Plume | Build Python pages and review edits by route
+description: Build a typed page, then see which files and routes an edit changes before staging.
 layout: home
 ---
 
@@ -29,5 +29,5 @@ The output contains a Welcome heading. A standalone file needs no server.
 - [Render a page](/docs/get-started/)
 - [Read the format](/docs/format/)
 - [Review two edits](/docs/review/)
-- [Browse the documentation](/docs/)
+- [Find your use case](/docs/#use-cases)
 - [How Plume works](https://github.com/lbliii/plume/blob/master/docs/architecture-guide.md)
