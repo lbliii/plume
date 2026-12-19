@@ -1,0 +1,13 @@
+{
+  "name": "plume",
+  "owner": {
+    "name": "Plume"
+  },
+  "plugins": [
+    {
+      "name": "plume-verify",
+      "source": "./plugins/plume-verify"
+    }
+  ],
+  "description": "Coding-agent workflows for Plume projects."
+}

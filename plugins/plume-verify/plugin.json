@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "plume-verify",
+  "version": "0.1.0",
+  "description": "Check Plume page contracts and preview draft impact before a coding agent stops.",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/hooks.json",
+      "interface": {
+        "displayName": "Plume Verify",
+        "shortDescription": "Verify Plume pages and review draft impact",
+        "developerName": "Plume",
+        "category": "Developer Tools"
+      }
+    }
+  }
+}

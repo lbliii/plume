@@ -165,3 +165,9 @@ that the same top-level control receives the pointer after focus changes.
 Check the destination independently. `check_contrast` measures solid text and
 background colors, raising `BrowserCheckError` for unverified cases such as
 gradients. Call it on the element that paints the text.
+
+## Verify changes with a coding agent
+
+[Plume Verify](plugins/plume-verify/) adds an opt-in check to Claude Code and
+Codex. It checks page contracts and, when you provide a draft, previews
+which source files and routes the edit affects. It does not stage changes.

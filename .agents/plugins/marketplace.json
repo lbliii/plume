@@ -1,0 +1,11 @@
+{
+  "name": "plume",
+  "plugins": [
+    {
+      "name": "plume-verify",
+      "source": {"source": "local", "path": "./plugins/plume-verify"},
+      "policy": {"installation": "AVAILABLE"},
+      "category": "Developer Tools"
+    }
+  ]
+}
