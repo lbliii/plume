@@ -34,4 +34,4 @@ Look up sections and data sources in the [page format](/docs/format/) or flags i
 
 ## Research
 
-[The screenshots matched. The app was still wrong.](/docs/pressroom/) follows a print queue through three independent rebuilds. See which claims in its manual held up, which needed more evidence, and what the prototype caught that the screenshots missed. Pressroom is not a shipped Plume feature.
+[Browse Plume research](/docs/research/) for experiments, artifacts and open questions. Start with [The screenshots matched. The app was still wrong.](/docs/pressroom/), a case study in what three print-queue rebuilds preserved and what a prototype checker caught.

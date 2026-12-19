@@ -36,6 +36,10 @@ site:
         label: Chirp hosting
         blurb: Connect forms and live updates.
         icon: code
+      - href: /docs/research/
+        label: Research
+        blurb: Read the experiments and inspect the evidence.
+        icon: book-open
     develop:
       menu_label: Reference
       dropdown_href: /docs/format/
