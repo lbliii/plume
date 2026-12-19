@@ -1,0 +1,81 @@
+{
+  "schemaInputs": 47,
+  "flows": [
+    {
+      "mode": "member",
+      "probe": "consistent fields",
+      "outcome": "updated",
+      "calls": [
+        "viewer",
+        "verify",
+        "hash",
+        "team",
+        "update-viewer",
+        "audit"
+      ]
+    },
+    {
+      "mode": "member",
+      "probe": "currentPassword must differ from newPassword",
+      "outcome": "reuse",
+      "calls": [
+        "viewer",
+        "verify"
+      ]
+    },
+    {
+      "mode": "member",
+      "probe": "confirmPassword must match newPassword",
+      "outcome": "mismatch",
+      "calls": [
+        "viewer",
+        "verify"
+      ]
+    },
+    {
+      "mode": "member",
+      "probe": "currentPassword omitted",
+      "outcome": "invalid",
+      "calls": [
+        "viewer"
+      ]
+    },
+    {
+      "mode": "anonymous",
+      "probe": "currentPassword omitted",
+      "outcome": "unauthenticated",
+      "calls": [
+        "viewer"
+      ]
+    },
+    {
+      "mode": "anonymous",
+      "probe": "consistent fields",
+      "outcome": "unauthenticated",
+      "calls": [
+        "viewer"
+      ]
+    },
+    {
+      "mode": "wrong-password",
+      "probe": "consistent fields",
+      "outcome": "wrong-password",
+      "calls": [
+        "viewer",
+        "verify"
+      ]
+    },
+    {
+      "mode": "no-team",
+      "probe": "consistent fields",
+      "outcome": "updated",
+      "calls": [
+        "viewer",
+        "verify",
+        "hash",
+        "team",
+        "update-viewer"
+      ]
+    }
+  ]
+}

@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
         except (ValueError, OSError, RecursionError) as exc:
             print(str(exc), file=sys.stderr)
             return 1
-        print(output)
+        print(output.rstrip("\n"))
         return 0
 
     if args.cmd == "snapshot":
