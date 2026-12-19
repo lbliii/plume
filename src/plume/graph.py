@@ -58,6 +58,7 @@ class ApplicationGraph:
         self.assets = {}
         self.served_assets = defaultdict(set)
         self.template_scopes = defaultdict(set)
+        self._script_spans = {}
         self._links = []
         self._named_links = []
         self.theme_roots = []
@@ -158,6 +159,13 @@ class ApplicationGraph:
         plan = self.balance(agents, history=history, **profile)
         return record(self, plan, build, history)
 
+    @staticmethod
+    def script_session():
+        """Reuse a trusted TypeScript compiler for a batch of source scans."""
+        from plume._graph_ecma import parser_session
+
+        return parser_session()
+
     def observation_inputs(self, sources, *, isolated_handlers=False):
         """Version route and shared dependencies from the same source snapshot."""
         from plume.observations import graph_inputs
@@ -221,7 +229,7 @@ class ApplicationGraph:
                 if (kind == "column" and focused_columns and k not in focused_columns
                         and self.nodes[other]["kind"] == "mutation"):
                     continue
-                if boundary and kind in {"page", "layout"}:
+                if boundary and kind in {"page", "layout"} and self.nodes[k].get("framework") != "next":
                     # A call outside a named block may consume a whole
                     # record. Include its definition as context only.
                     if self.nodes[other]["kind"] not in {"component", "def"}:
@@ -302,6 +310,9 @@ class ApplicationGraph:
             "gaps": [dict(node=k, reason=msg) for k, msg in sorted(self.gaps) if k in selected],
             "diagnostics": [d.copy() for d in self.diagnostics],
         }
+        action_targets = {target for source, relation, target, *_ in references if relation=="invokes_action" and source in affected}
+        if action_targets:
+            result["server_actions"] = sorted(action_targets)
         if self.behaviors:
             result["behaviors"] = [case.summary() for case in self._cases(affected)]
         if database:

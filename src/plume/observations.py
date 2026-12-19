@@ -137,6 +137,54 @@ def _partition(raw, handlers):
     return b"".join(lines), local
 
 
+def _script_partition(graph, raw, nodes):
+    # TypeScript offsets count UTF-16 code units, including for UTF-8 input.
+    from plume.graph import _reach
+
+    spans = []
+    checksum = sha256(raw).hexdigest()
+    for node in nodes:
+        if node not in graph._script_spans:
+            continue
+        start, stop, expected = graph._script_spans[node]
+        if checksum != expected:
+            return raw, {}
+        meta = graph.nodes[node]
+        view = meta.get("framework") == "next" and meta["kind"] in {
+            "layout",
+            "component",
+        }
+        destinations = _reach([node], graph.forward) if view else graph.forward[node]
+        routes = sorted(
+            graph.nodes[k]["name"]
+            for k in destinations
+            if graph.nodes[k]["kind"] == "route"
+        )
+        if not routes or (len(routes) != 1 and not view):
+            return raw, {}
+        spans.append((start * 2, stop * 2, routes))
+    if not spans:
+        return raw, {}
+    encoded = raw.decode("utf-8").encode("utf-16-le")
+    parts = {}
+    shared = bytearray()
+    cursor = 0
+    for start, stop, routes in sorted(spans):
+        if (
+            start < cursor
+            or not start < stop <= len(encoded)
+            or any(route in parts for route in routes)
+        ):
+            return raw, {}
+        shared.extend(encoded[cursor:start])
+        shared.extend(b"\xff\xff" + json.dumps(routes).encode() + b"\xff\xff")
+        for route in routes:
+            parts[route] = encoded[start:stop]
+        cursor = stop
+    shared.extend(encoded[cursor:])
+    return bytes(shared), parts
+
+
 def graph_inputs(graph, sources, *, isolated_handlers=False):
     """Adapt a complete relative-path -> bytes inventory captured with this graph.
 
@@ -158,6 +206,9 @@ def graph_inputs(graph, sources, *, isolated_handlers=False):
                 "page",
                 "asset",
                 "application",
+                "module",
+                "component",
+                "layout",
             }:
                 complete = False
 
@@ -168,7 +219,11 @@ def graph_inputs(graph, sources, *, isolated_handlers=False):
         if not isinstance(path, str) or not isinstance(raw, bytes):
             raise ValueError("Expected a relative-path to bytes snapshot")
         nodes = by_file.get(path, [])
-        if path.endswith(".py") and isolated_handlers:
+        if isolated_handlers and any(k in graph._script_spans for k in nodes):
+            raw, parts = _script_partition(graph, raw, nodes)
+            for route, body in parts.items():
+                by_route[route][path] = digest(body)
+        elif path.endswith(".py") and isolated_handlers:
             handlers = {}
             for key in nodes:
                 node = graph.nodes[key]
@@ -185,10 +240,14 @@ def graph_inputs(graph, sources, *, isolated_handlers=False):
                 raw, parts = _partition(raw, handlers)
                 for route, body in parts.items():
                     by_route[route][path] = digest(body)
-        elif any(
-            graph.nodes[k]["kind"] in {"template", "page", "asset", "layout"}
-            for k in nodes
-        ) and not path.endswith(".py"):
+        elif (
+            any(
+                graph.nodes[k]["kind"] in {"template", "page", "asset", "layout"}
+                for k in nodes
+            )
+            and not path.endswith(".py")
+            and not any(graph.nodes[k].get("framework") == "next" for k in nodes)
+        ):
             affected = [
                 graph.nodes[k]["name"]
                 for k in _reach(nodes, graph.forward)

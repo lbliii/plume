@@ -7,7 +7,7 @@ from pathlib import Path
 from kida.exceptions import TemplateNotFoundError
 from kida.utils.template_keys import resolve_template_name
 
-from plume import _graph_apps, _graph_catalog, _graph_pages, _graph_store, _graph_theme
+from plume import _graph_ecma, _graph_apps, _graph_catalog, _graph_pages, _graph_store, _graph_theme
 from plume._graph_host import location
 from plume._graph_kida import SUFFIXES, safe_name, template
 from plume._graph_python import (
@@ -61,7 +61,7 @@ def _inventory(root):
                     "presentation-pack.json",
                 }
                 and not name.endswith(
-                    (*SUFFIXES, ".plume", ".py", ".css", ".js", ".svg", ".png", ".webp")
+                    (*SUFFIXES, *_graph_ecma.SUFFIXES, ".plume", ".py", ".css", ".svg", ".png", ".webp")
                 )
             ):
                 continue
@@ -144,10 +144,10 @@ def project(path):
     single = path.is_file()
     if not single and not path.is_dir():
         raise ValueError("Expected an application folder or source file")
-    if single and path.suffix not in (*SUFFIXES, ".py"):
-        raise ValueError("Expected a Plume, Python or Kida source file")
+    if single and path.suffix not in (*SUFFIXES, *_graph_ecma.SUFFIXES, ".py"):
+        raise ValueError("Expected a Plume, Python, JavaScript, TypeScript or Kida source file")
     root = path.parent if single else path
-    if single and path.suffix != ".py":
+    if single and path.suffix in SUFFIXES:
         names = [name for name in _inventory(root) if name.endswith(SUFFIXES)]
     else:
         names = list(_inventory(root))
@@ -296,6 +296,9 @@ def project(path):
             theme,
             applications.get(rel),
         )
+    if not single or path.suffix in _graph_ecma.SUFFIXES:
+        _graph_ecma.discover(graph, names, lambda rel: _text(graph, root / rel, rel),
+                             resolve, entry=path.name if single else None)
     from plume._graph_review import python as review_python
 
     trees = (

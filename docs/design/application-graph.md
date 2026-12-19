@@ -669,3 +669,62 @@ Each group declares the full set of routes its observation can depend on, includ
 Templates and assets use transitive graph dependencies. Python modules and unowned files are shared by default. Pass `isolated_handlers=True` only for projects where an individual handler body affects its own endpoint and the declared workflows. Do not opt in with direct cross-handler calls, import-time inspection, hidden effects or decorators that inspect other handlers. The source adapter separates recognized bodies from shared module code. Global or nonlocal writes, unknown files, changed route sets and incomplete graphs favor wider reruns. Unknown route dependencies fail explicitly. A warm result that includes review items never certifies those items.
 
 For another language, supply `Inputs(shared_version, route_versions, complete=True)` from a trusted build manifest. Each route version must cover transitive dependencies. The selection logic requires no Python application source. A draft graph built from the same routes can link measured evidence to prose. That does not confer source-level SQL inference for the other language.
+
+## Experimental JavaScript and TypeScript discovery
+
+Point the graph command at source. There is no route manifest, dependency map or app initialization step. Install a trusted Node runtime and TypeScript compiler separately from the application. Plume checks for a standard `tsc` installation on PATH. To choose the compiler explicitly, point `PLUME_TYPESCRIPT` at an absolute path to its `lib/typescript.js`. Keep both tools outside the source under review.
+
+```sh
+export PLUME_TYPESCRIPT="$HOME/tools/node_modules/typescript/lib/typescript.js"
+python -m plume graph ./desk --brief
+python -m plume graph ./desk --focus 'POST /jobs/{item_id}/print' --json
+```
+
+The Python process runs a packaged Node helper that parses source text with the TypeScript compiler API. It does not load the application's packages or execute app modules. This is syntax analysis without type checking or package resolution. Project mode skips dependency, generated and static directories for script discovery. It follows literal relative imports within the inventory. An explicit script file limits discovery to that file and its reachable local imports.
+
+Use a session to amortize compiler startup across repeated edits. Each call still parses fresh source.
+
+```python
+from plume.graph import ApplicationGraph, build
+
+with ApplicationGraph.script_session():
+    for root in projects:
+        graph = build(root)
+        print(graph.summary())
+```
+
+The Express scanner targets explicit HTTP registrations. It recognizes common method calls, literal router prefixes, named or inline functions, selected ESM and CommonJS bindings, simple direct helpers, literal render targets and SQL calls. A route such as `/jobs/:item_id/print` becomes `/jobs/{item_id}/print`. Kida template relationships, SQL schema resolution and column evidence use the same analysis as the Python scanner. Keep schema declarations in the inspected sources for column analysis.
+
+A graph is partial evidence. Dynamic registration, plugin composition, class methods, generated clients, ORM calls, arbitrary middleware, custom path mappings and unrecognized filesystem conventions are outside the supported model. Detected dynamic SQL, unresolved bindings and syntax errors produce gaps. A clean report cannot prove that every framework feature was recognized. Review the discovered route inventory before relying on it for test selection.
+
+For the observation planner, pass a complete source snapshot to `graph.observation_inputs`. Opt in to isolated handler fingerprints only for direct independent handlers. The compiler's UTF-16 source spans are checked against the scanned source. Shared helpers and module edits conservatively affect wider scopes. Version external dependencies and runtime inputs separately. Data collection still needs suitable runtime probes. A dependency manifest is unnecessary for graph extraction.
+
+
+### Next.js App Router and React
+
+Run `python -m plume graph ./my-next-project --brief` from the environment with the trusted compiler. Point it at the project root, including the parent of `src` when present. The app needs no Plume, Kida, route map, npm installation, generated build, or running process. Plume reads source text and never imports the app. For comparison with production, check the routes against an independently trusted build.
+
+- Plume looks for `app` or `src/app`, derives GET pages from `page` default exports, and reads explicit HTTP method exports from `route`. It skips private folders and removes route groups. A segment such as `[id]` becomes `{id}`. The graph covers application endpoints and excludes implicit framework methods.
+- Layouts wrap only descendant pages. Local imports, direct function calls, React components, explicit client boundaries, CSS imports, and literal public assets provide evidence of what consumes a change. A client boundary records a module directive. It cannot establish where all descendants execute.
+- The scanner follows JSX anchors, default imports from `next/link`, and HTML form actions, including a template substitution that occupies a full path segment. Navigation is a reference. Editing link text affects the rendering page, without invalidating the destination. SQL analysis uses the same local schema and column inference as Express.
+- Unsupported segments, ambiguous links, unresolved form targets, and unresolved components can leave gaps. The scanner does not model Pages Router, runtime rewrites, proxy behavior, custom alias configurations, arbitrary hooks, or arbitrary ORM queries. A gap-free result still needs a coverage check.
+
+With `isolated_handlers=True`, independent component and layout bodies can be fingerprinted for their consuming routes. Use this only when the discovered callers are complete and these bodies have no other observable effects. Shared module state keeps its global fingerprint. Uncertain graph inputs trigger a full observation run.
+
+### Server Actions and Drizzle
+
+Plume can link JSX form submissions to async exports of `'use server'` modules and named inline actions. A direct reference, a local delegate, a single callback wrapper or a `useActionState` dispatch can supply the binding. For a conditional dispatch, a literal prop at a component call site can select the branch. The scanner infers `@/` from a unique match under the project root or `src`. Ambiguity leaves a gap. Imported third-party components are terminal dependencies. Plume does not inspect their implementations.
+
+Query a page with `--focus 'GET /path' --brief` to see `server_actions`. Query one of those identifiers with `--focus` to inspect callers, helpers, table effects and columns. Form submissions are references so a page read does not acquire the writes of an action that a visitor could invoke. References do not establish authentication, authorization or reachability under a particular session.
+
+The Drizzle adapter recognizes imported factories, direct PostgreSQL schema declarations, ordinary query chains, joins, simple nested relational queries and explicit insert, update and delete operations. Keys are mapped to physical column names. Identical object keys at visible direct call sites can provide evidence for an object spread. This remains partial evidence. Dynamic SQL, indirect dispatch, unsupported mappings, database defaults, automatic effects and external services require further review. Use runtime evidence to establish what happened on a particular request.
+
+A pinned benchmark uses [Next.js SaaS Starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361). With the trusted compiler set up, run the following in Plume using a fresh destination.
+
+```sh
+git clone https://github.com/nextjs/saas-starter.git /tmp/plume-saas-reference
+git -C /tmp/plume-saas-reference checkout --detach 6e33e58b1e553a41fe22e6b941a7229a002de361
+python tests/graph_saas.py /tmp/plume-saas-reference --graph graph.json --output scores.json
+```
+
+The benchmark checks source-only copies against the untouched checkout. Scoring uses separately reviewed form, action, route and operation labels plus the migration snapshot. Only application operations reachable from the pages, explicit routes or server actions are in scope. Setup and seed scripts are excluded. The harness neither installs application dependencies nor runs the app.
