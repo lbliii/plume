@@ -1,0 +1,43 @@
+{
+  "matched": 47,
+  "schemas": 7,
+  "mutations": {
+    "shorterPassword": [
+      [
+        "signIn",
+        "password min length 7"
+      ]
+    ],
+    "numericCoercion": [
+      [
+        "removeTeamMember",
+        "numeric text"
+      ]
+    ],
+    "requiredInvite": [
+      [
+        "signUp",
+        "inviteId omitted"
+      ]
+    ],
+    "missingEmailCheck": [
+      [
+        "updateAccount",
+        "email invalid email"
+      ]
+    ],
+    "missingOwner": [
+      [
+        "inviteTeamMember",
+        "role option 1"
+      ]
+    ],
+    "reuse": [
+      "currentPassword must differ from newPassword"
+    ],
+    "confirm": [
+      "confirmPassword must match newPassword"
+    ]
+  },
+  "comparisons": 3
+}

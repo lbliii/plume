@@ -1,0 +1,52 @@
+---
+title: Can a Python rewrite keep the rules of a Next.js app?
+description: A password change looked successful in two apps. Comparing their writes caught a missing activity entry.
+weight: 112
+---
+
+Imagine changing your password, seeing the success message, then opening your team’s activity log. The change is missing. A test that checks the message alone would accept this rewrite.
+
+We deliberately removed the audit event from a Python example. The result still said the password changed. A comparison with the original Next.js handler caught the missing operation. It also caught a write targeting another user and a write after a rejection.
+
+## Try the example without the original app
+
+The [example directory](https://github.com/lbliii/plume/tree/master/docs/experiments/saas) contains a snapshot, generated tests, small Python validators and recorded observations. From a current Plume checkout with pytest installed, run the following.
+
+```sh
+python -m pytest -q docs/experiments/saas
+```
+
+In a scratch copy of the directory, remove the confirmation check in `conftest.py`. Run pytest again. The failing example changes only the confirmation. The current and new passwords still differ and every field meets its length requirement.
+
+## What Plume extracted
+
+We used a [fixed revision of the Next.js SaaS starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361). Plume read its source without starting the app. The snapshot groups related evidence under three headings.
+
+| Question | Evidence in the snapshot |
+| --- | --- |
+| Where does this action belong? | Structure connects routes, views and actions. |
+| Which rules govern the input? | Behavior records validation, comparisons and database dependencies. |
+| What does the user submit? | Presentation describes form bindings and control attributes. |
+
+Plume found seven validation schemas and generated 47 input examples. Three additional examples isolate the two password comparisons. We checked the decisions against the original validation wrappers and password callback in a separate, opt-in replay. Three other actions lacked a supported validation boundary. The snapshot lists those uncertainties for review.
+
+The graph also raised a migration question. The team removal form submits a member ID as text. Its validator expects a number. The original wrapper rejected the numeric text in our replay. A faithful port can preserve that rejection. A product owner can instead decide that removal needs to work with this input and change the contract.
+
+## Which operations happened?
+
+We wrote eight scenarios around the original password handler and supplied simulated users, password checks and database operations. The handler checked the viewer before validating the form. A signed-out viewer with missing fields received an authentication failure. A signed-in viewer submitting the same form received an input error.
+
+For a successful request, the handler targeted the current viewer and requested an activity entry when a team existed. Without a team it still requested the update. The Python example reproduced these decisions and call traces. The harness checks arguments at the database boundary. A real database transaction, a browser session and a full account migration remain untested.
+
+## How much work did reuse save?
+
+We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.
+
+| Work | Rescan | Reuse snapshot |
+| --- | ---: | ---: |
+| Generate both modules | 415 ms | 174 ms |
+| Generate and run with pytest | 609 ms | 369 ms |
+
+Reusing an unchanged snapshot saved about **39% of elapsed time** through pytest. These times exclude the original action replay, building the Python port and model inference. Refresh the snapshot after changing the source.
+
+The [reproduction guide and measurements](https://github.com/lbliii/plume/blob/master/docs/experiments/saas/README.md) distinguish the generated inputs from the handwritten scenarios. The snapshot and contract commands in this experiment require the development checkout of Plume.

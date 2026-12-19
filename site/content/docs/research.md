@@ -14,6 +14,10 @@ A print queue looked correctly sorted in the reference screenshots. Three rebuil
 
 [Inspect the measurements and checked statements](https://github.com/lbliii/plume/blob/master/docs/experiments/pressroom.json).
 
+## Can a Python rewrite keep the rules of a Next.js app?
+
+A password change can look successful even when a team’s activity log is missing the event. [Replay the password change study](/docs/replay/) to see how generated form inputs and recorded operations caught different mistakes. You can run the Python example without the original application.
+
 ## The graph you can use today
 
 [Review two edits](/docs/review/) in Field notes. A page heading changes one route; the shared masthead changes both. The review identifies the owning source and compares rendered output for the supplied inputs. It does not establish what happens for every input or prove browser and host behavior.

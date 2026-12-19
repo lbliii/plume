@@ -1,0 +1,250 @@
+{
+  "cold": [
+    174.875917,
+    149.508375,
+    137.034292,
+    140.106917,
+    144.314042,
+    139.436209,
+    143.935125,
+    139.271416
+  ],
+  "coverage": {
+    "action_operations": {
+      "expected": 42,
+      "extra": [],
+      "matched": 42,
+      "missed": []
+    },
+    "columns": {
+      "expected": 35,
+      "extra": [],
+      "matched": 35,
+      "missed": []
+    },
+    "form_actions": {
+      "expected": 10,
+      "extra": [],
+      "matched": 10,
+      "missed": []
+    },
+    "forms": {
+      "expected": 9,
+      "extra": [],
+      "matched": 9,
+      "missed": []
+    },
+    "operation_sites": {
+      "expected": 26,
+      "extra": [],
+      "matched": 26,
+      "missed": []
+    },
+    "page_actions": {
+      "expected": 15,
+      "extra": [],
+      "matched": 15,
+      "missed": []
+    },
+    "route_operations": {
+      "expected": 25,
+      "extra": [],
+      "matched": 25,
+      "missed": []
+    },
+    "routes": {
+      "expected": 12,
+      "extra": [],
+      "matched": 12,
+      "missed": []
+    },
+    "select_tables": {
+      "expected": 20,
+      "extra": [],
+      "matched": 20,
+      "missed": []
+    },
+    "server_actions": {
+      "expected": 10,
+      "extra": [],
+      "matched": 10,
+      "missed": []
+    },
+    "tables": {
+      "expected": 5,
+      "extra": [],
+      "matched": 5,
+      "missed": []
+    },
+    "write_columns": {
+      "expected": 33,
+      "extra": [],
+      "matched": 33,
+      "missed": []
+    },
+    "write_tables": {
+      "expected": 13,
+      "extra": [],
+      "matched": 13,
+      "missed": []
+    }
+  },
+  "files": {
+    "app/(dashboard)/dashboard/activity/loading.tsx": "84b4bef3ffff1692afab168c98fb3e209bf4be2a7fa9e884af795c36be75ecca",
+    "app/(dashboard)/dashboard/activity/page.tsx": "e8bcf712ba16f51298cdbc2619bf2c75724a91bcdfa94045ed247d3c8e92c60b",
+    "app/(dashboard)/dashboard/general/page.tsx": "cb64e6fd700b8578d01317363e765a2d20c47e95ef949181accf6061c0108a55",
+    "app/(dashboard)/dashboard/layout.tsx": "794b313540a302fa992c56b9a68bc1e179ebcd9c579f969b2b3549e18c4dbb7d",
+    "app/(dashboard)/dashboard/page.tsx": "4a3b2e279e70e22b4a4d86e1ad89b420137d2f7f4afb9c97f729c7c2dd0aadc1",
+    "app/(dashboard)/dashboard/security/page.tsx": "7305e302e0899f6b97a48843e9694a59d414626c0fec301b4b4182a48ae49d8d",
+    "app/(dashboard)/layout.tsx": "932af25702dc9e2c9337392b7c40710bc8656d9a078a54b272aa6fe74d75ff52",
+    "app/(dashboard)/page.tsx": "407ad34632b44a790d89625b21e7347735d53e0170d46b016978f4eff0bb7c1a",
+    "app/(dashboard)/pricing/page.tsx": "4d9fee439d216424ac54ce801d9e04be7bd71fe9225f05716c3a1da47cd73bd9",
+    "app/(dashboard)/pricing/submit-button.tsx": "cec714d1bbdea415ccca26ffe9071ff7c2859109d1a08c0647037290592e83b4",
+    "app/(dashboard)/terminal.tsx": "b81d02e26e5be4c679791e1d2c4248276f3b5d4bd6a3f75255d8900d69641275",
+    "app/(login)/actions.ts": "2fbd7a380bbc23c0d46d52c96e395ed85a89454f287aedb6968db7f869f21780",
+    "app/(login)/login.tsx": "649b2b834c4dfed94a1e4df2efd5574a94a012f3a0f5ce85ce215ef6c007dada",
+    "app/(login)/sign-in/page.tsx": "23ca45ed0984abd5d83821f267ecfaf478ac5ddb23e85deec33e51d3b0fd3ed8",
+    "app/(login)/sign-up/page.tsx": "176361e34089a45f4ec99781458fc9c87d51724060987884f587e1729dadc9e1",
+    "app/api/stripe/checkout/route.ts": "aad143f390b380af3c1a2691d0060128646a76b03b42efedc10c0a3bbb8fefee",
+    "app/api/stripe/webhook/route.ts": "d85b9d95957a0ab6538ef48307f342e172726d70fb9614bfa6c7e7c74ac9de88",
+    "app/api/team/route.ts": "7651b6a9c8aa06d451b240de812452b63309a19f93657f96bfc450180f28d5bd",
+    "app/api/user/route.ts": "f4bb68bb87dc7f91bb6ff0f8493aade34fcd7ab33dea5040e3f09eb10717537b",
+    "app/globals.css": "29cb10cc49031ef9f7a943928481425cf50882b67a55d1e68c47208545608d2d",
+    "app/layout.tsx": "88d2d12c565341cf70c7a51072852c9ca0942e60189074070d89cd8c9a181a5b",
+    "app/not-found.tsx": "f44cc2e0d757de26eccc44765e21739212fca324fc1a807ce9bc7a9bd646f898",
+    "components/ui/avatar.tsx": "a3e66a473abb44a2f9d4b2fc20165238c5b7cc1b5fb2e789c97c02096e1032e3",
+    "components/ui/button.tsx": "143e34fd720810645c915b22396d12e65ff677646d9357a6412a0987d092779a",
+    "components/ui/card.tsx": "1c273915b0629b21339c5ca564dc2140a0f0d6c8bbf768f5e4af3791e7e36ff3",
+    "components/ui/dropdown-menu.tsx": "2cab2b57f1f281d13a683651815fda4b33381ad6446a25ac7574ab1df4907077",
+    "components/ui/input.tsx": "7f6f9d8bae7b62e3a307580ab5306da8a819f01190d82c1629d029c8f00dec23",
+    "components/ui/label.tsx": "d268d4052978dbf3690a19ddd6175c45cbea3cc406cabe40a71881880761e4d3",
+    "components/ui/radio-group.tsx": "863aa3f948f082470027e575a0ee78e6370705d4f012fd192a428f3e14ac66bb",
+    "drizzle.config.ts": "7a6d2849bf6584503f77ad2fdb1c9a9b38411a8b5aa5e5a92817e64c7011bc12",
+    "lib/auth/middleware.ts": "5ba9d1628e0238d17258d645f98ca90a36826d6459d49235614b9dedf2d50565",
+    "lib/auth/session.ts": "1d5554c833d387845ef758582f96d7e6057f3ff8dae88db335be6f9fe3e30d00",
+    "lib/db/drizzle.ts": "575a027be4de2f55a8e9731370f20bb0757eb8f7046797cb282f5da06837bdb2",
+    "lib/db/queries.ts": "95aaa08514507e3c1f0187d90fac83b5412b2d9b87e3e5ae5e2db6596ddb95a2",
+    "lib/db/schema.ts": "e519f05ec417d67268e7232693cea086c68bc9694c14f23879e0331701159d3f",
+    "lib/db/seed.ts": "fff6a25ad7390dde3086505b0281cb6d06ce4ce7d2504284d553563e356ebc33",
+    "lib/db/setup.ts": "7ed318c63ba338a040060028d62130730110e212047fa2cff52cac08a42102de",
+    "lib/payments/actions.ts": "6ef71f8a7259d19c5221e8d051c3ce04d7e33adf43a1715e5bbdbb8c92fcf179",
+    "lib/payments/stripe.ts": "80f1aca1eba506807bf1f86b43af6f0d9a88a428f9a2076c38a2af7a0f6fbad6",
+    "lib/utils.ts": "7c8c3dfc0cdd370d44932828eb067ef771c8fe7996693221d5d4b90af6d54f2d",
+    "middleware.ts": "69373b844c4de8402762e4f0460bb2a71d2fc612f8465428b2843aca1409ed33",
+    "next.config.ts": "3bd4ddf6227cb6dec8fca61bec5c22d5c31ab2960c09b78eeeee1bccbab29f44",
+    "postcss.config.mjs": "4cae941be9bc3bee9a6905e47ea7a51aee216d587d34a8cc4ae48f78fd6d8159"
+  },
+  "gaps": [
+    [
+      "component:app/(login)/login.tsx#Login",
+      "unsupported JSX path at line 127"
+    ],
+    [
+      "component:components/ui/button.tsx#Button",
+      "unresolved JSX component at line 51"
+    ],
+    [
+      "helper:lib/db/queries.ts#updateTeamSubscription",
+      "partial database dependencies at line 58"
+    ],
+    [
+      "layout:app/(dashboard)/dashboard/layout.tsx#DashboardLayout",
+      "dynamic JSX Link at line 52"
+    ],
+    [
+      "page:app/(dashboard)/dashboard/activity/page.tsx#ActivityPage",
+      "unresolved JSX component at line 95"
+    ],
+    [
+      "server_action:app/(login)/actions.ts#deleteAccount",
+      "partial database dependencies at line 317"
+    ]
+  ],
+  "gil": false,
+  "node": "v24.22.0",
+  "pin": "6e33e58b1e553a41fe22e6b941a7229a002de361",
+  "python": "3.14.8",
+  "summary": {
+    "dependencies": 577,
+    "findings": {},
+    "gaps": 6,
+    "kinds": {
+      "asset": 1,
+      "component": 31,
+      "external_component": 28,
+      "handler": 12,
+      "helper": 24,
+      "layout": 3,
+      "module": 37,
+      "page": 8,
+      "route": 12,
+      "server_action": 10,
+      "sql_column": 35,
+      "table": 5
+    },
+    "references": 75,
+    "version": 1
+  },
+  "warm": [
+    14.065833,
+    21.852625,
+    14.150166,
+    16.531458,
+    16.051084,
+    16.346542,
+    15.114833,
+    18.67575,
+    17.070292,
+    20.201792,
+    15.466875,
+    15.529875,
+    11.838292,
+    21.62975,
+    12.966042,
+    12.151917,
+    11.659166,
+    12.172291,
+    11.68,
+    12.0315,
+    12.896417,
+    12.135875,
+    14.539625,
+    13.60475,
+    13.014458,
+    14.438917,
+    14.6385,
+    15.193375,
+    14.923041,
+    23.083584,
+    14.441708,
+    12.298667,
+    12.621958,
+    16.686458,
+    14.6375,
+    12.903667,
+    11.805458,
+    15.829166,
+    11.524917,
+    14.773125,
+    12.121125,
+    11.762166,
+    12.15325,
+    11.92525,
+    11.388541,
+    11.064333,
+    22.908834,
+    12.850125,
+    12.551542,
+    16.155583,
+    16.588208,
+    13.387208,
+    13.843292,
+    16.420875,
+    14.687583,
+    12.618333,
+    15.2765,
+    13.014792,
+    12.35475,
+    11.391917
+  ]
+}

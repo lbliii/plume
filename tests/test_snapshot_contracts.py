@@ -92,3 +92,15 @@ def test_cli_reports_malformed_snapshot(tmp_path, capsys):
     path.write_text("[]")
     assert main(["contracts", str(path), "--pytest"]) == 1
     assert not capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "target, flags",
+    [("test_replacement.py", []), ("test_relationships.py", ["--cross-field"])],
+)
+def test_research_example_regenerates(target, flags, capsys):
+    from pathlib import Path
+
+    kit = Path(__file__).resolve().parents[1] / "docs" / "experiments" / "saas"
+    assert main(["contracts", str(kit / "snapshot.json"), "--pytest", *flags]) == 0
+    assert capsys.readouterr().out == (kit / target).read_text()

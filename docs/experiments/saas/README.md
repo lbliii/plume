@@ -1,0 +1,50 @@
+# Replay a Next.js contract in Python
+
+From the Plume repository root, use Python with pytest installed. The first command needs neither Plume nor Node.
+
+```sh
+python -m pytest -q docs/experiments/saas
+```
+
+The generated modules carry their own inputs. The fixture in `conftest.py` approximates the sampled validators. It is not a production validator or a complete implementation of Zod email semantics.
+
+## Regenerate from inert data
+
+Install the development checkout of Plume. These commands use only the saved snapshot and recorded observations.
+
+```sh
+kit=docs/experiments/saas
+work=$(mktemp -d)
+python -m plume contracts "$kit/snapshot.json" > "$work/cases.json"
+python -m plume contracts "$kit/snapshot.json" --cross-field > "$work/guards.json"
+python -m plume contracts "$kit/snapshot.json" --pytest > "$work/test_replacement.py"
+python -m plume contracts "$kit/snapshot.json" --cross-field --pytest > "$work/test_relationships.py"
+cmp "$kit/test_replacement.py" "$work/test_replacement.py"
+cmp "$kit/test_relationships.py" "$work/test_relationships.py"
+python tests/graph_saas_replacement.py "$work/cases.json" "$work/guards.json" "$kit/replay.json"
+```
+
+The last command compares a handwritten decision model with eight observed scenarios. Its inputs are the synthetic form and simulated viewer state. It also checks that the comparator detects three deliberately changed operation traces. No passwords, sessions or database connections are required.
+
+## Repeat the source measurements
+
+Use a clean [pinned checkout](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361) as `SOURCE`, Node 24 and free-threaded Python 3.14. Keep the shell variables from above.
+
+```sh
+npm install --prefix "$work" --ignore-scripts --no-audit --no-fund zod@3.24.4 typescript@5.9.3
+export PLUME_TYPESCRIPT="$work/node_modules/typescript/lib/typescript.js"
+python tests/graph_saas.py "$SOURCE" --output "$work/scan.json"
+python "$kit/benchmark.py" "$SOURCE" > "$work/timings.json"
+node tests/graph_saas_oracle.cjs "$work/node_modules/zod" "$work/cases.json" "$work/guards.json" > "$work/verified.json"
+```
+
+The benchmark verifies that each fresh snapshot equals the saved data and that both test modules match byte for byte. The timing includes Python subprocess startup and excludes the comparisons. The graph score in `verified-saas.json` covers manually labeled relationships. Review its six gaps before relying on a migration. The independent Zod transcription reports deliberate rule changes in `verified.json`.
+
+## Optional execution of the original handlers
+
+This step runs two reviewed upstream files after checking their SHA-256 digests. It substitutes simulated dependencies and checks the requested writes. It cannot validate a real transaction. Only use trusted dependencies. Never use this harness as a sandbox for arbitrary application code.
+
+```sh
+node tests/graph_saas_replay.cjs "$SOURCE" "$work/node_modules" "$work/cases.json" "$work/guards.json" > "$work/replay.json"
+cmp "$kit/replay.json" "$work/replay.json"
+```

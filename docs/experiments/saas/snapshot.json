@@ -1,0 +1,2760 @@
+{
+  "behavior": {
+    "actions": {
+      "server_action:checkoutAction": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        },
+        "name": "checkoutAction",
+        "validation": null
+      },
+      "server_action:customerPortalAction": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        },
+        "name": "customerPortalAction",
+        "validation": null
+      },
+      "server_action:deleteAccount": {
+        "effects": {
+          "deletes": [
+            "team_members"
+          ],
+          "partial": true,
+          "read_tables": [
+            "team_members",
+            "users"
+          ],
+          "reads": [
+            "team_members.team_id",
+            "team_members.user_id",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "activity_logs",
+            "team_members",
+            "users"
+          ],
+          "writes": [
+            "activity_logs.action",
+            "activity_logs.ip_address",
+            "activity_logs.team_id",
+            "activity_logs.user_id",
+            "users.deleted_at",
+            "users.email"
+          ]
+        },
+        "name": "deleteAccount",
+        "validation": {
+          "fields": [
+            {
+              "max": 100,
+              "min": 8,
+              "name": "password",
+              "type": "string"
+            }
+          ],
+          "partial": false,
+          "transport": "form-data"
+        }
+      },
+      "server_action:inviteTeamMember": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "invitations",
+            "team_members",
+            "users"
+          ],
+          "reads": [
+            "invitations.email",
+            "invitations.id",
+            "invitations.invited_at",
+            "invitations.invited_by",
+            "invitations.role",
+            "invitations.status",
+            "invitations.team_id",
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "activity_logs",
+            "invitations"
+          ],
+          "writes": [
+            "activity_logs.action",
+            "activity_logs.ip_address",
+            "activity_logs.team_id",
+            "activity_logs.user_id",
+            "invitations.email",
+            "invitations.invited_by",
+            "invitations.role",
+            "invitations.status",
+            "invitations.team_id"
+          ]
+        },
+        "name": "inviteTeamMember",
+        "validation": {
+          "fields": [
+            {
+              "email": true,
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "choices": [
+                "member",
+                "owner"
+              ],
+              "name": "role",
+              "type": "enum"
+            }
+          ],
+          "partial": false,
+          "transport": "form-data"
+        }
+      },
+      "server_action:removeTeamMember": {
+        "effects": {
+          "deletes": [
+            "team_members"
+          ],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.team_id",
+            "team_members.user_id",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "activity_logs",
+            "team_members"
+          ],
+          "writes": [
+            "activity_logs.action",
+            "activity_logs.ip_address",
+            "activity_logs.team_id",
+            "activity_logs.user_id"
+          ]
+        },
+        "name": "removeTeamMember",
+        "validation": {
+          "fields": [
+            {
+              "name": "memberId",
+              "type": "number"
+            }
+          ],
+          "partial": false,
+          "transport": "form-data"
+        }
+      },
+      "server_action:signIn": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "activity_logs"
+          ],
+          "writes": [
+            "activity_logs.action",
+            "activity_logs.ip_address",
+            "activity_logs.team_id",
+            "activity_logs.user_id"
+          ]
+        },
+        "name": "signIn",
+        "validation": {
+          "fields": [
+            {
+              "email": true,
+              "max": 255,
+              "min": 3,
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "max": 100,
+              "min": 8,
+              "name": "password",
+              "type": "string"
+            }
+          ],
+          "partial": false,
+          "transport": "form-data"
+        }
+      },
+      "server_action:signOut": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "users"
+          ],
+          "reads": [
+            "team_members.team_id",
+            "team_members.user_id",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "activity_logs"
+          ],
+          "writes": [
+            "activity_logs.action",
+            "activity_logs.ip_address",
+            "activity_logs.team_id",
+            "activity_logs.user_id"
+          ]
+        },
+        "name": "signOut",
+        "validation": null
+      },
+      "server_action:signUp": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "invitations",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "invitations.email",
+            "invitations.id",
+            "invitations.invited_at",
+            "invitations.invited_by",
+            "invitations.role",
+            "invitations.status",
+            "invitations.team_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "activity_logs",
+            "invitations",
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "writes": [
+            "activity_logs.action",
+            "activity_logs.ip_address",
+            "activity_logs.team_id",
+            "activity_logs.user_id",
+            "invitations.status",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.name",
+            "users.email",
+            "users.password_hash",
+            "users.role"
+          ]
+        },
+        "name": "signUp",
+        "validation": {
+          "fields": [
+            {
+              "email": true,
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "min": 8,
+              "name": "password",
+              "type": "string"
+            },
+            {
+              "name": "inviteId",
+              "optional": true,
+              "type": "string"
+            }
+          ],
+          "partial": false,
+          "transport": "form-data"
+        }
+      },
+      "server_action:updateAccount": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "users"
+          ],
+          "reads": [
+            "team_members.team_id",
+            "team_members.user_id",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "activity_logs",
+            "users"
+          ],
+          "writes": [
+            "activity_logs.action",
+            "activity_logs.ip_address",
+            "activity_logs.team_id",
+            "activity_logs.user_id",
+            "users.email",
+            "users.name"
+          ]
+        },
+        "name": "updateAccount",
+        "validation": {
+          "fields": [
+            {
+              "max": 100,
+              "min": 1,
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "email": true,
+              "name": "email",
+              "type": "string"
+            }
+          ],
+          "partial": false,
+          "transport": "form-data"
+        }
+      },
+      "server_action:updatePassword": {
+        "comparisons": [
+          {
+            "left": "currentPassword",
+            "require": "different",
+            "right": "newPassword"
+          },
+          {
+            "left": "confirmPassword",
+            "require": "equal",
+            "right": "newPassword"
+          }
+        ],
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "users"
+          ],
+          "reads": [
+            "team_members.team_id",
+            "team_members.user_id",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "activity_logs",
+            "users"
+          ],
+          "writes": [
+            "activity_logs.action",
+            "activity_logs.ip_address",
+            "activity_logs.team_id",
+            "activity_logs.user_id",
+            "users.password_hash"
+          ]
+        },
+        "name": "updatePassword",
+        "validation": {
+          "fields": [
+            {
+              "max": 100,
+              "min": 8,
+              "name": "currentPassword",
+              "type": "string"
+            },
+            {
+              "max": 100,
+              "min": 8,
+              "name": "newPassword",
+              "type": "string"
+            },
+            {
+              "max": 100,
+              "min": 8,
+              "name": "confirmPassword",
+              "type": "string"
+            }
+          ],
+          "partial": false,
+          "transport": "form-data"
+        }
+      }
+    },
+    "requests": {
+      "route:GET /": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /api/stripe/checkout": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.id",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [
+            "teams"
+          ],
+          "writes": [
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at"
+          ]
+        }
+      },
+      "route:GET /api/team": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /api/user": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "users"
+          ],
+          "reads": [
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /dashboard": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /dashboard/activity": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "activity_logs",
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "activity_logs.action",
+            "activity_logs.id",
+            "activity_logs.ip_address",
+            "activity_logs.timestamp",
+            "activity_logs.user_id",
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /dashboard/general": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /dashboard/security": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /pricing": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /sign-in": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:GET /sign-up": {
+        "effects": {
+          "deletes": [],
+          "partial": false,
+          "read_tables": [
+            "team_members",
+            "teams",
+            "users"
+          ],
+          "reads": [
+            "team_members.id",
+            "team_members.joined_at",
+            "team_members.role",
+            "team_members.team_id",
+            "team_members.user_id",
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at",
+            "users.created_at",
+            "users.deleted_at",
+            "users.email",
+            "users.id",
+            "users.name",
+            "users.password_hash",
+            "users.role",
+            "users.updated_at"
+          ],
+          "write_tables": [],
+          "writes": []
+        }
+      },
+      "route:POST /api/stripe/webhook": {
+        "effects": {
+          "deletes": [],
+          "partial": true,
+          "read_tables": [
+            "teams"
+          ],
+          "reads": [
+            "teams.created_at",
+            "teams.id",
+            "teams.name",
+            "teams.plan_name",
+            "teams.stripe_customer_id",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at"
+          ],
+          "write_tables": [
+            "teams"
+          ],
+          "writes": [
+            "teams.plan_name",
+            "teams.stripe_product_id",
+            "teams.stripe_subscription_id",
+            "teams.subscription_status",
+            "teams.updated_at"
+          ]
+        }
+      }
+    }
+  },
+  "diagnostics": [],
+  "evidence": {
+    "asset:app/globals.css": {
+      "file": "app/globals.css"
+    },
+    "component:AccountForm": {
+      "file": "app/(dashboard)/dashboard/general/page.tsx",
+      "line": 28
+    },
+    "component:AccountFormWithData": {
+      "file": "app/(dashboard)/dashboard/general/page.tsx",
+      "line": 64
+    },
+    "component:Avatar": {
+      "file": "components/ui/avatar.tsx",
+      "line": 8
+    },
+    "component:AvatarFallback": {
+      "file": "components/ui/avatar.tsx",
+      "line": 37
+    },
+    "component:AvatarImage": {
+      "file": "components/ui/avatar.tsx",
+      "line": 24
+    },
+    "component:Button": {
+      "file": "components/ui/button.tsx",
+      "line": 38
+    },
+    "component:Card": {
+      "file": "components/ui/card.tsx",
+      "line": 5
+    },
+    "component:CardContent": {
+      "file": "components/ui/card.tsx",
+      "line": 64
+    },
+    "component:CardFooter": {
+      "file": "components/ui/card.tsx",
+      "line": 74
+    },
+    "component:CardHeader": {
+      "file": "components/ui/card.tsx",
+      "line": 18
+    },
+    "component:CardTitle": {
+      "file": "components/ui/card.tsx",
+      "line": 31
+    },
+    "component:DropdownMenu": {
+      "file": "components/ui/dropdown-menu.tsx",
+      "line": 9
+    },
+    "component:DropdownMenuContent": {
+      "file": "components/ui/dropdown-menu.tsx",
+      "line": 34
+    },
+    "component:DropdownMenuItem": {
+      "file": "components/ui/dropdown-menu.tsx",
+      "line": 62
+    },
+    "component:DropdownMenuTrigger": {
+      "file": "components/ui/dropdown-menu.tsx",
+      "line": 23
+    },
+    "component:Header": {
+      "file": "app/(dashboard)/layout.tsx",
+      "line": 81
+    },
+    "component:Input": {
+      "file": "components/ui/input.tsx",
+      "line": 5
+    },
+    "component:InviteTeamMember": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 190
+    },
+    "component:InviteTeamMemberSkeleton": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 180
+    },
+    "component:Label": {
+      "file": "components/ui/label.tsx",
+      "line": 8
+    },
+    "component:Login": {
+      "file": "app/(login)/login.tsx",
+      "line": 13
+    },
+    "component:ManageSubscription": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 40
+    },
+    "component:PricingCard": {
+      "file": "app/(dashboard)/pricing/page.tsx",
+      "line": 53
+    },
+    "component:RadioGroup": {
+      "file": "components/ui/radio-group.tsx",
+      "line": 9
+    },
+    "component:RadioGroupItem": {
+      "file": "components/ui/radio-group.tsx",
+      "line": 22
+    },
+    "component:SubmitButton": {
+      "file": "app/(dashboard)/pricing/submit-button.tsx",
+      "line": 7
+    },
+    "component:SubscriptionSkeleton": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 30
+    },
+    "component:TeamMembers": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 96
+    },
+    "component:TeamMembersSkeleton": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 75
+    },
+    "component:Terminal": {
+      "file": "app/(dashboard)/terminal.tsx",
+      "line": 6
+    },
+    "component:UserMenu": {
+      "file": "app/(dashboard)/layout.tsx",
+      "line": 21
+    },
+    "external_component:AlertCircle": {},
+    "external_component:ArrowRight": {},
+    "external_component:AvatarPrimitive.Fallback": {},
+    "external_component:AvatarPrimitive.Image": {},
+    "external_component:AvatarPrimitive.Root": {},
+    "external_component:Check": {},
+    "external_component:CircleIcon": {},
+    "external_component:Copy": {},
+    "external_component:CreditCard": {},
+    "external_component:Database": {},
+    "external_component:DropdownMenuPrimitive.Content": {},
+    "external_component:DropdownMenuPrimitive.Item": {},
+    "external_component:DropdownMenuPrimitive.Portal": {},
+    "external_component:DropdownMenuPrimitive.Root": {},
+    "external_component:DropdownMenuPrimitive.Trigger": {},
+    "external_component:Home": {},
+    "external_component:LabelPrimitive.Root": {},
+    "external_component:Loader2": {},
+    "external_component:Lock": {},
+    "external_component:LogOut": {},
+    "external_component:Menu": {},
+    "external_component:PlusCircle": {},
+    "external_component:RadioGroupPrimitive.Indicator": {},
+    "external_component:RadioGroupPrimitive.Item": {},
+    "external_component:RadioGroupPrimitive.Root": {},
+    "external_component:SWRConfig": {},
+    "external_component:Suspense": {},
+    "external_component:Trash2": {},
+    "layout:DashboardLayout": {
+      "file": "app/(dashboard)/dashboard/layout.tsx",
+      "line": 9
+    },
+    "layout:Layout": {
+      "file": "app/(dashboard)/layout.tsx",
+      "line": 99
+    },
+    "layout:RootLayout": {
+      "file": "app/layout.tsx",
+      "line": 18
+    },
+    "page:ActivityPage": {
+      "file": "app/(dashboard)/dashboard/activity/page.tsx",
+      "line": 71
+    },
+    "page:GeneralPage": {
+      "file": "app/(dashboard)/dashboard/general/page.tsx",
+      "line": 75
+    },
+    "page:HomePage": {
+      "file": "app/(dashboard)/page.tsx",
+      "line": 5
+    },
+    "page:PricingPage": {
+      "file": "app/(dashboard)/pricing/page.tsx",
+      "line": 9
+    },
+    "page:SecurityPage": {
+      "file": "app/(dashboard)/dashboard/security/page.tsx",
+      "line": 25
+    },
+    "page:SettingsPage": {
+      "file": "app/(dashboard)/dashboard/page.tsx",
+      "line": 272
+    },
+    "page:SignInPage": {
+      "file": "app/(login)/sign-in/page.tsx",
+      "line": 4
+    },
+    "page:SignUpPage": {
+      "file": "app/(login)/sign-up/page.tsx",
+      "line": 4
+    },
+    "route:GET /": {},
+    "route:GET /api/stripe/checkout": {},
+    "route:GET /api/team": {},
+    "route:GET /api/user": {},
+    "route:GET /dashboard": {},
+    "route:GET /dashboard/activity": {},
+    "route:GET /dashboard/general": {},
+    "route:GET /dashboard/security": {},
+    "route:GET /pricing": {},
+    "route:GET /sign-in": {},
+    "route:GET /sign-up": {},
+    "route:POST /api/stripe/webhook": {},
+    "server_action:checkoutAction": {
+      "file": "lib/payments/actions.ts",
+      "line": 7
+    },
+    "server_action:customerPortalAction": {
+      "file": "lib/payments/actions.ts",
+      "line": 12
+    },
+    "server_action:deleteAccount": {
+      "file": "app/(login)/actions.ts",
+      "line": 297,
+      "validation": {
+        "comparison_lines": [],
+        "file": "app/(login)/actions.ts",
+        "guard_file": "lib/auth/middleware.ts",
+        "guard_line": 47,
+        "line": 291,
+        "lines": {
+          "password": 292
+        },
+        "partial": false,
+        "schema": "deleteAccountSchema"
+      }
+    },
+    "server_action:inviteTeamMember": {
+      "file": "app/(login)/actions.ts",
+      "line": 401,
+      "validation": {
+        "comparison_lines": [],
+        "file": "app/(login)/actions.ts",
+        "guard_file": "lib/auth/middleware.ts",
+        "guard_line": 47,
+        "line": 394,
+        "lines": {
+          "email": 395,
+          "role": 396
+        },
+        "partial": false,
+        "schema": "inviteTeamMemberSchema"
+      }
+    },
+    "server_action:removeTeamMember": {
+      "file": "app/(login)/actions.ts",
+      "line": 367,
+      "validation": {
+        "comparison_lines": [],
+        "file": "app/(login)/actions.ts",
+        "guard_file": "lib/auth/middleware.ts",
+        "guard_line": 47,
+        "line": 361,
+        "lines": {
+          "memberId": 362
+        },
+        "partial": false,
+        "schema": "removeTeamMemberSchema"
+      }
+    },
+    "server_action:signIn": {
+      "file": "app/(login)/actions.ts",
+      "line": 52,
+      "validation": {
+        "comparison_lines": [],
+        "file": "app/(login)/actions.ts",
+        "guard_file": "lib/auth/middleware.ts",
+        "guard_line": 22,
+        "line": 47,
+        "lines": {
+          "email": 48,
+          "password": 49
+        },
+        "partial": false,
+        "schema": "signInSchema"
+      }
+    },
+    "server_action:signOut": {
+      "file": "app/(login)/actions.ts",
+      "line": 224
+    },
+    "server_action:signUp": {
+      "file": "app/(login)/actions.ts",
+      "line": 109,
+      "validation": {
+        "comparison_lines": [],
+        "file": "app/(login)/actions.ts",
+        "guard_file": "lib/auth/middleware.ts",
+        "guard_line": 22,
+        "line": 103,
+        "lines": {
+          "email": 104,
+          "inviteId": 106,
+          "password": 105
+        },
+        "partial": false,
+        "schema": "signUpSchema"
+      }
+    },
+    "server_action:updateAccount": {
+      "file": "app/(login)/actions.ts",
+      "line": 348,
+      "validation": {
+        "comparison_lines": [],
+        "file": "app/(login)/actions.ts",
+        "guard_file": "lib/auth/middleware.ts",
+        "guard_line": 47,
+        "line": 341,
+        "lines": {
+          "email": 343,
+          "name": 342
+        },
+        "partial": false,
+        "schema": "updateAccountSchema"
+      }
+    },
+    "server_action:updatePassword": {
+      "file": "app/(login)/actions.ts",
+      "line": 239,
+      "validation": {
+        "comparison_lines": [
+          256,
+          265
+        ],
+        "file": "app/(login)/actions.ts",
+        "guard_file": "lib/auth/middleware.ts",
+        "guard_line": 47,
+        "line": 231,
+        "lines": {
+          "confirmPassword": 234,
+          "currentPassword": 232,
+          "newPassword": 233
+        },
+        "partial": false,
+        "schema": "updatePasswordSchema"
+      }
+    },
+    "sql_column:activity_logs.action": {
+      "file": "lib/db/schema.ts",
+      "line": 46
+    },
+    "sql_column:activity_logs.id": {
+      "file": "lib/db/schema.ts",
+      "line": 46
+    },
+    "sql_column:activity_logs.ip_address": {
+      "file": "lib/db/schema.ts",
+      "line": 46
+    },
+    "sql_column:activity_logs.team_id": {
+      "file": "lib/db/schema.ts",
+      "line": 46
+    },
+    "sql_column:activity_logs.timestamp": {
+      "file": "lib/db/schema.ts",
+      "line": 46
+    },
+    "sql_column:activity_logs.user_id": {
+      "file": "lib/db/schema.ts",
+      "line": 46
+    },
+    "sql_column:invitations.email": {
+      "file": "lib/db/schema.ts",
+      "line": 57
+    },
+    "sql_column:invitations.id": {
+      "file": "lib/db/schema.ts",
+      "line": 57
+    },
+    "sql_column:invitations.invited_at": {
+      "file": "lib/db/schema.ts",
+      "line": 57
+    },
+    "sql_column:invitations.invited_by": {
+      "file": "lib/db/schema.ts",
+      "line": 57
+    },
+    "sql_column:invitations.role": {
+      "file": "lib/db/schema.ts",
+      "line": 57
+    },
+    "sql_column:invitations.status": {
+      "file": "lib/db/schema.ts",
+      "line": 57
+    },
+    "sql_column:invitations.team_id": {
+      "file": "lib/db/schema.ts",
+      "line": 57
+    },
+    "sql_column:team_members.id": {
+      "file": "lib/db/schema.ts",
+      "line": 34
+    },
+    "sql_column:team_members.joined_at": {
+      "file": "lib/db/schema.ts",
+      "line": 34
+    },
+    "sql_column:team_members.role": {
+      "file": "lib/db/schema.ts",
+      "line": 34
+    },
+    "sql_column:team_members.team_id": {
+      "file": "lib/db/schema.ts",
+      "line": 34
+    },
+    "sql_column:team_members.user_id": {
+      "file": "lib/db/schema.ts",
+      "line": 34
+    },
+    "sql_column:teams.created_at": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:teams.id": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:teams.name": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:teams.plan_name": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:teams.stripe_customer_id": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:teams.stripe_product_id": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:teams.stripe_subscription_id": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:teams.subscription_status": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:teams.updated_at": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "sql_column:users.created_at": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    },
+    "sql_column:users.deleted_at": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    },
+    "sql_column:users.email": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    },
+    "sql_column:users.id": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    },
+    "sql_column:users.name": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    },
+    "sql_column:users.password_hash": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    },
+    "sql_column:users.role": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    },
+    "sql_column:users.updated_at": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    },
+    "table:activity_logs": {
+      "file": "lib/db/schema.ts",
+      "line": 46
+    },
+    "table:invitations": {
+      "file": "lib/db/schema.ts",
+      "line": 57
+    },
+    "table:team_members": {
+      "file": "lib/db/schema.ts",
+      "line": 34
+    },
+    "table:teams": {
+      "file": "lib/db/schema.ts",
+      "line": 22
+    },
+    "table:users": {
+      "file": "lib/db/schema.ts",
+      "line": 11
+    }
+  },
+  "format": "plume.application",
+  "gaps": [
+    {
+      "node": "component:Login",
+      "reason": "unsupported JSX path at line 127"
+    },
+    {
+      "node": "component:Button",
+      "reason": "unresolved JSX component at line 51"
+    },
+    {
+      "node": "helper:updateTeamSubscription",
+      "reason": "partial database dependencies at line 58"
+    },
+    {
+      "node": "layout:DashboardLayout",
+      "reason": "dynamic JSX Link at line 52"
+    },
+    {
+      "node": "page:ActivityPage",
+      "reason": "unresolved JSX component at line 95"
+    },
+    {
+      "node": "server_action:deleteAccount",
+      "reason": "partial database dependencies at line 317"
+    }
+  ],
+  "mode": "static",
+  "presentation": {
+    "forms": [
+      {
+        "action": "server_action:inviteTeamMember",
+        "controls": [
+          {
+            "line": 209,
+            "name": "email",
+            "required": true,
+            "tag": "Input",
+            "type": "email"
+          }
+        ],
+        "line": 204,
+        "view": "component:InviteTeamMember"
+      },
+      {
+        "action": "server_action:customerPortalAction",
+        "controls": [],
+        "line": 63,
+        "view": "component:ManageSubscription"
+      },
+      {
+        "action": "server_action:removeTeamMember",
+        "controls": [
+          {
+            "line": 158,
+            "name": "memberId",
+            "tag": "input",
+            "type": "hidden"
+          }
+        ],
+        "line": 157,
+        "view": "component:TeamMembers"
+      },
+      {
+        "action": "server_action:signOut",
+        "controls": [],
+        "line": 68,
+        "view": "component:UserMenu"
+      },
+      {
+        "action": "server_action:checkoutAction",
+        "controls": [
+          {
+            "line": 89,
+            "name": "priceId",
+            "tag": "input",
+            "type": "hidden"
+          }
+        ],
+        "line": 88,
+        "view": "component:PricingCard"
+      },
+      {
+        "action": "server_action:signIn",
+        "controls": [
+          {
+            "line": 38,
+            "name": "redirect",
+            "tag": "input",
+            "type": "hidden"
+          },
+          {
+            "line": 39,
+            "name": "priceId",
+            "tag": "input",
+            "type": "hidden"
+          },
+          {
+            "line": 40,
+            "name": "inviteId",
+            "tag": "input",
+            "type": "hidden"
+          },
+          {
+            "line": 49,
+            "maxLength": 50,
+            "name": "email",
+            "required": true,
+            "tag": "Input",
+            "type": "email"
+          },
+          {
+            "line": 71,
+            "maxLength": 100,
+            "minLength": 8,
+            "name": "password",
+            "required": true,
+            "tag": "Input",
+            "type": "password"
+          }
+        ],
+        "line": 37,
+        "view": "component:Login"
+      },
+      {
+        "action": "server_action:signUp",
+        "controls": [
+          {
+            "line": 38,
+            "name": "redirect",
+            "tag": "input",
+            "type": "hidden"
+          },
+          {
+            "line": 39,
+            "name": "priceId",
+            "tag": "input",
+            "type": "hidden"
+          },
+          {
+            "line": 40,
+            "name": "inviteId",
+            "tag": "input",
+            "type": "hidden"
+          },
+          {
+            "line": 49,
+            "maxLength": 50,
+            "name": "email",
+            "required": true,
+            "tag": "Input",
+            "type": "email"
+          },
+          {
+            "line": 71,
+            "maxLength": 100,
+            "minLength": 8,
+            "name": "password",
+            "required": true,
+            "tag": "Input",
+            "type": "password"
+          }
+        ],
+        "line": 37,
+        "view": "component:Login"
+      },
+      {
+        "action": "server_action:updateAccount",
+        "controls": [],
+        "line": 92,
+        "view": "page:GeneralPage"
+      },
+      {
+        "action": "server_action:updatePassword",
+        "controls": [
+          {
+            "line": 51,
+            "maxLength": 100,
+            "minLength": 8,
+            "name": "currentPassword",
+            "required": true,
+            "tag": "Input",
+            "type": "password"
+          },
+          {
+            "line": 66,
+            "maxLength": 100,
+            "minLength": 8,
+            "name": "newPassword",
+            "required": true,
+            "tag": "Input",
+            "type": "password"
+          },
+          {
+            "line": 81,
+            "maxLength": 100,
+            "minLength": 8,
+            "name": "confirmPassword",
+            "required": true,
+            "tag": "Input",
+            "type": "password"
+          }
+        ],
+        "line": 46,
+        "view": "page:SecurityPage"
+      },
+      {
+        "action": "server_action:deleteAccount",
+        "controls": [
+          {
+            "line": 131,
+            "maxLength": 100,
+            "minLength": 8,
+            "name": "password",
+            "required": true,
+            "tag": "Input",
+            "type": "password"
+          }
+        ],
+        "line": 126,
+        "view": "page:SecurityPage"
+      }
+    ],
+    "views": {
+      "asset:app/globals.css": {
+        "kind": "asset",
+        "name": "app/globals.css",
+        "uses": []
+      },
+      "component:AccountForm": {
+        "kind": "component",
+        "name": "AccountForm",
+        "uses": [
+          "component:Input",
+          "component:Label"
+        ]
+      },
+      "component:AccountFormWithData": {
+        "kind": "component",
+        "name": "AccountFormWithData",
+        "uses": [
+          "component:AccountForm"
+        ]
+      },
+      "component:Avatar": {
+        "kind": "component",
+        "name": "Avatar",
+        "uses": [
+          "external_component:AvatarPrimitive.Root"
+        ]
+      },
+      "component:AvatarFallback": {
+        "kind": "component",
+        "name": "AvatarFallback",
+        "uses": [
+          "external_component:AvatarPrimitive.Fallback"
+        ]
+      },
+      "component:AvatarImage": {
+        "kind": "component",
+        "name": "AvatarImage",
+        "uses": [
+          "external_component:AvatarPrimitive.Image"
+        ]
+      },
+      "component:Button": {
+        "kind": "component",
+        "name": "Button",
+        "uses": []
+      },
+      "component:Card": {
+        "kind": "component",
+        "name": "Card",
+        "uses": []
+      },
+      "component:CardContent": {
+        "kind": "component",
+        "name": "CardContent",
+        "uses": []
+      },
+      "component:CardFooter": {
+        "kind": "component",
+        "name": "CardFooter",
+        "uses": []
+      },
+      "component:CardHeader": {
+        "kind": "component",
+        "name": "CardHeader",
+        "uses": []
+      },
+      "component:CardTitle": {
+        "kind": "component",
+        "name": "CardTitle",
+        "uses": []
+      },
+      "component:DropdownMenu": {
+        "kind": "component",
+        "name": "DropdownMenu",
+        "uses": [
+          "external_component:DropdownMenuPrimitive.Root"
+        ]
+      },
+      "component:DropdownMenuContent": {
+        "kind": "component",
+        "name": "DropdownMenuContent",
+        "uses": [
+          "external_component:DropdownMenuPrimitive.Content",
+          "external_component:DropdownMenuPrimitive.Portal"
+        ]
+      },
+      "component:DropdownMenuItem": {
+        "kind": "component",
+        "name": "DropdownMenuItem",
+        "uses": [
+          "external_component:DropdownMenuPrimitive.Item"
+        ]
+      },
+      "component:DropdownMenuTrigger": {
+        "kind": "component",
+        "name": "DropdownMenuTrigger",
+        "uses": [
+          "external_component:DropdownMenuPrimitive.Trigger"
+        ]
+      },
+      "component:Header": {
+        "kind": "component",
+        "name": "Header",
+        "uses": [
+          "component:UserMenu",
+          "external_component:CircleIcon",
+          "external_component:Suspense"
+        ]
+      },
+      "component:Input": {
+        "kind": "component",
+        "name": "Input",
+        "uses": []
+      },
+      "component:InviteTeamMember": {
+        "kind": "component",
+        "name": "InviteTeamMember",
+        "uses": [
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardFooter",
+          "component:CardHeader",
+          "component:CardTitle",
+          "component:Input",
+          "component:Label",
+          "component:RadioGroup",
+          "component:RadioGroupItem",
+          "external_component:Loader2",
+          "external_component:PlusCircle"
+        ]
+      },
+      "component:InviteTeamMemberSkeleton": {
+        "kind": "component",
+        "name": "InviteTeamMemberSkeleton",
+        "uses": [
+          "component:Card",
+          "component:CardHeader",
+          "component:CardTitle"
+        ]
+      },
+      "component:Label": {
+        "kind": "component",
+        "name": "Label",
+        "uses": [
+          "external_component:LabelPrimitive.Root"
+        ]
+      },
+      "component:Login": {
+        "kind": "component",
+        "name": "Login",
+        "uses": [
+          "component:Button",
+          "component:Input",
+          "component:Label",
+          "external_component:CircleIcon",
+          "external_component:Loader2"
+        ]
+      },
+      "component:ManageSubscription": {
+        "kind": "component",
+        "name": "ManageSubscription",
+        "uses": [
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle"
+        ]
+      },
+      "component:PricingCard": {
+        "kind": "component",
+        "name": "PricingCard",
+        "uses": [
+          "component:SubmitButton",
+          "external_component:Check"
+        ]
+      },
+      "component:RadioGroup": {
+        "kind": "component",
+        "name": "RadioGroup",
+        "uses": [
+          "external_component:RadioGroupPrimitive.Root"
+        ]
+      },
+      "component:RadioGroupItem": {
+        "kind": "component",
+        "name": "RadioGroupItem",
+        "uses": [
+          "external_component:CircleIcon",
+          "external_component:RadioGroupPrimitive.Indicator",
+          "external_component:RadioGroupPrimitive.Item"
+        ]
+      },
+      "component:SubmitButton": {
+        "kind": "component",
+        "name": "SubmitButton",
+        "uses": [
+          "component:Button",
+          "external_component:ArrowRight",
+          "external_component:Loader2"
+        ]
+      },
+      "component:SubscriptionSkeleton": {
+        "kind": "component",
+        "name": "SubscriptionSkeleton",
+        "uses": [
+          "component:Card",
+          "component:CardHeader",
+          "component:CardTitle"
+        ]
+      },
+      "component:TeamMembers": {
+        "kind": "component",
+        "name": "TeamMembers",
+        "uses": [
+          "component:Avatar",
+          "component:AvatarFallback",
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle"
+        ]
+      },
+      "component:TeamMembersSkeleton": {
+        "kind": "component",
+        "name": "TeamMembersSkeleton",
+        "uses": [
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle"
+        ]
+      },
+      "component:Terminal": {
+        "kind": "component",
+        "name": "Terminal",
+        "uses": [
+          "external_component:Check",
+          "external_component:Copy"
+        ]
+      },
+      "component:UserMenu": {
+        "kind": "component",
+        "name": "UserMenu",
+        "uses": [
+          "component:Avatar",
+          "component:AvatarFallback",
+          "component:AvatarImage",
+          "component:Button",
+          "component:DropdownMenu",
+          "component:DropdownMenuContent",
+          "component:DropdownMenuItem",
+          "component:DropdownMenuTrigger",
+          "external_component:Home",
+          "external_component:LogOut"
+        ]
+      },
+      "external_component:AlertCircle": {
+        "kind": "external_component",
+        "name": "AlertCircle",
+        "uses": []
+      },
+      "external_component:ArrowRight": {
+        "kind": "external_component",
+        "name": "ArrowRight",
+        "uses": []
+      },
+      "external_component:AvatarPrimitive.Fallback": {
+        "kind": "external_component",
+        "name": "AvatarPrimitive.Fallback",
+        "uses": []
+      },
+      "external_component:AvatarPrimitive.Image": {
+        "kind": "external_component",
+        "name": "AvatarPrimitive.Image",
+        "uses": []
+      },
+      "external_component:AvatarPrimitive.Root": {
+        "kind": "external_component",
+        "name": "AvatarPrimitive.Root",
+        "uses": []
+      },
+      "external_component:Check": {
+        "kind": "external_component",
+        "name": "Check",
+        "uses": []
+      },
+      "external_component:CircleIcon": {
+        "kind": "external_component",
+        "name": "CircleIcon",
+        "uses": []
+      },
+      "external_component:Copy": {
+        "kind": "external_component",
+        "name": "Copy",
+        "uses": []
+      },
+      "external_component:CreditCard": {
+        "kind": "external_component",
+        "name": "CreditCard",
+        "uses": []
+      },
+      "external_component:Database": {
+        "kind": "external_component",
+        "name": "Database",
+        "uses": []
+      },
+      "external_component:DropdownMenuPrimitive.Content": {
+        "kind": "external_component",
+        "name": "DropdownMenuPrimitive.Content",
+        "uses": []
+      },
+      "external_component:DropdownMenuPrimitive.Item": {
+        "kind": "external_component",
+        "name": "DropdownMenuPrimitive.Item",
+        "uses": []
+      },
+      "external_component:DropdownMenuPrimitive.Portal": {
+        "kind": "external_component",
+        "name": "DropdownMenuPrimitive.Portal",
+        "uses": []
+      },
+      "external_component:DropdownMenuPrimitive.Root": {
+        "kind": "external_component",
+        "name": "DropdownMenuPrimitive.Root",
+        "uses": []
+      },
+      "external_component:DropdownMenuPrimitive.Trigger": {
+        "kind": "external_component",
+        "name": "DropdownMenuPrimitive.Trigger",
+        "uses": []
+      },
+      "external_component:Home": {
+        "kind": "external_component",
+        "name": "Home",
+        "uses": []
+      },
+      "external_component:LabelPrimitive.Root": {
+        "kind": "external_component",
+        "name": "LabelPrimitive.Root",
+        "uses": []
+      },
+      "external_component:Loader2": {
+        "kind": "external_component",
+        "name": "Loader2",
+        "uses": []
+      },
+      "external_component:Lock": {
+        "kind": "external_component",
+        "name": "Lock",
+        "uses": []
+      },
+      "external_component:LogOut": {
+        "kind": "external_component",
+        "name": "LogOut",
+        "uses": []
+      },
+      "external_component:Menu": {
+        "kind": "external_component",
+        "name": "Menu",
+        "uses": []
+      },
+      "external_component:PlusCircle": {
+        "kind": "external_component",
+        "name": "PlusCircle",
+        "uses": []
+      },
+      "external_component:RadioGroupPrimitive.Indicator": {
+        "kind": "external_component",
+        "name": "RadioGroupPrimitive.Indicator",
+        "uses": []
+      },
+      "external_component:RadioGroupPrimitive.Item": {
+        "kind": "external_component",
+        "name": "RadioGroupPrimitive.Item",
+        "uses": []
+      },
+      "external_component:RadioGroupPrimitive.Root": {
+        "kind": "external_component",
+        "name": "RadioGroupPrimitive.Root",
+        "uses": []
+      },
+      "external_component:SWRConfig": {
+        "kind": "external_component",
+        "name": "SWRConfig",
+        "uses": []
+      },
+      "external_component:Suspense": {
+        "kind": "external_component",
+        "name": "Suspense",
+        "uses": []
+      },
+      "external_component:Trash2": {
+        "kind": "external_component",
+        "name": "Trash2",
+        "uses": []
+      },
+      "layout:DashboardLayout": {
+        "kind": "layout",
+        "name": "DashboardLayout",
+        "uses": [
+          "component:Button",
+          "external_component:Menu"
+        ]
+      },
+      "layout:Layout": {
+        "kind": "layout",
+        "name": "Layout",
+        "uses": [
+          "component:Header"
+        ]
+      },
+      "layout:RootLayout": {
+        "kind": "layout",
+        "name": "RootLayout",
+        "uses": [
+          "external_component:SWRConfig"
+        ]
+      },
+      "page:ActivityPage": {
+        "kind": "page",
+        "name": "ActivityPage",
+        "uses": [
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle",
+          "external_component:AlertCircle",
+          "layout:DashboardLayout",
+          "layout:Layout",
+          "layout:RootLayout"
+        ]
+      },
+      "page:GeneralPage": {
+        "kind": "page",
+        "name": "GeneralPage",
+        "uses": [
+          "component:AccountForm",
+          "component:AccountFormWithData",
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle",
+          "external_component:Loader2",
+          "external_component:Suspense",
+          "layout:DashboardLayout",
+          "layout:Layout",
+          "layout:RootLayout"
+        ]
+      },
+      "page:HomePage": {
+        "kind": "page",
+        "name": "HomePage",
+        "uses": [
+          "component:Button",
+          "component:Terminal",
+          "external_component:ArrowRight",
+          "external_component:CreditCard",
+          "external_component:Database",
+          "layout:Layout",
+          "layout:RootLayout"
+        ]
+      },
+      "page:PricingPage": {
+        "kind": "page",
+        "name": "PricingPage",
+        "uses": [
+          "component:PricingCard",
+          "layout:Layout",
+          "layout:RootLayout"
+        ]
+      },
+      "page:SecurityPage": {
+        "kind": "page",
+        "name": "SecurityPage",
+        "uses": [
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle",
+          "component:Input",
+          "component:Label",
+          "external_component:Loader2",
+          "external_component:Lock",
+          "external_component:Trash2",
+          "layout:DashboardLayout",
+          "layout:Layout",
+          "layout:RootLayout"
+        ]
+      },
+      "page:SettingsPage": {
+        "kind": "page",
+        "name": "SettingsPage",
+        "uses": [
+          "component:InviteTeamMember",
+          "component:InviteTeamMemberSkeleton",
+          "component:ManageSubscription",
+          "component:SubscriptionSkeleton",
+          "component:TeamMembers",
+          "component:TeamMembersSkeleton",
+          "external_component:Suspense",
+          "layout:DashboardLayout",
+          "layout:Layout",
+          "layout:RootLayout"
+        ]
+      },
+      "page:SignInPage": {
+        "kind": "page",
+        "name": "SignInPage",
+        "uses": [
+          "component:Login",
+          "external_component:Suspense",
+          "layout:RootLayout"
+        ]
+      },
+      "page:SignUpPage": {
+        "kind": "page",
+        "name": "SignUpPage",
+        "uses": [
+          "component:Login",
+          "external_component:Suspense",
+          "layout:RootLayout"
+        ]
+      }
+    }
+  },
+  "review": [
+    {
+      "action": "server_action:removeTeamMember",
+      "field": "memberId",
+      "line": 158,
+      "reason": "form-text-to-number",
+      "view": "component:TeamMembers"
+    },
+    {
+      "action": "server_action:signIn",
+      "field": "email",
+      "form": 50,
+      "line": 49,
+      "reason": "different-max",
+      "validator": 255,
+      "view": "component:Login"
+    }
+  ],
+  "structure": {
+    "data": {
+      "sql_column:activity_logs.action": {
+        "kind": "sql_column",
+        "name": "activity_logs.action"
+      },
+      "sql_column:activity_logs.id": {
+        "kind": "sql_column",
+        "name": "activity_logs.id"
+      },
+      "sql_column:activity_logs.ip_address": {
+        "kind": "sql_column",
+        "name": "activity_logs.ip_address"
+      },
+      "sql_column:activity_logs.team_id": {
+        "kind": "sql_column",
+        "name": "activity_logs.team_id"
+      },
+      "sql_column:activity_logs.timestamp": {
+        "kind": "sql_column",
+        "name": "activity_logs.timestamp"
+      },
+      "sql_column:activity_logs.user_id": {
+        "kind": "sql_column",
+        "name": "activity_logs.user_id"
+      },
+      "sql_column:invitations.email": {
+        "kind": "sql_column",
+        "name": "invitations.email"
+      },
+      "sql_column:invitations.id": {
+        "kind": "sql_column",
+        "name": "invitations.id"
+      },
+      "sql_column:invitations.invited_at": {
+        "kind": "sql_column",
+        "name": "invitations.invited_at"
+      },
+      "sql_column:invitations.invited_by": {
+        "kind": "sql_column",
+        "name": "invitations.invited_by"
+      },
+      "sql_column:invitations.role": {
+        "kind": "sql_column",
+        "name": "invitations.role"
+      },
+      "sql_column:invitations.status": {
+        "kind": "sql_column",
+        "name": "invitations.status"
+      },
+      "sql_column:invitations.team_id": {
+        "kind": "sql_column",
+        "name": "invitations.team_id"
+      },
+      "sql_column:team_members.id": {
+        "kind": "sql_column",
+        "name": "team_members.id"
+      },
+      "sql_column:team_members.joined_at": {
+        "kind": "sql_column",
+        "name": "team_members.joined_at"
+      },
+      "sql_column:team_members.role": {
+        "kind": "sql_column",
+        "name": "team_members.role"
+      },
+      "sql_column:team_members.team_id": {
+        "kind": "sql_column",
+        "name": "team_members.team_id"
+      },
+      "sql_column:team_members.user_id": {
+        "kind": "sql_column",
+        "name": "team_members.user_id"
+      },
+      "sql_column:teams.created_at": {
+        "kind": "sql_column",
+        "name": "teams.created_at"
+      },
+      "sql_column:teams.id": {
+        "kind": "sql_column",
+        "name": "teams.id"
+      },
+      "sql_column:teams.name": {
+        "kind": "sql_column",
+        "name": "teams.name"
+      },
+      "sql_column:teams.plan_name": {
+        "kind": "sql_column",
+        "name": "teams.plan_name"
+      },
+      "sql_column:teams.stripe_customer_id": {
+        "kind": "sql_column",
+        "name": "teams.stripe_customer_id"
+      },
+      "sql_column:teams.stripe_product_id": {
+        "kind": "sql_column",
+        "name": "teams.stripe_product_id"
+      },
+      "sql_column:teams.stripe_subscription_id": {
+        "kind": "sql_column",
+        "name": "teams.stripe_subscription_id"
+      },
+      "sql_column:teams.subscription_status": {
+        "kind": "sql_column",
+        "name": "teams.subscription_status"
+      },
+      "sql_column:teams.updated_at": {
+        "kind": "sql_column",
+        "name": "teams.updated_at"
+      },
+      "sql_column:users.created_at": {
+        "kind": "sql_column",
+        "name": "users.created_at"
+      },
+      "sql_column:users.deleted_at": {
+        "kind": "sql_column",
+        "name": "users.deleted_at"
+      },
+      "sql_column:users.email": {
+        "kind": "sql_column",
+        "name": "users.email"
+      },
+      "sql_column:users.id": {
+        "kind": "sql_column",
+        "name": "users.id"
+      },
+      "sql_column:users.name": {
+        "kind": "sql_column",
+        "name": "users.name"
+      },
+      "sql_column:users.password_hash": {
+        "kind": "sql_column",
+        "name": "users.password_hash"
+      },
+      "sql_column:users.role": {
+        "kind": "sql_column",
+        "name": "users.role"
+      },
+      "sql_column:users.updated_at": {
+        "kind": "sql_column",
+        "name": "users.updated_at"
+      },
+      "table:activity_logs": {
+        "kind": "table",
+        "name": "activity_logs"
+      },
+      "table:invitations": {
+        "kind": "table",
+        "name": "invitations"
+      },
+      "table:team_members": {
+        "kind": "table",
+        "name": "team_members"
+      },
+      "table:teams": {
+        "kind": "table",
+        "name": "teams"
+      },
+      "table:users": {
+        "kind": "table",
+        "name": "users"
+      }
+    },
+    "routes": {
+      "route:GET /": {
+        "actions": [
+          "server_action:signOut"
+        ],
+        "route": "GET /",
+        "views": [
+          "asset:app/globals.css",
+          "component:Avatar",
+          "component:AvatarFallback",
+          "component:AvatarImage",
+          "component:Button",
+          "component:DropdownMenu",
+          "component:DropdownMenuContent",
+          "component:DropdownMenuItem",
+          "component:DropdownMenuTrigger",
+          "component:Header",
+          "component:Terminal",
+          "component:UserMenu",
+          "external_component:ArrowRight",
+          "external_component:AvatarPrimitive.Fallback",
+          "external_component:AvatarPrimitive.Image",
+          "external_component:AvatarPrimitive.Root",
+          "external_component:Check",
+          "external_component:CircleIcon",
+          "external_component:Copy",
+          "external_component:CreditCard",
+          "external_component:Database",
+          "external_component:DropdownMenuPrimitive.Content",
+          "external_component:DropdownMenuPrimitive.Item",
+          "external_component:DropdownMenuPrimitive.Portal",
+          "external_component:DropdownMenuPrimitive.Root",
+          "external_component:DropdownMenuPrimitive.Trigger",
+          "external_component:Home",
+          "external_component:LogOut",
+          "external_component:SWRConfig",
+          "external_component:Suspense",
+          "layout:Layout",
+          "layout:RootLayout",
+          "page:HomePage"
+        ]
+      },
+      "route:GET /api/stripe/checkout": {
+        "actions": [],
+        "route": "GET /api/stripe/checkout",
+        "views": []
+      },
+      "route:GET /api/team": {
+        "actions": [],
+        "route": "GET /api/team",
+        "views": []
+      },
+      "route:GET /api/user": {
+        "actions": [],
+        "route": "GET /api/user",
+        "views": []
+      },
+      "route:GET /dashboard": {
+        "actions": [
+          "server_action:customerPortalAction",
+          "server_action:inviteTeamMember",
+          "server_action:removeTeamMember",
+          "server_action:signOut"
+        ],
+        "route": "GET /dashboard",
+        "views": [
+          "asset:app/globals.css",
+          "component:Avatar",
+          "component:AvatarFallback",
+          "component:AvatarImage",
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardFooter",
+          "component:CardHeader",
+          "component:CardTitle",
+          "component:DropdownMenu",
+          "component:DropdownMenuContent",
+          "component:DropdownMenuItem",
+          "component:DropdownMenuTrigger",
+          "component:Header",
+          "component:Input",
+          "component:InviteTeamMember",
+          "component:InviteTeamMemberSkeleton",
+          "component:Label",
+          "component:ManageSubscription",
+          "component:RadioGroup",
+          "component:RadioGroupItem",
+          "component:SubscriptionSkeleton",
+          "component:TeamMembers",
+          "component:TeamMembersSkeleton",
+          "component:UserMenu",
+          "external_component:AvatarPrimitive.Fallback",
+          "external_component:AvatarPrimitive.Image",
+          "external_component:AvatarPrimitive.Root",
+          "external_component:CircleIcon",
+          "external_component:DropdownMenuPrimitive.Content",
+          "external_component:DropdownMenuPrimitive.Item",
+          "external_component:DropdownMenuPrimitive.Portal",
+          "external_component:DropdownMenuPrimitive.Root",
+          "external_component:DropdownMenuPrimitive.Trigger",
+          "external_component:Home",
+          "external_component:LabelPrimitive.Root",
+          "external_component:Loader2",
+          "external_component:LogOut",
+          "external_component:Menu",
+          "external_component:PlusCircle",
+          "external_component:RadioGroupPrimitive.Indicator",
+          "external_component:RadioGroupPrimitive.Item",
+          "external_component:RadioGroupPrimitive.Root",
+          "external_component:SWRConfig",
+          "external_component:Suspense",
+          "layout:DashboardLayout",
+          "layout:Layout",
+          "layout:RootLayout",
+          "page:SettingsPage"
+        ]
+      },
+      "route:GET /dashboard/activity": {
+        "actions": [
+          "server_action:signOut"
+        ],
+        "route": "GET /dashboard/activity",
+        "views": [
+          "asset:app/globals.css",
+          "component:Avatar",
+          "component:AvatarFallback",
+          "component:AvatarImage",
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle",
+          "component:DropdownMenu",
+          "component:DropdownMenuContent",
+          "component:DropdownMenuItem",
+          "component:DropdownMenuTrigger",
+          "component:Header",
+          "component:UserMenu",
+          "external_component:AlertCircle",
+          "external_component:AvatarPrimitive.Fallback",
+          "external_component:AvatarPrimitive.Image",
+          "external_component:AvatarPrimitive.Root",
+          "external_component:CircleIcon",
+          "external_component:DropdownMenuPrimitive.Content",
+          "external_component:DropdownMenuPrimitive.Item",
+          "external_component:DropdownMenuPrimitive.Portal",
+          "external_component:DropdownMenuPrimitive.Root",
+          "external_component:DropdownMenuPrimitive.Trigger",
+          "external_component:Home",
+          "external_component:LogOut",
+          "external_component:Menu",
+          "external_component:SWRConfig",
+          "external_component:Suspense",
+          "layout:DashboardLayout",
+          "layout:Layout",
+          "layout:RootLayout",
+          "page:ActivityPage"
+        ]
+      },
+      "route:GET /dashboard/general": {
+        "actions": [
+          "server_action:signOut",
+          "server_action:updateAccount"
+        ],
+        "route": "GET /dashboard/general",
+        "views": [
+          "asset:app/globals.css",
+          "component:AccountForm",
+          "component:AccountFormWithData",
+          "component:Avatar",
+          "component:AvatarFallback",
+          "component:AvatarImage",
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle",
+          "component:DropdownMenu",
+          "component:DropdownMenuContent",
+          "component:DropdownMenuItem",
+          "component:DropdownMenuTrigger",
+          "component:Header",
+          "component:Input",
+          "component:Label",
+          "component:UserMenu",
+          "external_component:AvatarPrimitive.Fallback",
+          "external_component:AvatarPrimitive.Image",
+          "external_component:AvatarPrimitive.Root",
+          "external_component:CircleIcon",
+          "external_component:DropdownMenuPrimitive.Content",
+          "external_component:DropdownMenuPrimitive.Item",
+          "external_component:DropdownMenuPrimitive.Portal",
+          "external_component:DropdownMenuPrimitive.Root",
+          "external_component:DropdownMenuPrimitive.Trigger",
+          "external_component:Home",
+          "external_component:LabelPrimitive.Root",
+          "external_component:Loader2",
+          "external_component:LogOut",
+          "external_component:Menu",
+          "external_component:SWRConfig",
+          "external_component:Suspense",
+          "layout:DashboardLayout",
+          "layout:Layout",
+          "layout:RootLayout",
+          "page:GeneralPage"
+        ]
+      },
+      "route:GET /dashboard/security": {
+        "actions": [
+          "server_action:deleteAccount",
+          "server_action:signOut",
+          "server_action:updatePassword"
+        ],
+        "route": "GET /dashboard/security",
+        "views": [
+          "asset:app/globals.css",
+          "component:Avatar",
+          "component:AvatarFallback",
+          "component:AvatarImage",
+          "component:Button",
+          "component:Card",
+          "component:CardContent",
+          "component:CardHeader",
+          "component:CardTitle",
+          "component:DropdownMenu",
+          "component:DropdownMenuContent",
+          "component:DropdownMenuItem",
+          "component:DropdownMenuTrigger",
+          "component:Header",
+          "component:Input",
+          "component:Label",
+          "component:UserMenu",
+          "external_component:AvatarPrimitive.Fallback",
+          "external_component:AvatarPrimitive.Image",
+          "external_component:AvatarPrimitive.Root",
+          "external_component:CircleIcon",
+          "external_component:DropdownMenuPrimitive.Content",
+          "external_component:DropdownMenuPrimitive.Item",
+          "external_component:DropdownMenuPrimitive.Portal",
+          "external_component:DropdownMenuPrimitive.Root",
+          "external_component:DropdownMenuPrimitive.Trigger",
+          "external_component:Home",
+          "external_component:LabelPrimitive.Root",
+          "external_component:Loader2",
+          "external_component:Lock",
+          "external_component:LogOut",
+          "external_component:Menu",
+          "external_component:SWRConfig",
+          "external_component:Suspense",
+          "external_component:Trash2",
+          "layout:DashboardLayout",
+          "layout:Layout",
+          "layout:RootLayout",
+          "page:SecurityPage"
+        ]
+      },
+      "route:GET /pricing": {
+        "actions": [
+          "server_action:checkoutAction",
+          "server_action:signOut"
+        ],
+        "route": "GET /pricing",
+        "views": [
+          "asset:app/globals.css",
+          "component:Avatar",
+          "component:AvatarFallback",
+          "component:AvatarImage",
+          "component:Button",
+          "component:DropdownMenu",
+          "component:DropdownMenuContent",
+          "component:DropdownMenuItem",
+          "component:DropdownMenuTrigger",
+          "component:Header",
+          "component:PricingCard",
+          "component:SubmitButton",
+          "component:UserMenu",
+          "external_component:ArrowRight",
+          "external_component:AvatarPrimitive.Fallback",
+          "external_component:AvatarPrimitive.Image",
+          "external_component:AvatarPrimitive.Root",
+          "external_component:Check",
+          "external_component:CircleIcon",
+          "external_component:DropdownMenuPrimitive.Content",
+          "external_component:DropdownMenuPrimitive.Item",
+          "external_component:DropdownMenuPrimitive.Portal",
+          "external_component:DropdownMenuPrimitive.Root",
+          "external_component:DropdownMenuPrimitive.Trigger",
+          "external_component:Home",
+          "external_component:Loader2",
+          "external_component:LogOut",
+          "external_component:SWRConfig",
+          "external_component:Suspense",
+          "layout:Layout",
+          "layout:RootLayout",
+          "page:PricingPage"
+        ]
+      },
+      "route:GET /sign-in": {
+        "actions": [
+          "server_action:signIn"
+        ],
+        "route": "GET /sign-in",
+        "views": [
+          "asset:app/globals.css",
+          "component:Button",
+          "component:Input",
+          "component:Label",
+          "component:Login",
+          "external_component:CircleIcon",
+          "external_component:LabelPrimitive.Root",
+          "external_component:Loader2",
+          "external_component:SWRConfig",
+          "external_component:Suspense",
+          "layout:RootLayout",
+          "page:SignInPage"
+        ]
+      },
+      "route:GET /sign-up": {
+        "actions": [
+          "server_action:signUp"
+        ],
+        "route": "GET /sign-up",
+        "views": [
+          "asset:app/globals.css",
+          "component:Button",
+          "component:Input",
+          "component:Label",
+          "component:Login",
+          "external_component:CircleIcon",
+          "external_component:LabelPrimitive.Root",
+          "external_component:Loader2",
+          "external_component:SWRConfig",
+          "external_component:Suspense",
+          "layout:RootLayout",
+          "page:SignUpPage"
+        ]
+      },
+      "route:POST /api/stripe/webhook": {
+        "actions": [],
+        "route": "POST /api/stripe/webhook",
+        "views": []
+      }
+    }
+  },
+  "version": 1
+}
