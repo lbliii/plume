@@ -776,3 +776,19 @@ node tests/graph_saas_oracle.cjs /tmp/plume-validator/node_modules/zod cases.jso
 Provide a pure `validate_comparisons(action_id, fields) -> bool` fixture. Only the compared fields are supplied. A true result means the values satisfy the extracted comparisons. In the SaaS password example, the new value must differ from the current value and match the confirmation. The oracle checks these decisions against a separate transcription and drops each rule in turn. Credential verification, session checks and database updates remain outside this contract.
 
 Plume recognizes strict equality and inequality on fields destructured with `const` from the validated argument when a top-level branch returns a literal error. It groups equal fields and changes one constraint at a time while respecting required string lengths. Unsupported expressions are ignored. Inspect the source lines in the evidence before adopting a rule. Missing comparisons, incompatible lengths and rules that cannot be isolated appear under `review`.
+
+### Replay the pinned password change flow
+
+The optional benchmark below executes two **reviewed, hash-pinned** files from the SaaS starter. The normal scanner stays static. Use a clean checkout of the benchmark revision, Node 24 and a trusted local dependency directory. The harness verifies the bytes it transpiles, substitutes dependencies and refuses other source revisions. It is not a sandbox for running arbitrary projects.
+
+```sh
+npm install --prefix /tmp/plume-validator --ignore-scripts --no-audit --no-fund zod@3.24.4 typescript@5.9.3
+node tests/graph_saas_replay.cjs /path/to/saas-starter /tmp/plume-validator/node_modules cases.json guards.json > replay.json
+python tests/graph_saas_replacement.py cases.json guards.json replay.json
+```
+
+The first stage sends the 47 generated inputs through the original validation wrappers, stopping at callback entry. The second uses the original password callback for eight scenarios, with simulated users, credential checks, hashing and database operations. A failed session check takes precedence over a malformed form. Rejections must make no writes. A successful change targets the viewer, with an activity entry only when a team exists. The harness checks write arguments and records call order, not commit order. It excludes raw response bodies and form values from the trace.
+
+The Python example receives the input and simulated environment separately from expected results. It compares decisions and requested operations. The scenarios and the Python port are authored by hand. Only the form probes are generated. This does not verify real authentication, database atomicity, browser behavior or complete application equivalence.
+
+The replay also challenges the comparison with three deliberately incorrect traces. Dropping the audit event, updating a different viewer and writing after rejection must each be detected even if the user-visible result stays the same.
