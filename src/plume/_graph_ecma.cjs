@@ -60,7 +60,7 @@ function scan(path, text) {
       ts.forEachChild(x,walk);
     }
     walk(n.body);
-    defs.push({name,line:line(n),start:n.body.getStart(file),end:n.body.end,renders,sql,calls,jsx,orm,argumentsByCall,async,localServer,wrapper,schema,guard:contracts.guard(n)});
+    defs.push({name,line:line(n),start:n.body.getStart(file),end:n.body.end,renders,sql,calls,jsx,orm,argumentsByCall,async,localServer,wrapper,schema,guard:contracts.guard(n),comparisons:contracts.comparisons(n,schema)});
   }
   function register(n){
     const e=n.expression;

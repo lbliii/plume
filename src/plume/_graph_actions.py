@@ -45,6 +45,7 @@ class Actions:
                             file=file,
                             guard_file=wrapper[0],
                             guard_line=guard,
+                            comparisons=body["comparisons"],
                         )
                         if body["schema"]["partial"]:
                             graph.gap(node, "unsupported schema field or refinement")

@@ -47,4 +47,25 @@ for (const [key,change] of Object.entries(controls)) {
   mutations[key]=failures(change);
   assert.ok(mutations[key].length,key);
 }
-console.log(JSON.stringify({matched:cases.length,schemas:covered.size,mutations},null,2));
+const report={matched:cases.length,schemas:covered.size,mutations};
+if (process.argv[4]) {
+  const checks = JSON.parse(fs.readFileSync(process.argv[4], "utf8"));
+  assert.equal(checks.scope,"comparisons");
+  assert.equal(checks.cases.length,3);
+  function disagreements(ignore) {
+    return checks.cases.filter(({form,action,accept})=>{
+      assert.equal(action,"server_action:updatePassword");
+      const {currentPassword,newPassword,confirmPassword}=z.object(rules.updatePassword).parse(form);
+      return ((ignore==="reuse" || currentPassword!==newPassword) &&
+              (ignore==="confirm" || confirmPassword===newPassword))!==accept;
+    }).map(c=>c.case);
+  }
+  assert.deepEqual(disagreements(),[]);
+  for(const key of ["reuse","confirm"]){
+    mutations[key]=disagreements(key);
+    assert.equal(mutations[key].length,1);
+  }
+  assert.notDeepEqual(mutations.reuse,mutations.confirm);
+  report.comparisons=checks.cases.length;
+}
+console.log(JSON.stringify(report,null,2));

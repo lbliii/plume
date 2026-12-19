@@ -121,6 +121,7 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--json", action="store_true", help="emit JSON (default)")
     contracts = sub.add_parser("contracts", help="derive form validation cases from a Plume snapshot")
     contracts.add_argument("snapshot", type=Path, help="version 1 application snapshot")
+    contracts.add_argument("--cross-field", action="store_true", help="isolate early rejection comparisons between fields")
     contracts.add_argument("--pytest", action="store_true", help="emit a standalone pytest module")
     snapshot = sub.add_parser("snapshot", help="export structure, behavior and presentation evidence as JSON")
     snapshot.add_argument("path", type=Path, help="application root for static discovery")
@@ -199,7 +200,11 @@ def main(argv: list[str] | None = None) -> int:
             if len(data) > 16_777_216:
                 raise ValueError("Snapshot exceeds 16 MiB")
             snapshot_data = json.loads(data)
-            output = pytest_source(snapshot_data) if args.pytest else json.dumps(plan(snapshot_data), indent=2, sort_keys=True)
+            if args.pytest:
+                output = pytest_source(snapshot_data, cross_field=args.cross_field)
+            else:
+                cases = plan(snapshot_data, cross_field=args.cross_field)
+                output = json.dumps(cases, indent=2, sort_keys=True)
         except (ValueError, OSError, RecursionError) as exc:
             print(str(exc), file=sys.stderr)
             return 1

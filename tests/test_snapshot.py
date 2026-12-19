@@ -117,3 +117,65 @@ def page():
     s = build(tmp_path).snapshot()
     assert "route:GET /" in s["structure"]["routes"]
     assert "PRIVATE_VALUE" not in json.dumps(s)
+
+
+def test_comparisons_from_callback(tmp_path, scripts, capsys):
+    folder = project(tmp_path)
+    (folder / "actions.ts").write_text("""
+    'use server'
+    import {z} from 'zod'
+    import {wrapped} from './guard'
+    const values=z.object({first:z.string().min(3),second:z.string().min(4),third:z.string().min(5)})
+    export const save=wrapped(values,async data=>{
+      const {first,second,third:confirm}=data
+      if(first===second)return {error:'PRIVATE'}
+      if(confirm!==second){return {error:'PRIVATE'}}
+      if(first===confirm)return {ok:true}
+      if(first==confirm)return {error:'loose'}
+      if(first===confirm)return {error:'unknown',...other}
+      if(first!==other)return {error:'unbound'}
+      return {ok:true}
+    })
+    """)
+    snapshot = build(tmp_path).snapshot()
+    action = "server_action:save"
+    item = snapshot["behavior"]["actions"][action]
+    assert item["comparisons"] == [
+        dict(left="first", right="second", require="different"),
+        dict(left="third", right="second", require="equal"),
+    ]
+    assert snapshot["evidence"][action]["validation"]["comparison_lines"] == [8, 9]
+    path = tmp_path / "app.json"
+    path.write_text(json.dumps(snapshot))
+    args = ["contracts", str(path), "--cross-field"]
+    assert main(args) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["scope"] == "comparisons" and plan["review"] == []
+
+    def matches(fields):
+        a, b, c = (fields[k] for k in ("first", "second", "third"))
+        assert len(a) >= 3 and len(b) >= 4 and len(c) >= 5
+        return a != b, b == c
+
+    assert [matches(c["form"]) for c in plan["cases"]] == [
+        (True, True),
+        (False, True),
+        (True, False),
+    ]
+    assert main([*args, "--pytest"]) == 0
+    module = {}
+    exec(capsys.readouterr().out, module)
+    assert module["PLAN"] == plan
+    for case in plan["cases"]:
+        module["test_validation"](
+            case, lambda key, fields: key == action and all(matches(fields))
+        )
+    item["comparisons"].append(dict(left="first", right="third", require="equal"))
+    path.write_text(json.dumps(snapshot))
+    assert main(args) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert not plan["cases"] and "no compatible" in plan["review"][0]["reason"]
+    item["comparisons"][0]["left"] = "missing"
+    path.write_text(json.dumps(snapshot))
+    assert main(args) == 1
+    assert "Invalid" in capsys.readouterr().err

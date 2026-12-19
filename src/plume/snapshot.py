@@ -134,9 +134,19 @@ def snapshot(graph):
                         for f in validation["fields"]
                     ],
                 )
+                if validation["comparisons"]:
+                    actions[identity]["comparisons"] = [
+                        {k: v for k, v in rule.items() if k != "line"}
+                        for rule in validation["comparisons"]
+                    ]
                 evidence[identity]["validation"] = {
-                    k: v for k, v in validation.items() if k != "fields"
+                    k: v
+                    for k, v in validation.items()
+                    if k not in {"fields", "comparisons"}
                 }
+                evidence[identity]["validation"]["comparison_lines"] = [
+                    r["line"] for r in validation["comparisons"]
+                ]
                 evidence[identity]["validation"]["lines"] = {
                     f["name"]: f["line"] for f in validation["fields"]
                 }

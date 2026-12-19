@@ -117,7 +117,67 @@ def _probes(fields):
     return rows, None
 
 
-def contracts(snapshot):
+def _relationships(fields, rules):
+    """Find one witness per comparison that violates only that rule."""
+    _require(isinstance(rules, list) and len(rules) <= 64)
+    by_name = {f["name"]: f for f in fields}
+    names = set()
+    for rule in rules:
+        _require(isinstance(rule, dict) and set(rule) == {"left", "right", "require"})
+        _require(rule["require"] in ("equal", "different"))
+        for key in ("left", "right"):
+            _require(_text(rule[key]) and rule[key] in by_name)
+            names.add(rule[key])
+    if not names:
+        return [], "no supported field comparisons"
+    if any(
+        by_name[n]["type"] != "string"
+        or by_name[n].get("email")
+        or by_name[n].get("optional")
+        for n in names
+    ):
+        return [], "comparisons require plain required strings"
+
+    # Collapse equality classes. Assign distinct synthetic strings per class.
+    def sample(invert):
+        groups = {n: n for n in sorted(names)}
+        separate = []
+        for i, rule in enumerate(rules):
+            a, b = rule["left"], rule["right"]
+            if (rule["require"] == "equal") != (invert == i):
+                x, y = groups[a], groups[b]
+                groups = {n: x if g == y else g for n, g in groups.items()}
+            else:
+                separate.append((a, b))
+        if any(groups[a] == groups[b] for a, b in separate):
+            return None
+        form = {}
+        for index, group in enumerate(sorted(set(groups.values()))):
+            members = [n for n, g in groups.items() if g == group]
+            length = max(1, max(by_name[n].get("min", 0) for n in members))
+            if any(length > by_name[n].get("max", _LIMIT) for n in members):
+                return None
+            for n in members:
+                form[n] = chr(65 + index) * length
+        return form
+
+    passing = sample(None)
+    if not passing:
+        return [], "no compatible sample for field comparisons"
+    probes = [("consistent fields", passing, True)]
+    warning = None
+    for index, rule in enumerate(rules):
+        failing = sample(index)
+        if not failing:
+            warning = "not every comparison can be isolated"
+            continue
+        relation = "match" if rule["require"] == "equal" else "differ from"
+        label = f"{rule['left']} must {relation} {rule['right']}"
+        probes.append((label, failing, False))
+    return probes, warning
+
+
+def contracts(snapshot, *, cross_field=False):
     """Return deterministic cases and explicit omissions for a v1 snapshot."""
     _require(
         isinstance(snapshot, dict) and snapshot.get("format") == "plume.application"
@@ -154,23 +214,33 @@ def contracts(snapshot):
         for field in fields:
             _validate(field)
         _require(len({field["name"] for field in fields}) == len(fields))
-        rows, warning = _probes(fields)
+        rows, warning = (
+            _relationships(fields, record.get("comparisons", []))
+            if cross_field
+            else _probes(fields)
+        )
         if warning:
             review.append(dict(action=action, reason=warning))
         for label, form, accept in rows:
             budget -= len(json.dumps(form)) + len(action) + len(label)
             _require(budget >= 0 and len(cases) < 10000)
             cases.append(dict(action=action, case=label, form=form, accept=accept))
-    return {"version": 1, "cases": cases, "review": review}
+    return {
+        "version": 1,
+        "scope": "comparisons" if cross_field else "schema",
+        "cases": cases,
+        "review": review,
+    }
 
 
-def pytest_source(snapshot):
+def pytest_source(snapshot, *, cross_field=False):
     """Render test data only as a quoted JSON literal inside a fixed module."""
-    plan = contracts(snapshot)
+    plan = contracts(snapshot, cross_field=cross_field)
+    fixture = "validate_comparisons" if cross_field else "validate_form"
     if not plan["cases"]:
         raise ValueError("No supported form validation cases")
     payload = ascii(json.dumps(plan, ensure_ascii=True, sort_keys=True))
-    return f'''"""Provide a pure validate_form(action_id, fields) -> bool fixture."""
+    return f'''"""Provide a pure {fixture}(action_id, fields) -> bool fixture."""
 import json
 import pytest
 
@@ -178,7 +248,7 @@ PLAN = json.loads({payload})
 
 
 @pytest.mark.parametrize("probe", PLAN["cases"], ids=lambda p: p["action"] + " " + p["case"])
-def test_validation(probe, validate_form):
-    actual = validate_form(probe["action"], dict(probe["form"]))
+def test_validation(probe, {fixture}):
+    actual = {fixture}(probe["action"], dict(probe["form"]))
     assert actual is probe["accept"]
 '''
