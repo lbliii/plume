@@ -129,5 +129,39 @@ module.exports = function contracts(ts, file, line) {
     if (ts.isJsxOpeningElement(form)) for (const child of form.parent.children) visit(child);
     return found;
   }
-  return {schemas,guard,controls};
+  // Match only top-level comparisons of immutable, destructured validator output.
+  // An early error return is evidence of rejection, never of handler success.
+  function comparisons(fn, schema) {
+    if (!schema || !fn.body.statements || !id(fn.parameters[0]?.name)) return [];
+    const input = fn.parameters[0].name.text;
+    const fields = new Set(schema.fields.map(f => f.name));
+    const locals = new Map();
+    const rules = [];
+    for (const s of fn.body.statements) {
+      if (ts.isReturnStatement(s) || ts.isThrowStatement(s)) break;
+      if (ts.isVariableStatement(s) && (s.declarationList.flags & ts.NodeFlags.Const)) {
+        for (const d of s.declarationList.declarations) {
+          if (!ts.isObjectBindingPattern(d.name) || id(d.initializer) !== input) continue;
+          for (const b of d.name.elements) {
+            const name = id(b.propertyName || b.name);
+            if (id(b.name) && fields.has(name) && !b.initializer && !b.dotDotDotToken)
+              locals.set(b.name.text, name);
+          }
+        }
+      }
+      if (!ts.isIfStatement(s) || s.elseStatement || !ts.isBinaryExpression(s.expression)) continue;
+      const c = s.expression, left = locals.get(id(c.left)), right = locals.get(id(c.right));
+      if (!left || !right || left === right) continue;
+      const operator = c.operatorToken.kind;
+      if (![ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken].includes(operator)) continue;
+      const fail = s.thenStatement;
+      const ret = ts.isBlock(fail) && fail.statements.length === 1 ? fail.statements[0] : fail;
+      if (!ts.isReturnStatement(ret) || !ret.expression || !ts.isObjectLiteralExpression(ret.expression)) continue;
+      if (ret.expression.properties.some(p=>ts.isSpreadAssignment(p) || !p.name || ts.isComputedPropertyName(p.name))) continue;
+      if (!ret.expression.properties.some(p=>p.name?.text==="error" && literal(p.initializer))) continue;
+      rules.push({left,right,require:operator===ts.SyntaxKind.EqualsEqualsEqualsToken?"different":"equal",line:line(s)});
+    }
+    return rules;
+  }
+  return {schemas,guard,controls,comparisons};
 };

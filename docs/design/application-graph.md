@@ -764,3 +764,15 @@ node tests/graph_saas_oracle.cjs /tmp/plume-validator/node_modules/zod cases.jso
 ```
 
 The oracle sends each case through FormData and Zod. It also checks that relaxed password lengths, numeric coercion, a required invitation, a missing email check and a removed enum option produce visible differences. This comparison does not start Next.js or contact Stripe.
+
+### Check relationships between fields
+
+```sh
+plume contracts app.json --cross-field > guards.json
+plume contracts app.json --cross-field --pytest > test_relationships.py
+node tests/graph_saas_oracle.cjs /tmp/plume-validator/node_modules/zod cases.json guards.json
+```
+
+Provide a pure `validate_comparisons(action_id, fields) -> bool` fixture. Only the compared fields are supplied. A true result means the values satisfy the extracted comparisons. In the SaaS password example, the new value must differ from the current value and match the confirmation. The oracle checks these decisions against a separate transcription and drops each rule in turn. Credential verification, session checks and database updates remain outside this contract.
+
+Plume recognizes strict equality and inequality on fields destructured with `const` from the validated argument when a top-level branch returns a literal error. It groups equal fields and changes one constraint at a time while respecting required string lengths. Unsupported expressions are ignored. Inspect the source lines in the evidence before adopting a rule. Missing comparisons, incompatible lengths and rules that cannot be isolated appear under `review`.
