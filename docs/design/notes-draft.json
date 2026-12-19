@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "routes": [
+    {
+      "route": "GET /notes",
+      "file": "notes/list.py",
+      "owner": "reader",
+      "template": "templates/notes.html",
+      "reads": [
+        "notes.title"
+      ]
+    },
+    {
+      "route": "POST /notes",
+      "file": "notes/create.py",
+      "owner": "editor",
+      "writes": [
+        "notes.title"
+      ]
+    },
+    {
+      "route": "GET /about",
+      "file": "about.py",
+      "template": "templates/about.html",
+      "owner": "site"
+    }
+  ],
+  "behaviors": [
+    {
+      "name": "publish_note",
+      "action": {
+        "route": "POST /notes",
+        "form": {
+          "title": "The alder grove"
+        },
+        "status": 303,
+        "location": "/notes"
+      },
+      "observe": [
+        {
+          "route": "GET /notes",
+          "after": [
+            "The alder grove"
+          ]
+        }
+      ]
+    }
+  ]
+}

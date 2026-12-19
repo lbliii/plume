@@ -1,5 +1,7 @@
 """Follow statically known record fields in Kida expressions, including loop bodies."""
 
+from collections import deque
+from collections.abc import Callable
 from typing import Any
 
 from kida import Template
@@ -9,7 +11,11 @@ from plume.model import PlumeDocument
 from plume.types import DictOf, ListOf, OptionalOf, RecordRef, TypeRef
 
 
-def check_fields(doc: PlumeDocument, template: Template, report: Report) -> None:
+type Observer = Callable[[tuple[str, str] | None, str, str, int], None]
+
+
+def check_fields(doc: PlumeDocument, template: Template, report: Report, *, observe: Observer | None = None) -> None:
+    """Optionally report typed reads to the graph using the checker's own scope rules."""
     records = doc.record_map()
     offset = doc.layout.first_line - 1
     root = {d.name: d.type for d in doc.data}
@@ -17,7 +23,50 @@ def check_fields(doc: PlumeDocument, template: Template, report: Report) -> None
     outer: set[str] = set()
     reads: dict[str, int] = {}
 
-    def visit(node: Any, scope: dict[str, TypeRef], in_def: bool = False) -> TypeRef | None:
+    owner = None
+    definitions = {}
+    pending = deque()
+    traced = set()
+    if observe:
+        definitions = {n.name: n for n in template.optimized_ast.body if type(n).__name__ == "Def"}
+
+    def trace(node, scope, in_def=False):
+        nonlocal owner
+        assert observe is not None
+        kind = type(node).__name__
+        if kind in {"Block", "Def"}:
+            parent = owner
+            owner = (kind.lower(), node.name)
+            observe(parent, *owner, node.lineno + offset)
+            result = walk(node, scope, in_def)
+            owner = parent
+            return result
+        if kind == "FuncCall" and type(node.func).__name__ == "Name":
+            observe(owner, "call", node.func.name, node.lineno + offset)
+            definition = definitions.get(node.func.name)
+            if definition and node.dyn_args is None and node.dyn_kwargs is None:
+                # A local def's parameters shadow page data. Propagate types
+                # only from actual arguments, once per distinct signature.
+                args = [trace(arg, scope, in_def) for arg in node.args]
+                kwargs = {k: trace(v, scope, in_def) for k, v in node.kwargs.items()}
+                params = tuple(p.name for p in definition.params)
+                bindings = dict(zip(params, args, strict=False)) | kwargs
+                signature = (definition.name, tuple(bindings.get(p) for p in params))
+                if signature not in traced and len(traced) < 256:
+                    traced.add(signature)
+                    inner = {k: t for k, t in root.items() if k not in params}
+                    inner.update({p: bindings[p] for p in params if bindings.get(p) is not None})
+                    pending.append((definition, inner))
+                elif signature not in traced:
+                    observe(owner, "unresolved", definition.name, node.lineno + offset)
+                return None
+            if definition:
+                observe(owner, "unresolved", definition.name, node.lineno + offset)
+        if kind == "Name" and node.name in root and node.name in scope:
+            observe(owner, "data", node.name, node.lineno + offset)
+        return walk(node, scope, in_def)
+
+    def walk(node: Any, scope: dict[str, TypeRef], in_def: bool = False) -> TypeRef | None:
         kind = type(node).__name__
         if kind == "Name":
             if not in_def and node.name not in scope:
@@ -76,6 +125,11 @@ def check_fields(doc: PlumeDocument, template: Template, report: Report) -> None
                 key = getattr(node.key, "value", None)
             else:
                 key = node.attr
+            if observe and isinstance(obj, RecordRef) and obj.name in records:
+                if isinstance(key, str) and key in records[obj.name]:
+                    observe(owner, "field", f"{obj.name}.{key}", node.lineno + offset)
+                elif not isinstance(key, str):
+                    observe(owner, "dynamic", obj.name, node.lineno + offset)
             if isinstance(obj, RecordRef) and obj.name in records and isinstance(key, str):
                 fields = records[obj.name]
                 if key not in fields:
@@ -91,7 +145,15 @@ def check_fields(doc: PlumeDocument, template: Template, report: Report) -> None
             visit(child, scope, in_def)
         return None
 
+    visit = trace if observe is not None else walk
     visit(template.optimized_ast, root.copy())
+    # Process call chains iteratively. Never execute a def or recurse through
+    # an unbounded call graph when inspecting an untrusted page.
+    while pending:
+        definition, inner = pending.popleft()
+        owner = ("def", definition.name)
+        for child in definition.body:
+            visit(child, inner, True)
     for name in sorted(private.intersection(reads) - outer - root.keys() - set(template.environment.globals)):
         report.error(
             "BNG-311",

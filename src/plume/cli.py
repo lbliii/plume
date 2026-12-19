@@ -7,8 +7,8 @@ from pathlib import Path
 
 from plume import __version__
 from plume.diagnostics import Diagnostic, PlumeError, PlumeInputError
-from plume.page import Page, analyze
 from plume.loaders import PlumeLoaderError, load_app_module
+from plume.page import Page, analyze
 from plume.routes import PlumeRenderError, RouteIssue, RouteTree
 
 
@@ -119,6 +119,33 @@ def main(argv: list[str] | None = None) -> int:
         cmd.add_argument("--asset", action="append", default=[], help="relative CSS or JS file to include (repeatable)")
     for cmd in (mapping, migrate, split, fold, assemble, review):
         cmd.add_argument("--json", action="store_true", help="emit JSON (default)")
+    graph = sub.add_parser("graph", help="trace an app, page or template from source (default: current folder)")
+    source = graph.add_mutually_exclusive_group()
+    source.add_argument("path", nargs="?", type=Path, help="Plume, Chirp or Kida sources, without importing app code")
+    source.add_argument("--trust-host", metavar="FILE.py:APP", help="execute trusted Python for mounted Chirp registrations")
+    source.add_argument("--draft", type=Path, help="inspect a proposed app from a JSON route contract")
+    graph.add_argument("--claims", type=Path, action="append", metavar="GUIDE.md", help="link Markdown statements to the graph (repeatable, requires Patitas)")
+    graph.add_argument("--claim-evidence", type=Path, help="observed facts by route for --claims")
+    graph.add_argument("--visual", type=Path, help="validate a visual contract for --draft and emit JSON")
+    graph.add_argument("--design", type=Path, help="check design pages and palette for --visual")
+    graph.add_argument("--observations", type=Path, help="compare measured landmarks with --visual")
+    graph.add_argument("--emit-tests", type=Path, metavar="FILE.py", help="generate standalone pytest scenarios from --draft")
+    graph.add_argument("--compare", type=Path, help="compare application evidence with a JSON draft")
+    planning = graph.add_mutually_exclusive_group()
+    planning.add_argument("--plan-findings", action="store_true", help="group review findings by potential edit conflicts")
+    planning.add_argument("--task", action="append", help="group planned edits by focus or finding ID (repeatable)")
+    planning.add_argument("--agents", type=int, help="balance a whole draft and emit scoped worker packets as JSON")
+    graph.add_argument("--packet", type=int, help="emit just one assignment from --agents (numbered from 1)")
+    graph.add_argument("--build-history", type=Path, help="rebalance using local measurements from prior builds")
+    graph.add_argument("--record-build", type=Path, help="validate completed worker measurements and print updated history")
+    graph.add_argument("--work-profile", type=Path, help="JSON costs, support files, notes and frozen tables for --agents")
+    graph.add_argument("--mount", help="select one Plume mount by URL prefix in a trusted host")
+    graph.add_argument("--focus", help="symbol, qualified node ID, route pattern or source file")
+    format_group = graph.add_mutually_exclusive_group()
+    format_group.add_argument("--inline", action="store_true", help="render --packet as compact text for inline dispatch")
+    format_group.add_argument("--handoff", action="store_true", help="render --packet as a worker brief instead of JSON")
+    format_group.add_argument("--json", action="store_true", help="full versioned graph with edge evidence")
+    format_group.add_argument("--brief", action="store_true", help="compact JSON for a change, with source locations")
     desc = sub.add_parser("describe", help="show the language or a page/app contract as JSON")
     desc.add_argument("path", type=Path, nargs="?")
     desc.add_argument("--json", action="store_true", help="emit JSON (default)")
@@ -158,8 +185,13 @@ def main(argv: list[str] | None = None) -> int:
         parser.add_argument("--optimize", action="store_true", help="apply asset sharing and declared document delivery rules")
     args = ap.parse_args(argv)
 
+    if args.cmd == "graph":
+        from plume.graph import run
+
+        return run(args)
+
     if args.cmd == "owners":
-        from plume.ownership import infer, html_report, summary
+        from plume.ownership import html_report, infer, summary
 
         try:
             result = infer(args.app, out=args.out, include_scripts=args.include_scripts)
@@ -174,8 +206,9 @@ def main(argv: list[str] | None = None) -> int:
         return run(args)
 
     if args.cmd in ("map", "migrate", "split", "fold", "assemble", "review"):
-        from plume.edit import run
         from kida.lexer import LexerError
+
+        from plume.edit import run
 
         try:
             result = run(args)

@@ -98,6 +98,7 @@ def describe(path: Path | None = None) -> dict:
         tree = RouteTree.load(path)
         info.update(
             ok=tree.ok,
+            graph=tree.graph.summary(),
             diagnostics=[asdict(i) for i in tree.issues],
             routes=[{"pattern": r.pattern, "page": r.page, "layouts": r.layouts} for r in tree.routes],
             files={name: _file(a) for name, a in sorted(tree._analyses.items())},
@@ -107,7 +108,10 @@ def describe(path: Path | None = None) -> dict:
         )
     else:
         page = analyze(path.read_text(encoding="utf-8"), path)
+        from plume.graph import from_analysis
+
         info.update(
+            graph=from_analysis(path, page).summary(),
             ok=page.report.ok,
             diagnostics=[asdict(i) for i in page.report.diagnostics],
             files={path.name: _file(page)},

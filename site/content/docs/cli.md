@@ -23,6 +23,21 @@ The check exits with 0 on success and 1 on validation failure. Strict mode also 
 | BNG-520 | Supply a concrete sample for a dynamic route |
 | BNG-525 | Edit the overlapping named block in its page |
 
+## Trace a field change
+
+```sh
+plume graph examples/live/runs --focus Run.status --brief
+plume graph examples/routes/store --focus 'field:page.plume#Product.price' --json
+```
+
+The first query locates the `Run.status` declaration, its read in the Kida `status` block, the file supplying initial data, the live topic and `GET /runs/{run_id}`. The terminal stream on that page stays out of the result. The second query selects only the shop index's local record. An unqualified `Product.price` includes both declarations.
+
+Use `--brief` for a small JSON change summary with source anchors, reads, affected routes, bindings and unanswered questions. Use `--json` for graph nodes, directed edges and evidence. Omit both flags for text. Omit `--focus` to inspect the whole app.
+
+A path loads Plume declarations and Kida syntax without importing application Python. To inspect an existing Chirp host, `plume graph --trust-host app.py:app --focus Note.body --brief` **executes that Python file**. Use this only with trusted code. For multiple mounts, select one with `--mount /prefix`.
+
+A recognized Burrow watch adds its inferred columns, tenant and partition column names, and row update eligibility. The report never tests a viewer's permissions. Treat dynamic behavior and unknown effects as reasons to inspect the relevant host code. Always validate the edit.
+
 ## Trace a journey
 
 ```sh

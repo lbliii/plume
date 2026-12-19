@@ -137,6 +137,17 @@ class RouteTree:
     motion_timeline: bool = field(default=False, init=False)
     _motion_layouts: set[str] = field(default_factory=set, init=False)
 
+    _graph: Any = field(default=None, init=False, repr=False, compare=False)
+
+    @property
+    def graph(self):
+        """One lazy application index per loaded route tree."""
+        if self._graph is None:
+            from plume.graph import build
+
+            self._graph = build(self)
+        return self._graph
+
     # -- loading ---------------------------------------------------------
 
     @classmethod

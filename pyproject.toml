@@ -17,11 +17,14 @@ Documentation = "https://lbliii.github.io/plume/docs/"
 Repository = "https://github.com/lbliii/plume"
 
 [project.optional-dependencies]
+knowledge = ["patitas>=0.4.0,<0.5"]
+catalog = ["pyyaml>=6"]
+burrow = ["bengal-chirp>=0.15.1,<0.16"]
 browser = ["playwright>=1.55,<2"]
-dev = ["pytest>=8", "hypothesis>=6.100", "httpx>=0.28,<1"]
+dev = ["pyyaml>=6", "pytest>=8", "hypothesis>=6.100", "httpx>=0.28,<1"]
 stack-test = [
-    "bengal-chirp[forms,sessions]>=0.15.0,<0.16",
-    "bengal-pounce>=0.11.0,<0.12",
+    "bengal-chirp[forms,sessions]>=0.15.1,<0.16",
+    "bengal-pounce>=0.11.1,<0.12",
     "patitas[syntax]>=0.4.0,<0.5",
     "rosettes>=0.2.0,<0.3",
     "playwright>=1.55,<2",

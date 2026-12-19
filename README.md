@@ -50,6 +50,14 @@ Open `ridge.html` to see **Field log** and **Elevation 3240 m**. Now change
 `3240` to `"3240"` and run the check again. Plume flags the string where the
 page expects an integer.
 
+## Trace a field before editing
+
+```sh
+plume graph examples/live/runs --focus Run.status --brief
+```
+
+Run `plume graph` at an app root to trace [application dependencies](docs/design/application-graph.md) without importing Python or running a server. It discovers Plume pages, Chirp decorators and file-based routes, Kida templates, [hosted theme overrides](docs/design/application-graph.md#hosted-themes-in-furatena), forms, data access and candidate tests. Burrow is optional. Loaded pages and route trees expose a lazy `.graph` and `plume describe` includes a graph summary.
+
 ## When to use Plume
 
 | You’re building | Start with |
@@ -123,6 +131,8 @@ app = route_app("examples/live/runs", live=hub, managed_assets="bundle")
 ```
 
 Use a single worker with `LiveHub`. For multiple workers on one machine, configure [SQLite replay](https://lbliii.github.io/plume/docs/live/). The host owns authorization, handlers and persistent state.
+
+For SQLite lists, [bind an existing live block to Burrow](site/content/docs/live.md#watch-a-sqlite-list-with-burrow). Plume can share changed-row renders across authorized viewers without a publish call.
 
 [Python loaders](docs/design/python-data-loaders.md) run application code.
 Use `plume check --trust-loaders demos/monitor` only in a trusted checkout.

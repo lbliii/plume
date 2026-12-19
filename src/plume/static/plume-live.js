@@ -10,6 +10,7 @@
  * This script reads and removes it, opens one EventSource on the same URL with
  * ?plume-live=1&since=N, and applies "plume" events:
  *   {"m":"replace"|"append","s":"<entry>","html":"..."}  or  {"m":"resync","s":"<entry>"}
+ * A rows manifest negotiates ?plume-live=2 for position-based list edits.
  * One stream per page; a new manifest (after a partial swap) replaces the old stream.
  */
 (function () {
@@ -25,6 +26,7 @@
   function stop() {
     if (!cur) return;
     saved.delete(cur.url);
+    Object.values(cur.subs).forEach(function (sub) { delete sub.nodes; });
     saved.set(cur.url, { m: cur.m, lastId: cur.lastId });
     if (saved.size > 64) saved.delete(saved.keys().next().value);
     if (cur.es) cur.es.close();
@@ -34,7 +36,7 @@
 
   function streamUrl(c) {
     var sep = c.url.indexOf("?") < 0 ? "?" : "&";
-    return c.url + sep + "plume-live=1&since=" + encodeURIComponent(c.lastId)
+    return c.url + sep + (c.m.rows ? "plume-live=2" : "plume-live=1") + "&since=" + encodeURIComponent(c.lastId)
       + "&generation=" + encodeURIComponent(c.generation);
   }
 
@@ -95,7 +97,37 @@
       });
   }
 
+  // Positions are valid only for this subscription's last full snapshot.
+  // External DOM changes invalidate the baseline and require a reconnect.
+  function patchRows(el, sub, edits) {
+    var nodes = sub.nodes;
+    if (!nodes || !Array.isArray(edits) || nodes.length !== el.children.length) return false;
+    var changes = [];
+    for (var edit of edits) {
+      if (!Array.isArray(edit) || typeof edit[1] !== "string") return false;
+      if (!Number.isSafeInteger(edit[0]) || edit[0] < 0) return false;
+      var old = nodes[edit[0]];
+      if (!old || el.children[edit[0]] !== old) return false;
+      var fragment = document.createElement("template");
+      fragment.innerHTML = edit[1];
+      var row = fragment.content.firstElementChild;
+      if (fragment.content.children.length !== 1 || row.tagName !== "LI") return false;
+      changes.push([edit[0], old, row]);
+    }
+    for (var [key, previous, next] of changes) {
+      previous.replaceWith(next);
+      nodes[key] = next;
+    }
+    return true;
+  }
+
   function apply(c, msg) {
+    if (msg.m === "revoked") {
+      stop();
+      saved.delete(c.url);
+      last = null;
+      return;
+    }
     if (msg.m === "restart") {
       if (c.es) c.es.close();
       c.es = null;
@@ -104,15 +136,31 @@
     }
     if (!Object.prototype.hasOwnProperty.call(c.subs, msg.s)) return;
     var sub = c.subs[msg.s];
-    if (msg.m !== "resync" && (typeof msg.html !== "string" ||
+    if (msg.m !== "resync" && msg.m !== "rows" && (typeof msg.html !== "string" ||
         (msg.m !== "replace" && !(msg.m === "append" && sub.mode === "append")))) return;
     sub.revision = (sub.revision || 0) + 1;
     if (msg.m === "resync") { resync(c, sub); return; }
     var el = document.getElementById(sub.el);
     if (!el) return;
     var after = window.PlumeMotion?.beforeSwap?.(el, true);
-    if (msg.m === "append") el.insertAdjacentHTML("beforeend", msg.html);
-    else el.innerHTML = msg.html;
+    if (msg.m === "rows") {
+      if (!patchRows(el, sub, msg.edits)) {
+        // A local edit or a partial swap invalidated our baseline. The
+        // new stream always starts with a private, authorized snapshot.
+        if (after) after();
+        if (c.es) c.es.close();
+        c.es = null;
+        retry(c, open);
+        return;
+      }
+    } else if (msg.m === "append") el.insertAdjacentHTML("beforeend", msg.html);
+    else {
+      el.innerHTML = msg.html;
+      sub.nodes = null;
+      if (msg.count === el.children.length) {
+        sub.nodes = Array.from(el.children);
+      }
+    }
     trim(el, sub.keep);
     if (after) after();
     el.dispatchEvent(new CustomEvent("plume:live", { bubbles: true, detail: { sub: msg.s, mode: msg.m } }));
