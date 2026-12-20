@@ -51,6 +51,6 @@ from plume.chirp_plugin import route_app
 app = route_app("examples/routes/store", managed_assets="bundle")
 ```
 
-The loader in the development checkout tells Perch which folder is mounted. Use a Chirp version that collects loader resources. Review the entire folder for files you intend to distribute. A useful offline check is to open a product detail page in the installed app. That one visit exercises the route, the layout and the product JSON.
+The loader in Plume 0.4.0 tells Perch which folder is mounted. Use a Chirp version that collects loader resources. Review the entire folder for files you intend to distribute. A useful offline check is to open a product detail page in the installed app. That one visit exercises the route, the layout and the product JSON.
 
 If a change made by one person should appear on someone else’s open page, [connect a live subscription](/docs/live/).

@@ -10,10 +10,10 @@ Plume builds an **application graph** to help answer questions like these. It co
 
 ## Set up the examples
 
-The graph command was added after Plume 0.3.2. Use Python 3.14 or later, a virtual environment and a trusted [Plume checkout](https://github.com/lbliii/plume). Run these commands from the checkout root.
+The graph command ships with Plume 0.4.0. Use Python 3.14 or later in a virtual environment. To follow along with the run monitor, start in the root of the [example repository](https://github.com/lbliii/plume).
 
 ```sh
-python -m pip install -e .
+python -m pip install "plume-pages>=0.4.0"
 python -m plume graph examples/live/runs --focus Run.status --brief
 ```
 
