@@ -95,6 +95,7 @@ function setup(mode, trace, fields, stopAtSchema) {
         return {values(entry) {
           assert.deepEqual(entry, {userId: 7, teamId: 9, action: "updated", ipAddress: ""});
           record("audit");
+          if (mode === "audit-failure") throw new Error("simulated audit failure");
         }};
       }
     }}
@@ -174,6 +175,24 @@ async function main() {
   await replay("anonymous", valid, "unauthenticated", ["viewer"]);
   await replay("wrong-password", valid, "wrong-password", early);
   await replay("no-team", valid, "updated", update);
+  if (process.argv[6] === "--contrast") {
+    // Count only. Never log a submitted value or the original response.
+    let rejected = 0, returnedInputs = 0;
+    for (const probe of guards.cases.filter(p => !p.accept)) {
+      const {updatePassword} = setup("member", [], probe.form, false);
+      const result = await updatePassword({}, submit(probe.form));
+      assert.ok(result.error);
+      rejected++;
+      if (Object.entries(probe.form).some(([k,v]) => result[k] === v)) returnedInputs++;
+    }
+    // These are calls observed on the stub, not a database commit trace.
+    const calls = [];
+    const broken = setup("audit-failure", calls, valid.form, false);
+    await assert.rejects(broken.updatePassword({}, submit(valid.form)), /simulated audit failure/);
+    assert.deepEqual(calls, [...update, "audit"]);
+    console.log(JSON.stringify({rejected, returnedInputs, auditFailureCalls: calls}, null, 2));
+    return;
+  }
   console.log(JSON.stringify({schemaInputs: schemas.cases.length, flows}, null, 2));
 }
 
