@@ -37,6 +37,10 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           name: verified-site
           path: public
+      - name: Include Search Console verification in the Pages artifact
+        run: |
+          printf '%s\n' 'google-site-verification: google5f2426d7aeb66519.html' > "public/google5f2426d7aeb66519.html"
+
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: public

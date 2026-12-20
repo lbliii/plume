@@ -1,12 +1,27 @@
 ---
-title: Review two edits
-description: Run one command to see why changing a link on a journal entry also changes the home page.
+title: "See which pages change after a template edit with Plume"
+nav_title: "Review two edits"
+description: "Compare a shared header edit with a local change in a Python site. Review affected URLs before publishing either draft."
 weight: 30
 ---
 
 You’ve changed a link at the top of a journal entry. Before you publish, do you need to check the home page too?
 
 [Compare the edits in your browser](https://lbliii.github.io/plume/#study), or run the same reviews yourself.
+
+## Which pages need review?
+
+Both changes start from the same Plume project. The first edit touches a
+shared component. The second changes only the entry.
+
+| Draft | File supplying the content | Affected URLs |
+| --- | --- | --- |
+| `header.plume-edit` | `_components/masthead.plume` | `/` and `/field` |
+| `entry.plume-edit` | `field/page.plume` | `/field` |
+
+Use the URL list as your browser checklist before approving the edit.
+The review command reads a Plume project and its draft. To compare two
+arbitrary deployed websites, use a site comparison tool instead.
 
 ## Get the journal
 
