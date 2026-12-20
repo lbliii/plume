@@ -25,7 +25,7 @@ button:hover {color:var(--accent)}
 [data-theme=dark] .brand img {filter:brightness(1.8)}
 .mast a,footer a {color:var(--ink)}
 nav a[aria-current] {color:var(--accent)}
-#theme {background:transparent;border:0;font-size:1.4rem;padding:.15em}
+#theme {background:transparent;border:0;font-size:1.4rem;min-width:40px;min-height:44px;padding:0}
 .btn,.mast .btn {display:inline-block;color:var(--bg);background:var(--ink);padding:.84em 1.38em;border-radius:2rem;font-weight:550}
 .btn:hover {background:var(--accent);text-decoration:none}
 .small {font-size:.9rem;padding:.62em 1.1em}
@@ -64,6 +64,7 @@ p {color:var(--soft);text-wrap:pretty}
 .study .facts code {overflow-wrap:anywhere}
 #reason {color:var(--ink)}
 .steps pre {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);background:var(--tint);padding:.7rem .9rem;border-radius:8px}
+.package {white-space:nowrap}
 .steps article {min-width:0}
 
 .band,footer,.guide {border-top:1px solid var(--line);padding:4.3rem 0}
@@ -115,6 +116,7 @@ footer {padding:2rem 0;border-bottom:none;flex-wrap:wrap}
   .mast,nav {gap:.8rem;font-size:.86rem}
 }
 @media (max-width:690px) {
+  .mast .btn {min-height:44px;display:inline-flex;align-items:center}
   .mast nav {gap:.35rem;font-size:clamp(.76rem,3.6vw,.94rem)}
   .mast {flex-wrap:wrap;padding:14px 0;gap:.7em}
   nav {order:4;width:100%;justify-content:space-between}
@@ -136,4 +138,10 @@ footer {padding:2rem 0;border-bottom:none;flex-wrap:wrap}
   footer {gap:.85em}
   footer span {display:none}
   .opening,.study {min-width:0}
+}
+
+@media (max-width:370px) {
+  .mast {gap:.25rem}
+  .mast .btn {font-size:.8rem;padding-inline:.7rem}
+  .mast .brand {gap:.16em;font-size:1.16rem}
 }

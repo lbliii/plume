@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from typing import NamedTuple
 from urllib.parse import urlsplit
 
-from plume import Page, analyze, local, motion
+from plume import Page, __version__, analyze, local, motion
 from plume.enhance import runtime_source
 from plume.analysis import analyze_app, html_report
 from plume.delivery import build_optimized
@@ -376,7 +376,7 @@ def main(out, gilded=None):
         "how": "How it works",
         "docs": "Two-edit tutorial",
     }.items():
-        rendered = page.render_document({"screen": screen})
+        rendered = page.render_document({"screen": screen, "release": __version__})
         if screen == "index":
             rendered = rendered.replace("<!-- review motion -->", motion.inline(timeline=True))
         if screen == "motion":

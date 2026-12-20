@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
+from plume import __version__
 from plume.edit import review
 
 
@@ -141,6 +142,21 @@ def check(browser, out):
 
     page.set_viewport_size({"width": 375, "height": 865})
     visit("index.html")
+    page.set_viewport_size({"width": 320, "height": 800})
+    assert page.locator(".mast").evaluate(
+        """mast => {
+          const box = s => mast.querySelector(s).getBoundingClientRect();
+          return box('.brand').bottom > box('.btn').top && box('.btn').bottom <= box('nav').top;
+        }"""
+    )
+    page.set_viewport_size({"width": 375, "height": 865})
+    assert __version__ in page.inner_text(".intro .kicker")
+    assert page.inner_text("footer span") == __version__
+    page.evaluate("localStorage.setItem('fura-theme','oled')")
+    page.reload()
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+    page.click("#theme")
+    assert page.evaluate("localStorage.getItem('fura-theme')") == "light"
     assert page.locator("#study a[download]").get_attribute("href") == "try-plume.zip"
     assert page.inner_text("#count") == "1 of 2"
     assert page.inner_text("#owner") == "field/page.plume"

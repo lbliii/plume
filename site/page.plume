@@ -9,6 +9,11 @@ type = "str"
 input = true
 default = "index"
 
+[release]
+type = "str"
+input = true
+default = ""
+
 @layout
 <link rel="stylesheet" href="site.css">
 <link rel="icon" href="mark.svg">
@@ -32,7 +37,7 @@ default = "index"
 <section class="intro">
   <div class="veil" aria-hidden="true"></div>
   <div class="opening">
-    <div class="kicker"><i></i> Plume 0.3 &nbsp; / &nbsp; Python 3.14+</div>
+    <div class="kicker"><i></i> Plume {{ release }} &nbsp; / &nbsp; Python 3.14+</div>
     <h1>Which pages will<br><em>this edit change?</em></h1>
     <p>Plume builds web pages with Python. Edit a line in a draft and see which pages change before you publish.</p>
     <div class="actions"><a class="btn" href="#try">Try it with Python &nbsp; ↓</a></div>
@@ -55,8 +60,8 @@ default = "index"
   <h2>Run the same review with Python</h2>
   <div class="steps">
     <article><h3>Get the journal</h3><p>The download includes both drafts and the original site. Unzip it and open a terminal in the folder that contains <code>README.txt</code>.</p><a href="try-plume.zip" download>Download the journal (ZIP) ↓</a></article>
-    <article><h3>Install Plume</h3><p>Use a Python 3.14 or later virtual environment.</p><pre>python -m pip install plume-pages</pre></article>
-    <article><h3>Check the header</h3><pre>plume review fieldnotes header.plume-edit</pre><p>Look for <code>views</code>. You’ll see <code>/</code> for home and <code>/field</code> for the entry.</p><a href="https://lbliii.github.io/plume/docs/review/#approve-the-affected-routes">Save a reviewed copy →</a></article>
+    <article><h3>Install Plume</h3><p>Use a Python 3.14 or later virtual environment.</p><pre>python -m pip install <span class="package">plume-pages</span></pre></article>
+    <article><h3>Check the header</h3><pre>plume review fieldnotes <span class="package">header.plume-edit</span></pre><p>Look for <code>views</code>. You’ll see <code>/</code> for home and <code>/field</code> for the entry.</p><a href="https://lbliii.github.io/plume/docs/review/#approve-the-affected-routes">Save a reviewed copy →</a></article>
   </div>
   <a href="docs.html#start">Run these reviews offline →</a>
 </section>
@@ -124,19 +129,19 @@ plume migrate tests/fixtures/gilded/website.plume</pre>
   <a href="gallery.html#fieldnotes/owners">See a chart stylesheet traced to one component →</a>
 </section>
 {% else %}
-<section class="lead"><div class="kicker">Offline workshop / Plume 0.3</div><h1>Make your <em>first edit.</em></h1>
+<section class="lead"><div class="kicker">Offline workshop / Plume {{ release }}</div><h1>Make your <em>first edit.</em></h1>
 <p>Change the words at the top of a journal entry. Will readers see the change on the home page too?</p></section>
 <section class="guide" id="start">
   <h2>Open the journal</h2>
   <p><a href="try-plume.zip" download>Download the journal and two drafts (ZIP)</a>. Unzip the file. Open a terminal in the folder with <code>README.txt</code>. If you need Plume, install it in a Python 3.14 or later virtual environment. After installation, you can do the rest offline.</p>
-  <pre>python -m pip install plume-pages</pre>
+  <pre>python -m pip install <span class="package">plume-pages</span></pre>
   <h2>Change the entry heading</h2>
   <p>The first draft changes “First light.” to “Daybreak.”</p>
   <pre>plume review fieldnotes entry.plume-edit</pre>
   <p>Under <code>views</code> you’ll see <code>/field</code>. Only the entry changes. Under <code>owners</code> you’ll see the file that supplies the heading, <code>field/page.plume</code>.</p>
   <h2>Change the site header</h2>
   <p>The second draft changes “Ridge journal” to “Trail journal” in the link back home.</p>
-  <pre>plume review fieldnotes header.plume-edit</pre>
+  <pre>plume review fieldnotes <span class="package">header.plume-edit</span></pre>
   <p>This time the source is <code>_components/masthead.plume</code>. Both pages use that file. To save the change in a new folder called <code>candidate</code>, name both pages.</p>
   <pre>plume review fieldnotes header.plume-edit --owner _components/masthead.plume --view / --view /field --out candidate
 plume check candidate</pre>
@@ -153,4 +158,4 @@ plume check candidate</pre>
 </section>
 {% end %}
 </main>
-<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>0.3</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="https://lbliii.github.io/plume/docs/">Docs</a></footer>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="26" alt="">Plume</a><span>{{ release }}</span><a href="how.html">Workflow</a><a href="gallery.html">Gallery</a><a href="https://lbliii.github.io/plume/docs/">Docs</a></footer>
