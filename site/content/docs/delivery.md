@@ -42,3 +42,13 @@ plume analyze suggested --compare before.json --json
 ```
 
 A larger build and a slower page are different observations. Build bytes count files on disk. Encoded totals estimate their compressed sizes. A returning visitor may already have the largest file in the browser cache. Use the network panel to check that visit and [delivery budgets](https://github.com/lbliii/plume/blob/master/docs/analysis.md) to catch growth in the files you generate.
+
+## Check the homepage on wide screens
+
+With the [browser tools](https://github.com/lbliii/plume/blob/master/docs/browser.md) installed, run this on a trusted local project.
+
+```sh
+plume analyze suggested --browser --route /
+```
+
+After measuring the current and optimized builds, Plume widens the browser from 1440 to 5120 CSS pixels. If a heading splits a word, leaves punctuation on a line by itself or gains lines, the report names the affected build and width. Check the padding on both columns if the report says one got narrower. The command exits with a failure status and keeps the timing results.

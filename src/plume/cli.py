@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     output.add_argument("--html", action="store_true")
     an.add_argument("--route", help="focus the report on a concrete URL")
     an.add_argument("--why", help="explain a source path or published URL")
-    an.add_argument("--browser", action="store_true", help="execute trusted static pages in local Chromium")
+    an.add_argument("--browser", action="store_true", help="measure trusted pages in Chromium and check wide desktop layouts")
     an.add_argument("--mobile", action="store_true", help="use a phone viewport with --browser")
     an.add_argument("--samples", type=int, default=1, help="cold samples per build with --browser (1 to 9)")
     an.add_argument("--compare", type=Path, help="prior analysis JSON")

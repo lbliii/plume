@@ -9,6 +9,7 @@ from zipfile import ZipFile
 from playwright.sync_api import sync_playwright
 
 from plume import __version__
+from plume.browser import check_wide_layout
 from plume.edit import review
 
 
@@ -169,6 +170,7 @@ def check(browser, out):
     page.locator("#picks .thumb").first.scroll_into_view_if_needed()
     page.wait_for_selector("#picks iframe[src]")
     page.set_viewport_size({"width": 1280, "height": 720})
+    check_wide_layout(page)
     assert page.locator("#marks span").all_text_contents() == ["Changed", "Changed"]
     assert page.inner_text("#new").endswith("Trail journal")
     page.get_by_role("button", name="Entry heading", exact=True).click()

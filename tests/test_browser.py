@@ -8,6 +8,7 @@ from plume.browser import (
     check_in_view,
     check_stacked,
     check_viewport,
+    check_wide_layout,
     click_stable,
 )
 
@@ -54,6 +55,59 @@ def test_separate_rows(page):
     check_in_view(rows[0])
     with pytest.raises(BrowserCheckError, match="not visible"):
         check_in_view(page.locator("missing"))
+
+
+@pytest.mark.parametrize(
+    ("heading", "width", "problem"),
+    [
+        ("Markdown,<br><em>unfolded.</em>", "8.5ch", "stranded punctuation"),
+        ("Render HTML<br>with Python.", "4ch", "splits word"),
+        ("Which pages will<br>this edit change?", "13ch", "grew from 2 lines"),
+    ],
+)
+def test_wide_layout_detects_breaks_without_document_overflow(page, heading, width, problem):
+    page.set_content(f"""
+        <style>
+          h1 {{ font: 32px/1 monospace; overflow-wrap: anywhere; width: 25ch }}
+          @media (min-width: 2048px) {{ h1 {{ width: {width} }} }}
+        </style><h1>{heading}</h1>
+    """)
+    original = page.viewport_size
+    with pytest.raises(BrowserCheckError, match=r"2048px.*" + problem):
+        check_wide_layout(page)
+    assert page.viewport_size == original
+
+
+def test_wide_layout_measures_grid_content_inside_padding(page):
+    page.set_content("""
+        <style>
+          main {display:grid; grid-template-columns:1fr 1fr}
+          aside {min-width:0; padding-inline:max(40px, (100vw - 1280px)/2)}
+        </style>
+        <main><div><h1>Title</h1></div><aside>Demo</aside></main>
+    """)
+    with pytest.raises(BrowserCheckError, match=r"1920px.*aside narrowed.*1440px"):
+        check_wide_layout(page)
+
+
+def test_wide_layout_ignores_hidden_text_and_allows_deliberate_lines(page):
+    page.set_content("""
+        <h1 style="max-width:600px">Markdown,<br><em>unfolded.</em></h1>
+        <h1 hidden>Hidden<br>,</h1>
+        <h1><span class="sr">Hidden<br>,</span><svg aria-hidden="true"></svg></h1>
+        <div style="overflow:auto"><div style="width:6000px">Scrollable</div></div>
+    """)
+    original = page.viewport_size
+    check_wide_layout(page)
+    assert page.viewport_size == original
+    with pytest.raises(ValueError, match="increasing"):
+        check_wide_layout(page, (2048, 1440))
+
+
+def test_wide_layout_catches_clipped_headline(page):
+    page.set_content('<div style="overflow:clip;width:32px"><h1>Markdown,</h1></div>')
+    with pytest.raises(BrowserCheckError, match="h1 text is clipped"):
+        check_wide_layout(page)
 
 
 def test_contrast_is_measured_or_explicitly_unverified(page):

@@ -103,6 +103,12 @@ The optimizer checks combined encoded cost, including the longer HTML references
 
 ## Browser measurements
 
+Desktop runs also [check wide layouts](browser.md#check-a-homepage-on-wide-screens)
+on each selected route in both builds. The check runs once per build after the
+last timing sample. A layout failure returns a nonzero status and includes the
+build, route and width in the report alongside the timings. Mobile runs keep
+the phone viewport.
+
 From a checkout, install the browser extra and Chromium. The examples
 use a Gilded route. Substitute an existing path when testing your own
 site. Sampling runs the site's scripts, so use a trusted project.

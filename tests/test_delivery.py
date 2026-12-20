@@ -154,6 +154,23 @@ def test_analyze_browser_opt_in(tmp_path, capsys):
     assert "--browser" in json.loads(capsys.readouterr().out)["error"]
 
 
+def test_analyze_browser_reports_wide_breaks_with_timing_evidence(tmp_path, capsys):
+    pytest.importorskip("playwright.sync_api")
+    (tmp_path / "page.plume").write_text(
+        '@plume 1\ntitle = "Home"\n@layout\n'
+        '<h1 style="font:32px monospace;width:8.5ch;overflow-wrap:anywhere">Markdown,</h1>'
+    )
+    assert main(["analyze", str(tmp_path), "--browser", "--json"]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert not report["ok"]
+    for variant in ("current", "optimized"):
+        assert any(
+            message.startswith(f"{variant} / at 1440px") and "stranded punctuation" in message
+            for message in report["diagnostics"]
+        )
+        assert report["browser"]["routes"]["/"][variant]["median"]["requests"] == 1
+
+
 def test_cold_browser_sample(tmp_path):
     pytest.importorskip("playwright.sync_api")
     src = tmp_path / "app"
