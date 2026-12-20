@@ -14,6 +14,7 @@ function scan(path, text) {
   const line=n=>file.getLineAndCharacterOfPosition(n.getStart(file)).line+1;
   const fn=n=>n && (ts.isFunctionDeclaration(n)||ts.isFunctionExpression(n)||ts.isArrowFunction(n));
   const evidence=require("./_graph_evidence.cjs")(ts,file,line);
+  const policy=require("./_graph_policy.cjs")(ts,file,line);
   const contracts=require("./_graph_contracts.cjs")(ts,file,line);
   function source(n){
     return n && ts.isCallExpression(n) && n.expression.getText(file)==="require" ? literal(n.arguments[0]) : null;
@@ -60,7 +61,8 @@ function scan(path, text) {
       ts.forEachChild(x,walk);
     }
     walk(n.body);
-    defs.push({name,line:line(n),start:n.body.getStart(file),end:n.body.end,renders,sql,calls,jsx,orm,argumentsByCall,async,localServer,wrapper,schema,guard:contracts.guard(n),comparisons:contracts.comparisons(n,schema)});
+    const guard=contracts.guard(n), comparisons=contracts.comparisons(n,schema);
+    defs.push({name,line:line(n),start:n.body.getStart(file),end:n.body.end,renders,sql,calls,jsx,orm,argumentsByCall,async,localServer,wrapper,schema,guard,comparisons,policy:policy(n,schema,guard,comparisons)});
   }
   function register(n){
     const e=n.expression;

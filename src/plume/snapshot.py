@@ -125,6 +125,8 @@ def snapshot(graph):
             actions[identity] = dict(
                 name=node["name"], effects=_effects(graph, key), validation=None
             )
+            if key in graph.policies:
+                actions[identity]["policy"], evidence[identity]["policy"] = graph.policies[key]
             if validation:
                 actions[identity]["validation"] = dict(
                     transport="form-data",

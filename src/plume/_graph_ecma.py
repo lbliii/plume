@@ -286,7 +286,7 @@ def discover(graph, names, read, resolve, *, entry=None):
     from plume._graph_actions import Actions
 
     orm = Drizzle(graph, rows, binding)
-    actions = Actions(graph, rows, defs, binding) if next_project else None
+    actions = Actions(graph, rows, defs, binding, orm) if next_project else None
 
     def trace(site, owner, seen):
         if site in seen:

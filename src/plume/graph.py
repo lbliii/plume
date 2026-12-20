@@ -60,6 +60,7 @@ class ApplicationGraph:
         self.template_scopes = defaultdict(set)
         self._script_spans = {}
         self.validation = {}
+        self.policies = {}
         self.form_controls = {}
         self._links = []
         self._named_links = []
