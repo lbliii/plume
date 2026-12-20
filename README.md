@@ -32,6 +32,8 @@ The journal is still untouched. [Try your own edit or save a reviewed copy](http
 If [a screenshot misses a changed link name](https://lbliii.github.io/plume/docs/review/#why-a-screenshot-misses-an-accessible-name-change), compare what a screen reader receives.
 [Trace problems in the served page](https://lbliii.github.io/lbliii/python-web-troubleshooting/).
 
+[Compare accessible names](https://lbliii.github.io/lbliii/accessible-name-comparison/) · [Download the Python example](https://lbliii.github.io/lbliii/assets/labs/plume.zip)
+
 ## Render your first page
 
 You can start a new site with one file. Save this as `ridge.plume`.

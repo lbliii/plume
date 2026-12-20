@@ -171,6 +171,8 @@ If you already test with Playwright, an [ARIA snapshot](https://playwright.dev/d
 can check the name alongside your screenshot. Use the two routes in
 the review report to decide where to run that check.
 
+[Compare two versions of a button](https://lbliii.github.io/lbliii/accessible-name-comparison/) with identical visible text. Edit just the `aria-label` and check which name changes. The Python download renders both versions with Plume.
+
 ## Review options
 
 | Flag | When to use it |
