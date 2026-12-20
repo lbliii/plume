@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SOURCE = Path(sys.argv[1]).resolve()
 assert not sys._is_gil_enabled()
-reference = json.loads((ROOT / "snapshot.json").read_text())
+reference = json.loads((ROOT / "policy-snapshot.json").read_text())
 trials = []
 
 
@@ -30,7 +30,7 @@ def sample(folder, rescan):
         raw = run(folder, "plume", "snapshot", str(SOURCE))
         (folder / "app.json").write_bytes(raw)
     else:
-        shutil.copyfile(ROOT / "snapshot.json", folder / "app.json")
+        shutil.copyfile(ROOT / "policy-snapshot.json", folder / "app.json")
     for target, options in [
         ("test_replacement.py", ()),
         ("test_relationships.py", ("--cross-field",)),

@@ -30,6 +30,10 @@ python tests/graph_saas_replacement.py "$work/cases.json" "$work/guards.json" "$
 
 The last command compares a handwritten decision model with eight observed scenarios. Its inputs are the synthetic form and simulated viewer state. It also checks that the comparator detects three deliberately changed operation traces. No passwords, sessions or database connections are required.
 
+## Inspect the new behavioral snapshot
+
+The [policy snapshot](policy-snapshot.json) adds automatically inferred viewer checks, credential checks, write conditions and transaction evidence. The earlier [snapshot](snapshot.json) stays unchanged for the original reconstruction. The current scanner and timing harness use the expanded representation. The archived timings describe the original run. Both versions generate identical form tests.
+
 ## Repeat the source measurements
 
 Use a clean [pinned checkout](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361) as `SOURCE`, Node 24 and free-threaded Python 3.14. Keep the shell variables from above.

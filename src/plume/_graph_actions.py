@@ -2,9 +2,11 @@
 
 from collections import defaultdict
 
+from plume._graph_policy import infer
+
 
 class Actions:
-    def __init__(self, graph, rows, defs, binding):
+    def __init__(self, graph, rows, defs, binding, orm):
         self.graph = graph
         self.defs = defs
         self.binding = binding
@@ -47,6 +49,10 @@ class Actions:
                             guard_line=guard,
                             comparisons=body["comparisons"],
                         )
+                        if not body["schema"]["partial"]:
+                            policy = infer(file, body, wrapper, defs, orm)
+                            if policy:
+                                graph.policies[node] = policy
                         if body["schema"]["partial"]:
                             graph.gap(node, "unsupported schema field or refinement")
                     else:

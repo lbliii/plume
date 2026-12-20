@@ -792,3 +792,16 @@ The first stage sends the 47 generated inputs through the original validation wr
 The Python example receives the input and simulated environment separately from expected results. It compares decisions and requested operations. The scenarios and the Python port are authored by hand. Only the form probes are generated. This does not verify real authentication, database atomicity, browser behavior or complete application equivalence.
 
 The replay also challenges the comparison with three deliberately incorrect traces. Dropping the audit event, updating a different viewer and writing after rejection must each be detected even if the user-visible result stays the same.
+
+### Recover viewer and write policies
+
+For supported Next.js actions the ordinary snapshot command now adds an optional `behavior.actions[id].policy` and corresponding `evidence[id].policy` locations. These are static inferences for review. Never treat a missing policy as permission or use the scanner as an authorization mechanism.
+
+- **Viewer.** Follow the validation wrapper's early rejection and callback arguments. Require a cookie, a verified payload, an expiry check and a Drizzle lookup by the payload's user ID excluding deleted users. No session value, key or error text enters the snapshot.
+- **Order.** Record the viewer check before validation, the input credential checked against the viewer's stored hash, then comparisons and writes for supported callbacks. A direct Zod object strips unrecognized fields. Length is measured in UTF-16 units.
+- **Writes.** Resolve identifiers to the actual database and columns. Follow a direct ID equality to the viewer, a field through a recognized password hash helper, and an optional membership lookup into a helper that skips insertion for a missing team.
+- **Transactions.** A shared explicit transaction callback handle is evidence of requested atomicity. Awaiting a group of promises only establishes scheduling. A helper writing through an unrelated handle does not inherit a transaction. Unresolved write groups are null. The failure outcome, isolation level and session changes remain open questions.
+
+The recognizers intentionally cover a narrow set of TypeScript syntax, standard named imports and helper shapes. They do not evaluate projects, resolve arbitrary higher-order functions, infer role grants, verify a token at scan time or establish deployed database behavior. The generated cases from `plume contracts` continue to cover form validation only.
+
+The pinned [policy snapshot](../experiments/saas/policy-snapshot.json) preserves the original [form snapshot](../experiments/saas/snapshot.json) and adds only policy and its evidence. Run `python -m pytest tests/test_graph_policy.py` with the compiler configured to exercise renamed imports, a changed viewer predicate, masked helpers, an explicit transaction and a write that escapes its handle.
