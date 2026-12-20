@@ -248,3 +248,43 @@ def test_insert_default_is_the_only_snapshot_change():
         sources = current["evidence"][name]["policy"]["transaction"]["writes"]
         assert sources[1].pop("defaults")["ip_address"]["line"] > 0
     assert current == json.loads((root / "policy-snapshot.json").read_bytes())
+
+
+def test_control_condition_matches_its_own_action(inspect_policy, tmp_path):
+    view = tmp_path / "app/page.tsx"
+    source = """import {change} from './action'
+    export default function Page(){
+      const editor = viewer?.role === 'owner'
+      return <form action={change}><button disabled={!editor}>Save</button></form>
+    }"""
+    view.write_text(source)
+    inspect_policy()
+
+    def review():
+        return build(tmp_path).snapshot()["consistency"]["by_reason"]
+
+    assert review() == {"role-control-without-observed-check": 1}
+    inspect_policy(
+        ACTION.replace(
+            "const ok=", "if(account.role!=='owner') return {error:true}; const ok="
+        )
+    )
+    assert not review()
+    inspect_policy()
+    view.write_text(source.replace("disabled={!editor}", "disabled={pending}"))
+    assert not review()
+
+
+def test_awaited_insert_before_conditional_rejection(inspect_policy, tmp_path):
+    insert = "await database.insert(events).values({a:1})"
+    lookup = "const rows=await database.select().from(links).where(same(links.userId,account.id))"
+    check = "if(!rows.length) return {error:true}"
+
+    def reasons(block):
+        inspect_policy(ACTION.replace("const ok=", block + "; const ok="))
+        return build(tmp_path).snapshot()["consistency"]["by_reason"]
+
+    assert reasons(f"{insert}; {lookup}; {check}") == {"write-before-rejection": 1}
+    assert not reasons(f"{lookup}; {check}; {insert}")
+    assert not reasons(f"if(next){{{insert}}}; {lookup}; {check}")
+    assert not reasons(f"{insert}; {lookup}; const cb=()=>{{{check}}}")

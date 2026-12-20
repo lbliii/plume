@@ -63,6 +63,22 @@ def main():
             warm = [trial() for _ in range(60)]
             g = build(clean)
             assert actual(g) == actual(build(root))
+    snapshot = g.snapshot()
+    if not args.baseline:
+        expected = {
+            ("form-text-to-number", "removeTeamMember"),
+            ("role-control-without-observed-check", "inviteTeamMember"),
+            ("trial-duration", "checkoutAction"),
+            ("write-before-rejection", "signUp"),
+        }
+        observed = {
+            (f["reason"], f.get("action", "").removeprefix("server_action:"))
+            for f in snapshot["review"]
+        }
+        if expected - observed:
+            raise SystemExit(
+                f"Missing starter contradictions: {sorted(expected - observed)}"
+            )
     reference = labels(root)
     results = score(g, reference)
     if args.graph:
@@ -77,6 +93,7 @@ def main():
         warm=warm,
         summary=g.summary(),
         coverage=results,
+        consistency=snapshot.get("consistency"),
         gaps=sorted(g.gaps),
     )
     if args.output:

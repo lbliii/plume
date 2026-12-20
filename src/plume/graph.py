@@ -62,6 +62,10 @@ class ApplicationGraph:
         self.validation = {}
         self.policies = {}
         self.form_controls = {}
+        self.route_forms = {}
+        self.request_fields = {}
+        self.form_models = {}
+        self.portable = {}
         self._links = []
         self._named_links = []
         self.theme_roots = []

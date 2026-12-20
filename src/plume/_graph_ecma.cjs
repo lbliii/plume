@@ -4,7 +4,7 @@ const ts = require(process.argv[2]);
 const lines = require("node:readline").createInterface({input:process.stdin});
 const verb = /^(get|post|put|patch|delete|head|options)$/;
 const literal = n => n && ts.isStringLiteralLike(n) ? n.text : null;
-function scan(path, text) {
+function scan(path, text, nextProject) {
   const file=ts.createSourceFile(path,text,ts.ScriptTarget.Latest,true);
   if (file.parseDiagnostics.length) return {error:true};
   const imports=[],defs=[],routes=[],mounts=[],schema=[],issues=[],exports=[];
@@ -14,7 +14,7 @@ function scan(path, text) {
   const line=n=>file.getLineAndCharacterOfPosition(n.getStart(file)).line+1;
   const fn=n=>n && (ts.isFunctionDeclaration(n)||ts.isFunctionExpression(n)||ts.isArrowFunction(n));
   const evidence=require("./_graph_evidence.cjs")(ts,file,line);
-  const portable=process.argv[3]==="portable" ? require("./_graph_portable.cjs")(ts,file,line) : null;
+  const portable=nextProject || process.argv[3]==="portable" ? require("./_graph_portable.cjs")(ts,file,line) : null;
   const policy=require("./_graph_policy.cjs")(ts,file,line);
   const contracts=require("./_graph_contracts.cjs")(ts,file,line);
   function source(n){
@@ -164,7 +164,7 @@ function scan(path, text) {
 }
 lines.on("line",line=>{
   try {
-    const rows=JSON.parse(line).map(([name,body])=>scan(name,body));
+    const rows=JSON.parse(line).map(([name,body,next])=>scan(name,body,next));
     process.stdout.write(JSON.stringify(rows)+"\n");
   }catch{
     process.stdout.write("null\n");

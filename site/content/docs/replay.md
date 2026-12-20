@@ -94,6 +94,32 @@ This compares a selected set of requests with the pinned TypeScript handlers and
 
 [Explore the snapshot, both builds and the replay](https://github.com/lbliii/plume/tree/master/docs/experiments/starter).
 
+## Can Plume find disagreements before a rewrite?
+
+Every new application snapshot now compares the evidence it can join. The checks run during both a normal export and a portable export. They use the static graph without running the application. The original blind inputs above remain frozen.
+
+```sh
+python -m plume snapshot path/to/app > snapshot.json
+python -c 'import json; s=json.load(open("snapshot.json")); print(s["consistency"]); print(*s["review"], sep="\n")'
+```
+
+The pinned starter produced evidence for all four issues we looked for. We developed the rules with these examples in mind, so this is a regression benchmark. It cannot estimate accuracy on an unfamiliar app.
+
+| What disagrees | What the snapshot can establish |
+| --- | --- |
+| Membership ID | An HTML form sends text to a strict number validator. |
+| Signup | An awaited user insert comes before a lookup whose missing result rejects signup. Whether a transaction rolls back needs runtime evidence. |
+| Invitations | The controls check for an owner. Plume found a viewer gate on the write and could not establish an equivalent owner check. A separate policy layer can change this conclusion. |
+| Trial duration | Both price cards fall back to seven days. Their checkout action reaches a helper that requests fourteen. Live price metadata can replace the fallback. |
+
+There was another discrepancy. The login form limits email to 50 characters while validation allows 255. A stricter UI can be deliberate.
+
+Each entry in `review` gives a reason, source locations, a confidence label and a follow-up. The `consistency.coverage` section records how much evidence the checker could join. A form counts as compared when at least one name matches a handler or declared model, or a required input is missing from a statically readable form. Other checks have their own counts. Read zero findings alongside those counts and the snapshot gaps.
+
+On Chirp projects, Plume follows literal Kida and Plume form targets, file-based page submissions, named actions, direct request reads and local dataclass-backed form declarations. It separates submit buttons that select an action from fields in the payload. It can also spot equal-looking limits that count differently. In Chromium, an emoji at the end of an otherwise full text input can exceed the browser limit when Python's `len` still fits.
+
+The rule families vary by adapter. The Next.js comparisons use a trusted TypeScript compiler, resolved actions and supported Drizzle, Zod and Stripe patterns. Dynamic templates, indirect validation, external policy and transaction boundaries can remain unresolved. [Read the comparison guide](https://github.com/lbliii/plume/tree/master/docs/experiments/starter#automatic-consistency-review).
+
 ## How much work did reuse save?
 
 We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.
