@@ -141,7 +141,11 @@ def requests(probe, mode, node, doc, role, ranks):
 def verify(graph, state):
     root = Path.cwd()
     config = load_docs_config(root / "app/docs.yaml")
-    mounts = load_mounts(config.mounts_path, repo_root=root)
+    mounts = (
+        config.mounts
+        if hasattr(config, "mounts")
+        else load_mounts(config.mounts_path, repo_root=root)
+    )
     if any(m.source.provider == "git" for m in mounts):
         raise ValueError("local catalog benchmark only")
 

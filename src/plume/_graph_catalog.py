@@ -340,19 +340,36 @@ def _routes(graph, app, source, mount, prefix, entries):
 
 
 def discover(graph, theme, sources):
-    path = theme.directory.parent / "mounts.yaml"
+    config = theme.directory.parent / "docs.yaml"
+    legacy = theme.directory.parent / "mounts.yaml"
+    text = theme.read(str(config)) if str(config) in theme.files else None
+    # Only inspect a literal top-level declaration. Other site configurations
+    # don't require PyYAML for catalog discovery.
+    inline = text and re.search(
+        r"""^(?:mounts|'mounts'|"mounts")[ \t]*:(?=\s|$)""", text, re.MULTILINE
+    )
+    path = config if inline else legacy
     if str(path) not in theme.files:
         return
-    owner = graph.node("file", str(path), file=str(path))
     try:
         import yaml
     except ImportError:
+        owner = graph.node("file", str(path), file=str(path))
         graph.gap(owner, "catalog metadata requires PyYAML")
         return
     try:
-        settings = yaml.safe_load(theme.read(str(path)) or "")
+        settings = yaml.safe_load(text) if inline else None
+        # Older hosts point explicitly at the sibling file. Never resolve
+        # arbitrary paths or revive stale files after an invalid inline edit.
+        if not inline or (
+            isinstance(settings, dict) and settings.get("mounts") == "mounts.yaml"
+        ):
+            if str(legacy) in theme.files:
+                path = legacy
+                settings = yaml.safe_load(theme.read(str(path)) or "")
     except yaml.YAMLError, RecursionError:
         settings = None
+    owner = graph.node("file", str(path), file=str(path))
     if not isinstance(settings, dict) or not isinstance(settings.get("mounts"), list):
         graph.gap(owner, "invalid catalog mounts")
         return
