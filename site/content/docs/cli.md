@@ -66,5 +66,6 @@ For a route without enumerable values, pass a concrete URL with `--sample`. Jour
 ## Find the next command
 
 - [Preview an edit and approve its affected routes](/docs/review/)
+- [Check why a screenshot misses a changed link name](/docs/review/#why-a-screenshot-misses-an-accessible-name-change)
 - [Find the owner of a stylesheet and compare builds](/docs/delivery/)
 - [Serve a trusted application locally](/docs/hosting/)
