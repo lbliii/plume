@@ -8,7 +8,7 @@ one usually needs evidence from a running host. This notebook shows how
 to follow a clue and how to recognize when you've reached the end of
 what the source can tell you.
 
-Use a development checkout of Plume. These commands came after 0.3.2.
+Install Plume 0.4.0 or later and run these commands from the repository root.
 For a short walkthrough, start with [the run monitor](https://lbliii.github.io/plume/docs/graph/).
 Use the sections below to reproduce a particular result.
 
@@ -664,7 +664,7 @@ An optional design file such as `{"version":1,"palette":{"ink":"#1d1d1b"},"pages
 
 ## Experimental documentation links
 
-In a development checkout install the optional `knowledge` extra. `plume graph APP --claims GUIDE.md` links prose to the static graph. Repeat `--claims` for each page. Add `--claim-evidence facts.json` for measurements from trusted tests. No app execution or network calls occur in this mode. The result is a JSON review queue. The command exits zero only for a nonempty set of entirely supported statements.
+Install the optional `knowledge` extra with `python -m pip install "plume-pages[knowledge]>=0.4.0"`. `plume graph APP --claims GUIDE.md` links prose to the static graph. Repeat `--claims` for each page. Add `--claim-evidence facts.json` for measurements from trusted tests. No app execution or network calls occur in this mode. The result is a JSON review queue. The command exits zero only for a nonempty set of entirely supported statements.
 
 ```python
 from plume.graph import build

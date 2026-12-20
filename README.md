@@ -73,7 +73,7 @@ Use [Chirp](https://lbliii.github.io/plume/docs/hosting/) for form submissions, 
 
 ## Trace a field before editing
 
-The [application graph](https://lbliii.github.io/plume/docs/graph/) follows a field from its declaration to the pages and live updates that use it. This feature requires a development checkout. It arrived after 0.3.2.
+The [application graph](https://lbliii.github.io/plume/docs/graph/) follows a field from its declaration to the pages and live updates that use it. The graph command ships with Plume 0.4.0 and later.
 
 ## Check a rendered page
 
@@ -81,7 +81,7 @@ The [application graph](https://lbliii.github.io/plume/docs/graph/) follows a fi
 
 ## Contributing
 
-Use Kida 0.16 for new projects. Plume also tests 0.14 and 0.15. On 0.14, a filtered top-level `let` can fail inside a block or layout slot. Move the computation into typed data or upgrade.
+Use Kida 0.16.1 for new projects. Plume also tests 0.14 and 0.15. On 0.14, a filtered top-level `let` can fail inside a block or layout slot. Move the computation into typed data or upgrade.
 
 ```sh
 uv sync --extra dev --extra stack-test
