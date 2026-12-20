@@ -55,7 +55,8 @@ p {color:var(--soft);text-wrap:pretty}
 .facts {gap:.5em;font-size:.86rem;margin:.5em 0;flex-wrap:wrap}
 .facts span {color:var(--soft)}
 #marks {display:flex;gap:.55rem;margin:.6rem 0 1rem}
-#marks div {display:grid;flex:1;gap:.12em;padding:.55rem .8rem;border:1px solid var(--line);border-radius:9px}
+#marks a {color:var(--ink);display:grid;flex:1;gap:.12em;padding:.55rem .8rem;border:1px solid var(--line);border-radius:9px}
+#marks strong::after {content:" ↗";color:var(--accent)}
 #marks span {color:var(--soft);font-size:.84rem}
 #marks .changed {background:var(--tint);border-color:var(--accent)}
 #marks .changed span {color:var(--accent);font-weight:600}

@@ -25,7 +25,7 @@ uv run python site/build.py build/preview
 
 Open `build/preview/index.html` directly or serve the directory locally.
 The builder renders five screens. It runs both Field notes reviews at
-build time. The homepage shows the results and links to `try-plume.zip`,
+build time. The homepage links to both pages of each draft and to `try-plume.zip`,
 which contains the exact site and drafts used in the comparison.
 `fieldnotes.zip` still contains just the journal. If you change the example,
 check the download instructions in [try-plume.txt](try-plume.txt).

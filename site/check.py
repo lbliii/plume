@@ -158,6 +158,23 @@ def check(browser, out):
     page.get_by_role("button", name="Entry heading", exact=True).click()
     assert page.inner_text("#new").endswith("Daybreak.")
     assert page.locator("#marks .changed strong").all_text_contents() == ["Entry"]
+    # Each page link must open the selected draft, even after switching back.
+    for choice, header, title in (
+        ("Entry heading", "Ridge journal", "Daybreak."),
+        ("Site header", "Trail journal", "First light."),
+    ):
+        page.get_by_role("button", name=choice, exact=True).click()
+        page.locator("#marks a").last.click()
+        assert page.inner_text("main h1") == title
+        assert page.locator("header a").first.inner_text() == header
+        page.locator("header a").first.click()
+        assert page.inner_text("main h1") == "Above the clouds."
+        assert page.locator("header a").first.inner_text() == header
+        visit("index.html")
+        page.get_by_role("button", name=choice, exact=True).click()
+        page.locator("#marks a").first.click()
+        assert page.locator("header a").first.inner_text() == header
+        visit("index.html")
     page.get_by_role("link", name="Try it with Python", exact=False).click()
     page.wait_for_url("**/index.html#try")
     assert page.locator("#try a[download]").get_attribute("href") == "try-plume.zip"

@@ -27,11 +27,11 @@ if ($('study')) {
   const buttons = document.querySelectorAll('[data-edit]');
   const routes = Object.keys(target.files).sort();
   const marks = routes.map(route => {
-    const item = text($('marks'), 'div', '');
-    text(item, 'strong', route === '/' ? 'Home' : 'Entry');
-    const status = text(item, 'span', '');
-    status.dataset.plumeTrack = 'route';
-    return status;
+    const link = text($('marks'), 'a', '');
+    link.dataset.plumeTrack = 'route';
+    text(link, 'strong', route === '/' ? 'Home' : 'Entry');
+    text(link, 'span', '');
+    return link;
   });
   function edit(i) {
     buttons.forEach((button,index)=>active(button,index===i));
@@ -42,8 +42,10 @@ if ($('study')) {
     $('count').textContent=result.views.length+' of '+routes.length;
     routes.forEach((route,index)=>{
       const changed = result.views.includes(route);
-      marks[index].textContent = changed ? 'Changed' : 'Unchanged';
-      marks[index].parentElement.classList.toggle('changed', changed);
+      const link = marks[index];
+      link.href = result.pages[route];
+      link.querySelector('span').textContent = changed ? 'Changed' : 'Unchanged';
+      link.classList.toggle('changed', changed);
     });
     $('reason').textContent = i === 0
       ? 'Only the entry uses this heading.'
@@ -63,7 +65,7 @@ if ($('study')) {
     }
   });
   if (window.PlumeMotion?.choreograph && marks.length) {
-    // Bind once, after the gallery has created the page labels.
+    // Bind once, after creating the two persistent preview links.
     study.dataset.plumeTimeline='plume-review';
     $('new').dataset.plumeTrack='diff';
     $('owner').dataset.plumeTrack='source';

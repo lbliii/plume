@@ -113,11 +113,29 @@ def journal_reviews(src, out):
             ("entry", "First light.", "Daybreak."),
             ("header", ">Ridge journal<", ">Trail journal<"),
         ):
-            report = assignment(app, before, after, kit / f"{name}.plume-edit")
-            reports.append({**report, "before": before.strip("><"), "after": after.strip("><")})
+            draft = kit / f"{name}.plume-edit"
+            report = assignment(app, before, after, draft)
+            # Keep the scratch copy outside the ZIP. The links show this draft,
+            # while the download lets readers review it against the original.
+            candidate = Path(folder) / name
+            review(app, draft, candidate, report["owners"], report["views"])
+            root = out / "preview" / f"draft-{name}"
+            files = page_files(RouteTree.load(candidate).build(root))
+            for file in files.values():
+                preview(root / file, root, files, "fieldnotes", {})
+            reports.append({
+                **report,
+                "before": before.strip("><"),
+                "after": after.strip("><"),
+                "pages": {url: (root / file).relative_to(out).as_posix() for url, file in files.items()},
+            })
         shutil.copyfile(HERE / "try-plume.txt", kit / "README.txt")
         shutil.make_archive(str(out / "try-plume"), "zip", folder, kit.name)
         return reports
+
+
+def page_files(urls):
+    return {url: (url.strip("/") + "/" if url != "/" else "") + "index.html" for url in urls}
 
 
 def preview(path, root, sites, key, table):
@@ -254,7 +272,7 @@ def entry(key, src, out):
                 path.suffix in (".plume", ".css", ".js") or path.name == ".plume-site.json"
             ):
                 sources[path.relative_to(src).as_posix()] = path.read_text()
-    files = {url: (url.strip("/") + "/" if url != "/" else "") + "index.html" for url in urls}
+    files = page_files(urls)
     measured = sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
     table = tree.site.routes if key == "gilded" else {}
     for file in files.values():
