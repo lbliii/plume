@@ -1,7 +1,7 @@
 ---
 title: "See which pages change after a template edit with Plume"
 nav_title: "Review two edits"
-description: "Compare a shared header edit with a local change in a Python site. Review affected URLs before publishing either draft."
+description: "Trace a shared header edit to the pages it changes. See how to catch an accessible link name change that a screenshot misses."
 weight: 30
 ---
 
@@ -110,9 +110,66 @@ If the original changes while you work, assemble a fresh draft and transfer the 
 
 ## What review can tell you
 
-Plume compares the HTML it can render, including blocks a host can request separately. It can catch a change to a button’s accessible name even when the button looks identical. It can miss a message that appears only for a signed-in visitor if you gave it only public data.
+Plume compares the HTML it can render, including blocks a host can
+request separately. A message that appears only after sign-in can still
+escape a review run with public data. For a smaller example of what the
+report can tell you, go back to the journal link.
 
-Change input types and interaction declarations in the source. For shared styles or scripts, expect to approve every view. Check the result in a browser and try any actions that depend on a server.
+### Why a screenshot misses an accessible name change
+
+This time, keep the visible words “Ridge journal”. Give the link a name
+that tells someone using a screen reader where it goes. Start a fresh
+draft from the original journal.
+
+```sh
+plume assemble fieldnotes name.plume-edit
+```
+
+In `name.plume-edit`, find the first link inside `masthead()`.
+Replace only `<a href="/">Ridge journal</a>` with this link.
+
+```html
+<a href="/" aria-label="Ridge journal home">Ridge journal</a>
+```
+
+Run `plume review fieldnotes name.plume-edit`. Why does the report
+still list two pages when the link looks exactly the same?
+
+```text
+_components/masthead.plume
+    ├── /       → Ridge journal home
+    └── /field  → Ridge journal home
+```
+
+Both pages render the changed attribute. Plume tells you **where to
+look**. To see what changed for a reader, compare the browser’s
+accessible name for that link in the two builds.
+
+```sh
+plume review fieldnotes name.plume-edit \
+  --owner _components/masthead.plume --view / --view /field --out named
+plume build fieldnotes original-html
+plume build named named-html
+```
+
+Open `index.html` from each output folder in Chrome. Inspect the
+**Ridge journal** link and look for **Name** in the **Accessibility**
+pane. Repeat with `field/index.html` in each folder.
+
+| What you compare | Original | Edited |
+| --- | --- | --- |
+| Visible link text | Ridge journal | Ridge journal |
+| Accessible name | Ridge journal | Ridge journal home |
+| Destination | `/` | `/` |
+
+In Chromium the two screenshots of the link matched on both pages.
+The [accessible name](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA8)
+changed because `aria-label` supplies it. Keep the visible words in
+that name so readers who use voice input can still say what they see.
+
+If you already test with Playwright, an [ARIA snapshot](https://playwright.dev/docs/aria-snapshots)
+can check the name alongside your screenshot. Use the two routes in
+the review report to decide where to run that check.
 
 ## Review options
 
