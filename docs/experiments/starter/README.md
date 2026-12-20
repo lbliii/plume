@@ -1,4 +1,16 @@
-# Whole-app snapshot
+# Rebuilding the same SaaS app twice
+
+Two builders recovered every route in the starter. Each matched the
+reference on 84 of 89 sampled requests when we counted both the response
+and the selected database effects. The interesting cases were the other
+five. For example, what happens to a newly created account if the
+invitation turns out to be invalid?
+
+Start with [the findings](#findings) to compare those choices. To repeat
+the study, use the original input below. The [smaller account study](../saas/independent-study.md)
+explains how we decided what to compare.
+
+## Recover the exact input
 
 The [frozen export](snapshot.json) is the only application artifact given to the independent builders. It covers the pinned [Next.js SaaS starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361). See [the upstream license](UPSTREAM-LICENSE).
 
@@ -15,7 +27,16 @@ Review the export before sharing it. Short headings, field names, model names, p
 
 ## Whole-app reconstruction study
 
-The two independent submissions are [Cedar](cedar/) and [Alder](alder/). The experiment supplied each fresh agent a separate directory containing only the 157,954-byte export. Each was asked to implement the whole app from scratch using Plume, Chirp, Kida, SQLite and simulated providers. No prior conversation, app source, reference UI, scoring scenarios or other agent's work was supplied. Isolation was by instructions and separate working directories on one host. The agents could inspect installed framework APIs. No network or added dependencies were allowed.
+[Cedar](cedar/) and [Alder](alder/) each started with a separate copy
+of the 157,954-byte export. We asked each fresh agent to build the whole
+application in Plume, Chirp and Kida with SQLite and simulated providers.
+They could inspect installed framework APIs. We supplied no application
+source, screenshots, previous conversation, scoring scenarios or access
+to the other submission. Network use and new dependencies were excluded.
+
+The agents worked in separate directories on a shared host. That separation
+relied on instructions. The common testing interface also gave the builders
+some clues about the application.
 
 The shared harness brief specified a runnable localhost CLI, notes and tests, plus an app.py Site with .app, .db, .provision(uid,email,password,*,team_id=None,role='owner'), .session(uid), .actions mapping action names to POST paths and an X-Result response category on POST. It asked for a documented local callback simulator. The brief therefore supplied the concepts of a session and team role, plus the target storage and stack. No field constraints, page descriptions, expected policies or provider outcomes were supplied separately. We kept each submission unedited, omitted caches and kept one shared copy of snapshot.json. For Alder's original checksum list place a copy of snapshot.json in alder/ first. Neither runtime reads it.
 

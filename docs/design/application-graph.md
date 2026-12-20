@@ -1,6 +1,31 @@
 # Application graph
 
-Start with a question about one field. What will a change to `Run.status` touch?
+A run monitor has a new status. Which template prints it? Can someone
+already watching the monitor see it change? Who is allowed to watch?
+
+The first two questions leave clues in the application files. The last
+one usually needs evidence from a running host. This notebook shows how
+to follow a clue and how to recognize when you've reached the end of
+what the source can tell you.
+
+Use a development checkout of Plume. These commands came after 0.3.2.
+For a short walkthrough, start with [the run monitor](https://lbliii.github.io/plume/docs/graph/).
+Use the sections below to reproduce a particular result.
+
+| Question | Where to look |
+|---|---|
+| Which source files are relevant? | [Discovery](#automatic-discovery), [querying an existing index](#query-the-same-index-repeatedly) and [measuring reading effort](#measure-the-reduction-in-reading) |
+| Which findings deserve investigation? | [Automatic review](#automatic-application-review) and [follow-up evidence](application-graph-follow-ups.md) |
+| How much did we find in real applications? | [Chirp file routing](#chirp-file-routing), [downstream benchmarks](#downstream-regression-benchmarks) and [row-level checks](#which-rows-can-a-request-change) |
+| How do agents divide a build? | [Draft and acceptance tests](#draft-an-application-before-creating-it), [work assignments](#split-a-behavioral-draft-across-agents) and [visual contracts](#visual-contracts-for-source-free-rebuilds) |
+| Which instructions still hold after a rewrite? | [Documentation links](#experimental-documentation-links) and [selective observations](#rerun-observations-affected-by-a-change) |
+| How much survives a change of language? | [JavaScript and TypeScript](#experimental-javascript-and-typescript-discovery), [Next.js](#nextjs-app-router-and-react) and [the reconstruction study](../experiments/starter/README.md) |
+
+## Trace a field
+
+Run the same query three ways. Use the first to explore, the second
+to hand a teammate a short reading list, and the third to inspect why
+Plume linked the field to a particular route.
 
 ```sh
 plume graph examples/live/runs --focus Run.status
@@ -8,13 +33,30 @@ plume graph examples/live/runs --focus Run.status --brief
 plume graph examples/live/runs --focus Run.status --json
 ```
 
-The first command prints the route, source locations, Kida reads and live topic. A compact change brief is suitable for an editor or agent. Full JSON explains each link. The commands work on an application directory or a standalone page. A plain path never imports application Python.
+Look for the Kida expression that reads `Run.status` and the topic that
+can refresh its block. A plain path reads source without importing the
+application's Python. To check who receives an update, follow the
+[host procedure](#inspect-a-trusted-host) and exercise the subscription
+as separate viewers.
 
 ## Automatic application review
 
-Every graph build produces a `findings` list. `plume graph .` prints the locations and advice. JSON adds the rule, source sites, affected routes, symbols, candidate tests and a deterministic ID for the current source locations. `--focus` limits findings to relevant dependencies and affected routes. The graph summary reports category counts. Findings are advisory. They leave diagnostics and exit status unchanged.
+Start with `plume graph .`. A finding gives you a place to look and
+a question to ask. For example, a GET handler that opens an immediate
+SQLite transaction can hold up a writer. You can follow the call path
+in the report, then try the request with a competing writer to see
+whether the wait actually occurs.
 
-The Python pass reuses the modules parsed for discovery. The markup check uses the existing form and route inventory. Neither runs handlers, opens a database, calls a model nor writes to an application. Compiled-only graphs have fewer source checks available. A clean list is never proof of correct behavior.
+Use `--focus` to narrow the findings to relevant dependencies and routes.
+The JSON `findings` list includes the rule, locations, affected routes,
+symbols, candidate tests and a deterministic ID for those locations.
+The summary groups them by category. Findings leave the diagnostic exit
+status unchanged.
+
+The review reuses parsed Python modules and the form and route inventory.
+It can run without a database, model or running application. A graph
+built from compiled objects alone has fewer checks available. An empty
+list only tells you that these rules found nothing in the supplied input.
 
 | Signal | Evidence and review boundary |
 | --- | --- |

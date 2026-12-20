@@ -1,6 +1,19 @@
 # How much can a fresh builder recover from a snapshot?
 
-The first password experiment had a confounder. The author had already seen the original handler's results. This time each builder received a fresh context, an empty working directory containing only the snapshot and the same task description. Neither received the original project, earlier port, comparison inputs or recorded answers. This was instruction-based separation on a shared machine, not an operating-system sandbox. The supplied interpreter included the framework APIs.
+The first build made the same decision on all 112 requests. It also
+changed the right account every time. Yet ten cases differed when we
+looked at the activity log. The original handler recorded an empty
+string for an omitted IP address. The new code stored null.
+
+We wanted to know whether a builder could recover that distinction from
+the snapshot alone. The [earlier demo](password/README.md) couldn't
+answer that question because its author knew the expected results.
+
+Each new builder started with the same brief and an empty working
+directory containing only its version of the snapshot. Both could inspect
+the installed framework APIs. Neither received the project, earlier port,
+inputs or answers. They worked in separate directories on one machine.
+Separation depended on instructions and gave no operating-system isolation.
 
 ## Builder brief
 

@@ -1,12 +1,29 @@
-# How long does automated graph optimization keep paying off?
+# Can a second round make snapshot export faster?
 
-A round starts with the current best Plume implementation and its profile. Plume sends two jobs concurrently. One agent works on Python graph discovery and the other on snapshot export. They propose edits. A separate evaluator controls the workloads, acceptance rules, and decision to stop.
+Two changes looked promising. The first saved 8.24% in its trial.
+The next saved another 10.13% against the revised code. When we put
+both changes together and measured them against the original, the
+combination took **0.22% longer** at the median. Plume kept the original.
 
 ## Five rounds on Plume
 
-**No additional speedup survived confirmation.** On free-threaded CPython 3.14.8 we started with the [previously optimized implementation](self-improvement.md) and its corrected Furatena reader. Plume launched ten fresh Codex sessions across five rounds, two in parallel per round. Seven sessions proposed edits, three abstained. We reviewed every diff before executing it. All seven entered measurement. Agents supplied the proposals and Plume chose the provisional winners, generated the next briefs, and withheld the final patch.
+We started with the [previously optimized exporter](self-improvement.md)
+and the corrected Furatena reader. Each round began with the best version
+so far and its profile. Plume sent one fresh Codex session a question
+about graph discovery and a second a question about snapshot export.
+A separate evaluator chose the workloads, scored the proposals and
+prepared the next briefs.
 
-Each cell shows the median paired reduction in elapsed time for the proposed operation across Plume, the Next.js starter, Sunwell, Furatena and Elbysodic. Negative numbers mean more time. The comparisons use the current best implementation at the beginning of each trial. They cannot be added together.
+Across five rounds, seven sessions proposed edits and three declined.
+We reviewed each diff before execution. All seven entered measurement.
+None survived the final comparison. The run used free-threaded CPython
+3.14.8 with the GIL disabled.
+
+Each percentage is the median paired reduction in elapsed time for
+one operation across Plume, the Next.js starter, Sunwell, Furatena and
+Elbysodic. A negative number means the operation took longer. Each trial
+starts from the current best version, so adding the percentages would
+give a misleading total.
 
 | Round | Graph construction | Snapshot export |
 | --- | --- | --- |
@@ -16,9 +33,15 @@ Each cell shows the median paired reduction in elapsed time for the proposed ope
 | 4 | Abstained | Abstained |
 | 5 | Prune leaf nodes during mount discovery, −0.89% | Abstained |
 
-The second and third snapshot proposals passed the first timing comparison, unchanged evidence and full suite. The second proposal became part of the source given to the third agent. When Plume raced both changes together against the original, the pair won only three of six trials and took **0.22% more time** at the median. Plume rejected the combination. No graph implementation changes from this campaign shipped.
+The export changes from rounds two and three preserved the evidence and
+passed the suite. Round three's agent even received the round two change
+as part of its starting code. The combination won only three of six final
+trials, so Plume withheld the patch.
 
-The stopping reason was the five-round budget. We never saw two consecutive fully measured rounds without a provisional win. The absence of a confirmed improvement limits what we can claim about this search. It does not establish that every possible optimization has been exhausted. We did not compare against agents without feedback, so these results cannot isolate the value of learning.
+The five-round budget ended the run. We never observed two consecutive
+fully measured rounds without a provisional win. That leaves the location
+of a plateau open. We also had no group of agents working without feedback,
+so this run can't tell us how much feedback helped.
 
 ### Why the second comparison matters
 

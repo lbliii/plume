@@ -1,30 +1,26 @@
-# Shared components (Plume gap 1)
+# Share a component across a route tree
 
-Status: implemented on branch feat/shared-components, draft PR to lbliii/plume. Written against
-kida-templates 0.14.0 and bengal-chirp 0.13.x. Not part of milestone one; it extends the route tree
-(SPEC section 16).
+## 1. Why a catalog?
 
-## 1. Problem
+The Sunwell prototype copied the same header and composer into every chat
+route. Fixing a label meant finding every copy. The Furatena prototype
+kept a single snippet but needed a generator to paste it into the pages.
 
-A Plume file is self-contained: `{% include %}`, `{% import %}` and `{% from %}` are errors (BNG-303). Every
-transcript, composer, header or card is copied into each route that uses it. The Sunwell prototype copied
-the chat header and composer into every chat route, and the Furatena prototype inlined snippets with a
-generator script. The Plume visual editor worked around it with snippet files in a `_components/` folder
-beside the tree, copied in. Finding 7 of the limits report adds that argument types are not checked at
-components, and that a missing argument crashes the render instead of failing at check time.
+In a [route tree](../../SPEC.md#16-route-trees), put the definition in
+`_components/` and call it by name. A standalone page remains self-contained.
+Template imports and includes still produce BNG-303.
 
-## 2. Goals and non-goals
+## 2. What a caller supplies
 
-Goals:
+Pass data as arguments. A component can appear in several pages with
+different contexts. Plume checks required arguments at the call site
+and compares known types. A value computed at runtime still needs a
+render check.
 
-* One definition of a component, used by any page or layout in the tree with no import line.
-* Everything wrong with a call is found by `plume check` (and at `RouteTree.load`), never first at render.
-* The agent-facing rule stays small: a component is a Plume file with defs; you call it by name.
-* No new template syntax and no change to Kida.
-
-Non-goals (left for later or other gaps): components shared across apps or published as packages;
-components that read page data or set page state; styles or scripts owned by a component; hot reload of
-component edits; Chirp single-page hosting (`PlumePages`) and `plume check FILE`, which have no tree.
+The catalog belongs to one tree. To see which public stylesheets a
+component needs, use the separate [ownership report](../ownership.md).
+The design notes below record the original implementation choices.
+For a working catalog, see [the gallery](../../examples/routes/gallery).
 
 ## 3. Interface
 
@@ -109,7 +105,9 @@ one namespace.
    | missing required: x | BNG-540 | error |
    | unknown params: y | BNG-541 | warning |
 
-   Calls to defs written inside one file keep BNG-302 (warning), as before. Line numbers are file lines.
+A missing required parameter in a local definition is an error under
+   BNG-302. The diagnostic points to the call in the page.
+
 8. Layout checks (BNG-311 undeclared name, BNG-313 unused data) treat component names as local names.
 9. `Page.template_source()` and `document_template()` use the source with imports, so `render_document` works.
 10. Rendering is unchanged: `render_block`, `render_with_blocks`, partial swaps and out-of-band nav all work with the
@@ -141,70 +139,35 @@ render, so `plume check`, which renders every listed URL, reports BNG-522 as wel
 
 A hand edit to a component file needs a server restart, like every .plume file.
 
-## 6. Type checking (optional)
+## 6. Which arguments can Plume check?
 
-Kida checks parameter names and counts, not types (limits finding 7: `badge(3, "x")` renders). Plume adds a check:
+The [gallery home](../../examples/routes/gallery/page.plume) calls
+`panel(heading="Picks", items=picks)`. The heading is a literal string.
+The page declares `picks` as a list of strings. Both can be checked
+against the definition before the page is rendered.
 
-* Only parameters with an annotation are checked: `str int float bool list dict any`, each optionally `| None`.
-  `list[str]` and `dict[str, int]` are checked by their outer kind only. Other annotations are not checked.
-* Only values Plume can see are checked: literals (string, int, float, bool, none, list, dict) and names declared in
-  @data (scalars, lists, dicts, records, and their optional forms). Loop variables, expressions and fields of
-  records are not checked (limits finding 7, Kida's loop-variable types).
-* A bool is not an int. An int is accepted where a float is declared. `any` accepts everything.
-* none into a non-optional parameter is BNG-543. Optional data into a non-optional parameter is the warning BNG-544.
-* Positional and keyword arguments are both checked.
-* Mode: `component_types="error"` (default), `"warn"` (BNG-543 becomes a warning) or `"off"`. The same switch is
-  `plume check --component-types`. Components that have no annotations are unaffected by any mode.
+Plume checks shared and local calls where it can determine an argument's
+type. It follows typed record fields, loop variables, simple assignments
+and direct subscripts. Unannotated parameters and expressions whose
+types remain unknown still need a render test.
 
-## 7. Tests
+A known mismatch produces BNG-543. A possibly absent value passed to
+a required parameter produces BNG-544. Use `--component-types warn`
+to report mismatches as warnings while migrating older pages.
+`--component-types off` turns off the argument type comparison.
+Neither setting supplies a missing argument.
 
-Written first, in tests/test_components.py, tests/test_components_calls.py and tests/test_components_serving.py:
+## 7. Try a change
 
-* router: skips `_components/`; no route from it; a nested `_components` is an error.
-* parsing: declared params and defaults; file must define its own name; no data; snake-case name; reads only params.
-* calls: from a page, from a layout (with partial swap and nav block), from nested routes, defaults, escaping.
-* checks: missing required prop is an error with the file line; unknown prop is a warning; CLI exit codes.
-* nesting: component calls component; errors inside the inner component name the component file; circles; recursion.
-* collisions: page def, page data, two component files, Kida global.
-* missing component: caught at load, in a component, and with no folder.
-* types: wrong literal, bool vs int, int to float, float vs int, list literal, positional, data names, none, optional
-  data, unannotated, unseen values, warn mode, off mode, CLI flag, checks inside component files.
-* trees without components behave as before; names that are not components are untouched.
-* gallery sample (examples/routes/gallery): checks clean, renders layout, page and nested components, builds static
-  pages, serves through Chirp with a partial swap.
+Run `plume check examples/routes/gallery`. In a scratch copy, remove
+the title from the call to `card`. Check the whole directory again.
+The error belongs to the caller, even though the signature lives in
+[card.plume](../../examples/routes/gallery/_components/card.plume).
 
-The existing suite is unchanged and passes (with the known xfails). Tests run under a memory watchdog.
+[Catalog tests](../../tests/test_components.py) cover how Plume resolves
+definitions. [Call tests](../../tests/test_components_calls.py) cover
+arguments and diagnostic severity. [Serving tests](../../tests/test_components_serving.py)
+exercise the result through Chirp.
 
-## 8. What Kida would improve
-
-Needs no Kida change to work today. Wanted:
-
-1. Structured call problems: `ComponentWarning` with fields (kind, component, names) instead of parsing "missing required:"
-   from the message text, which Plume does now.
-2. Argument type checks against annotations, including loop variables and record fields (the limits report's Kida gap).
-3. The duplicate-binding error from the component-resolution PR (K-CMP-003) is complementary: Plume's BNG-535 stops a
-   page def shadowing a component first, with a clearer message.
-4. For the editor: a render mode that marks component calls, so a click can be mapped to the call site.
-
-## 9. Left undone
-
-* `plume check FILE` and Chirp's single-page loader (`PlumePages`) do not see `_components`.
-* No hot reload of component edits.
-* Text outside a def in a component file is ignored without a warning.
-* No component-level documentation or catalog listing command yet (a `plume components DIR` command).
-* Components cannot carry their own CSS or scripts; the page's layout owns styles.
-* Record field and loop-variable types are not checked at call sites.
-
-## 10. Decisions for Lawrence
-
-1. Components live in one flat `_components/` folder at the app root, with no per-folder or nested components.
-2. A component file's name is the component's name, and a component name can be defined only once across the folder.
-3. Component files take parameters only, with no data, interactions or route of their own.
-4. Calls need no import line; Plume adds it behind the scenes.
-5. Component names share one namespace with page defs and data, so a collision is an error rather than a shadow.
-6. A call that misses a required prop is an error, and an unknown prop is a warning.
-7. Type checking is on by default as an error, but only for annotated parameters and values Plume can see, and it can be set to warn or off.
-8. The missing-prop upgrade applies only to shared components; calls to defs inside one file stay warnings as today.
-9. Components cannot read page data or state, only their own parameters.
-10. Kida stays unchanged for now, with the structured-warning and type-check requests left as asks.
-
+The [original design review](https://github.com/lbliii/plume/blob/adf8f0969aeb6d55842ed7955d11e0453d344cc9/docs/design/shared-components.md)
+records the early limits on field checks and local definitions.

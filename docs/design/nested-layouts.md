@@ -1,11 +1,13 @@
-# Nested layouts that keep their page transitions
+# Keep the settings menu in place
 
-Status: draft, gap 4 of 8. Branch `plume/nested-layouts`.
+Open Settings, then move from the profile to the team page. The settings
+menu stays on screen. Leave Settings and the menu disappears while the
+outer application shell stays put. Both clicks use the same rule. The
+host replaces the content inside the deepest layout the two routes share.
 
-A section such as Settings gets its own layout (a settings sub-nav) inside the app
-shell. Moving between settings pages swaps only the settings content. Leaving or
-entering the section swaps the shell's content. Transitions animate the region that
-changed, and nothing from the previous screen is left behind.
+The [dashboard example](../../examples/routes/dashboard) shows the folder
+structure. For a badge that must change even when its layout stays put,
+see [refreshable regions](partial-refresh-regions.md).
 
 ## 1. Interface
 
@@ -97,9 +99,9 @@ motion. Full loads keep cross-document transitions (`@view-transition`).
 | The same written id in two files of one chain | warning: nested layouts share one document | BNG-542 |
 | Layout reads a parameter that changes between screens | layout is re-sent (shared depth stops above it) | none, by design |
 | Current URL missing or unknown | full load | none |
-| Layout regions other than `nav` read `page.path` | they keep the old value until that layout is swapped. Known limit; partial refresh (gap 3) owns more refresh regions | none yet |
+| A retained layout reads `page.path` outside `nav` | Declare a [region](partial-refresh-regions.md) if its contents must follow navigation. | none |
 
-The codes are BNG-540 to 542, kept clear of BNG-524 onward in case parallel gaps take those.
+Some component checks also use BNG-540 through BNG-542. Use the diagnostic message and file location to distinguish a layout error from a component call.
 
 ## 4. Test plan
 
@@ -117,17 +119,16 @@ The codes are BNG-540 to 542, kept clear of BNG-524 onward in case parallel gaps
 * through Chirp: sibling swap, sub-nav link out of the section retargets, shell link stays
   on its own slot, other parameter retargets with no leak, no current URL redirects,
   history restore gets a full document
-* `samples/tenancy-dynamic`: with this branch its strict xfail cross-tenant swap test
-  passes and the leak harness reports no chrome left from the previous tenant. Drop the
-  xfail marker when the branches meet.
+* Move between two tenants that use the same layout file. Check the name
+  in the header after navigation. It must belong to the new tenant.
 
-Not covered: a real browser run of the transitions (needs a browser smoke on the
-Sunwell or Furatena prototype).
+The [navigation tests](../../tests/test_nested_layouts.py) check how Chirp
+retargets a swap. Repeat the navigation in a browser to check what moves.
 
-## 5. Open decisions
+## 5. Choices in the original design
 
 1. Shared depth compares a layout's inputs as well as its file.
 2. The swap goes no deeper than the slot the link sat in.
 3. A missing current URL means a full load, not a swap.
 4. The nesting limit is 8 layouts.
-5. Only the `nav` block refreshes in layouts that stay. Other regions wait for gap 3.
+5. A retained layout refreshes its `nav` block. Use [regions](partial-refresh-regions.md) for other blocks.

@@ -1,6 +1,16 @@
-# Plume Motion
+# Animate a panel that can change direction
 
-Open a print in the [gallery](../examples/motion). The same print grows into its detail view. Open the inspector and its rows arrive in order. Close it halfway and it reverses. The artwork tells you where you came from and the panel shows where the tools live.
+Open a print in the [gallery](../examples/motion). Click **Inspect print**,
+then close the panel before all the rows have appeared. Where does
+keyboard focus go? Do any rows keep moving after the panel disappears?
+
+Those two questions are useful tests for an animation. A visitor can
+change their mind while the browser still has work scheduled. In this
+example a single boolean owns the open state. Everything you see follows
+that value, even when a second click interrupts the first transition.
+
+Run the server from a trusted checkout. Stop it before running the build
+command, or use a second terminal.
 
 ```sh
 plume check examples/motion
@@ -32,7 +42,7 @@ plume build examples/motion build/prints
 
 Plume checks the names and supplies the browser code. Kida passes ordinary HTML attributes through components. The host still decides what to render. The browser moves the parts that changed. A static page needs neither htmx nor Alpine.
 
-## A reversible blade
+## Make the panel reversible
 
 ```text
  Click Inspect ──► open = true ──► reveal panel ──► cascade fields
@@ -42,7 +52,10 @@ Plume checks the names and supplies the browser code. Kida passes ordinary HTML 
           └──► return focus ──► inert ──► slide out ──► hidden
 ```
 
-Save this as a standalone page or a route. Bind the control and the panel to the same boolean. The initial HTML matches the initial state.
+Save this as a standalone page or a route. Before the script runs, the
+button already says `aria-expanded="false"` and the panel is hidden.
+Compare `data-plume-expanded` on the button with `data-plume-show` on
+the panel. They read the same value.
 
 ```text
 @plume 1

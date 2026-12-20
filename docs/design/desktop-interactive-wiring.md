@@ -1,34 +1,38 @@
-# Desktop interactive wiring (desktop blocker 5 of 7)
+# How Sunwell keeps a chat open across desktop navigation
 
-Status: the eight decisions in section 9 were approved by Lawrence on 2026-12-12 and are implemented here. Branch `plume/desktop-interactive-wiring` in lbliii/plume.
+## 1. A message in progress
 
-## 1. Goal
+Type half a message, open the command palette and switch chats. When
+you come back, the right draft needs to be waiting. Now send it. The
+transcript can grow while the run status changes, even if you have since
+moved to another tab.
 
-Make the Sunwell V2 Plume prototype behave like a working desktop app, not a set of screens:
+This record describes the Sunwell V2 prototype as of 12 December 2026.
+It follows four pieces of state through a desktop session.
 
-* **Composer**: posts a message, shows live run status and a streamed transcript, keeps a
-  draft per chat across navigation, and hands the draft to Python when the window closes.
-* **Tabs**: an open-tab list and per-tab status dots that survive navigation and reloads.
-* **Command palette**: a real command list, filtered by Python, with keyboard handling.
-* **Panes**: resizable pane widths that survive navigation and reloads.
+* The composer keeps a draft per chat and hands it to Python on close.
+* Tabs keep their order and status indicators across navigation and reloads.
+* Python filters the command list while the browser handles the keyboard.
+* Pane widths survive the next navigation and reload.
 
-This gap is composition. Almost everything comes from the sibling gaps. This branch adds only
-the two small pieces none of them cover (section 4).
+Section 4 covers the two pieces added to Plume. Section 6 records what
+went wrong when these features first ran together. Its branch references
+describe that integration exercise.
 
 ## 2. What each surface is built from
 
-| Surface | Piece | Owner gap |
+| Surface | Piece | Feature |
 |---|---|---|
 | Composer send | `@interactions` post, `Actions` handler, `Render`/`Invalid`, `plume.js` runtime | form-submissions |
 | Composer run status | `@live` replace entry on `chats/{chat}/status` | live-data-subscriptions |
 | Transcript streaming | `@live` append entry on `chats/{chat}/stream`, `keep = 200` | live-data-subscriptions |
 | Composer draft | `@keep [draft] field = "composer"`, split by chat, cleared on submit | state-across-navigation |
-| Draft flush on close | `data-plume-flush` + `wiring.flush_route` | **this gap** |
+| Draft flush on close | `data-plume-flush` + `wiring.flush_route` | Desktop wiring |
 | Open-tab list | `@keep [open_tabs] field = "open-tabs"`, `by = []`, `clear = "never"` (a form of checkboxes) | state-across-navigation |
 | Tab status dots | `@live [tabs]` replace entry on `tabs/status` | live-data-subscriptions |
 | Palette results | `@interactions` input post to `/palette`, replacing `palette_results` | form-submissions |
-| Palette data | commands, chats and projects as page data | shared-data-folder now, python-data-loaders later |
-| Palette open and keys | `data-plume-shortcut`, `data-plume-listbox` | **this gap** |
+| Palette data | commands, chats and projects as page data | [Shared data](shared-data-folder.md) or [request loaders](python-data-loaders.md) |
+| Palette open and keys | `data-plume-shortcut`, `data-plume-listbox` | Desktop wiring |
 | Pane widths | `@keep` on a range input per gutter (`insp-w`, `tree-w`) | state-across-navigation |
 | Header status refresh after a post | `regions` / `render_regions` | partial-refresh-regions |
 | Nested sections, shared components | used as-is when they land; nothing here depends on them | nested-layouts, shared-components |
@@ -112,7 +116,7 @@ hub.publish(f"chats/{chat}/stream", ["step 1 · reading the workspace"])
 fires `input` again and the app sets the CSS variable. A value of 0 means "never resized" and uses the theme
 default.
 
-## 4. Library additions on this branch
+## 4. Connecting browser events to Python
 
 ### 4.1 `plume/runtime/wiring.js` (served at `/_plume/wiring.js`)
 
@@ -148,10 +152,10 @@ storage here.
 | **Flush on close lost** | Beacons are best effort. If the window is killed without `pagehide`, the last `visibilitychange` flush (when you switch away) is the fallback. The host can also call `Plume.flush.now()` from a native close hook. |
 | **Open-tab set changes shape** (a chat is added or removed) | Keep drops the saved form value (different control set) and only the current chat is open. Reported as a decision below. |
 | **Shortcut collides with a field** | Only `mod+`/`alt+` chords are global. Plain keys never fire shortcuts, so typing is safe. |
-| **Palette types faster than the server** | **Fixed on this branch.** Input and change posts are latest-wins in the forms runtime: a new keystroke aborts the post in flight and only the newest reply is swapped, so the palette filters on the whole query. Submits and clicks stay one at a time. Belongs on the forms runtime (`plume/form-submissions`, now merged), so this is a follow-up there. |
-| **Back or a restore after the page was hidden** | **Fixed on this branch.** The live runtime remembers each stopped stream and the last event it applied. A bfcache restore (`pageshow` with `persisted`) or an htmx history restore re-subscribes from that event, so append feeds neither repeat nor skip rows. A refetched page that brings its own manifest is not subscribed twice. Belongs on the live runtime (`plume/live-data-subscriptions`, now merged). |
+| **Palette types faster than the server** | Input and change posts are latest-wins in the forms runtime: a new keystroke aborts the post in flight and only the newest reply is swapped, so the palette filters on the whole query. Submits and clicks stay one at a time. Belongs on the forms runtime (`plume/form-submissions`, now merged), so this is a follow-up there. |
+| **Back or a restore after the page was hidden** | The live runtime remembers each stopped stream and the last event it applied. A bfcache restore (`pageshow` with `persisted`) or an htmx history restore re-subscribes from that event, so append feeds neither repeat nor skip rows. A refetched page that brings its own manifest is not subscribed twice. Belongs on the live runtime (`plume/live-data-subscriptions`, now merged). |
 
-## 6. Cross-branch friction found while composing
+## 6. What broke when the features ran together
 
 Each item was found by merging the in-flight branches into a local-only integration branch and running the wired prototype.
 
@@ -194,7 +198,7 @@ A separate pass merges the gap branches, so nothing here is pushed to them. Item
 Patches are in `docs/design/desktop-interactive-wiring-patches/`. Each was applied to a scratch copy of its owning branch and the branch's own tests passed.
 Item 3 has no patch file because it needs forms and regions together; it is two lines (regions-branch `routes.py`, both the layout and page render sites):
 `blocks[n] = wrap_region(n, url, enhance.mark(n, inner) if n in enhance.targets(doc) else inner)`.
-Items 9 (live after Back) and the palette fix are fixed on this branch and listed in section 5.
+Items 9 (live after Back) and the palette fix are described in section 5.
 
 ## 7. Dependencies
 

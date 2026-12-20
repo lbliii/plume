@@ -1,10 +1,30 @@
 # Can Plume improve its own graph?
 
-The experiment uses a bounded performance loop. Plume profiles itself while reading its own repository, produces briefs for independent agents and measures their proposals on the same five applications. Only eligible changes go into a local patch. The operator supplies reviewed Python code and decides when to integrate that patch.
+One shortcut made exporting a snapshot much faster. Another let a caller
+edit the diagnostics in a snapshot and accidentally change the next
+snapshot too. A stopwatch alone would have missed that difference.
+
+Plume profiled itself while reading its own repository. Two agents used
+the profile to propose changes. A separate evaluator compared each
+proposal on the same five applications. A qualifying change produced a
+local patch for a person to review and integrate.
 
 ## First round on free-threaded Python
 
-Two agents worked independently from a profile of Plume. During calibration we fixed an unstable source line in a separate commit, then froze that revision and evaluated the unchanged proposals. We added a deliberately broken version of the export proposal as a negative control. No agent controlled the scoring code. We ran CPython 3.14.8 with the GIL disabled. Each timing below is the median of the six paired percentage reductions. A positive number means less time. [Raw paired milliseconds](self-improvement.json) include every measured pair. The decision test replays the timing rules on those samples.
+The change we kept cut snapshot export time by **40.65%** at the median.
+This measures the export step. Graph construction has its own timing.
+See [the follow-up](rounds.md) for what happened when agents tried to
+improve the faster version.
+
+During calibration we fixed an unstable source line separately. We then
+froze that revision and tested the agents' unchanged proposals. We added
+a deliberately broken exporter to see whether the evaluator would catch
+the shared diagnostics. Neither agent controlled the scoring code.
+
+We used CPython 3.14.8 with the GIL disabled. Each percentage is the
+median of six paired reductions in elapsed time. A positive value means
+less time. The [raw measurements](self-improvement.json) preserve both
+times in every pair so the decision test can replay the scoring rules.
 
 | Proposal | Outcome | Evidence |
 | --- | --- | --- |

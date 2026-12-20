@@ -1,19 +1,14 @@
-# Partial refresh regions (gap 3 of 8)
+# Refresh one part of a page
 
-Status: draft for Lawrence's review. Implemented on branch `plume/partial-refresh-regions` in lbliii/plume.
-No Kida or Chirp change is needed.
+When a run finishes in Sunwell, the status in the chat header needs to
+change. Replacing the whole conversation would also replace the composer
+and disturb the reader's position.
 
-## Problem
-
-In a route tree only two things change without a full load: the layout's `content` slot
-(on a boosted click) and its `nav` block (out of band, so the active item follows).
-Everything else in a layout is frozen until the next full load, and nothing on a page can
-update on its own. The Sunwell prototype shows the cost: the chat header's run status pill
-(`chats/{chat}/page.plume`) and the workbench header can only change by swapping the whole
-slot, which resets scroll and focus and re-renders the transcript.
-
-A **region** is a named block that the host can re-render on its own, at any time, without
-touching the rest of the page.
+Give the status a named block and list it in `regions`. The browser can
+request just that block from the same URL. This also works inside a
+layout that stays on screen across navigation. A [live subscription](live-data-subscriptions.md)
+answers a separate question, when the server can send the change without
+waiting for a request.
 
 ## Interface
 
@@ -58,12 +53,12 @@ There are four ways a region refreshes. All of them hit the URL the page lives a
    the value. htmx fires the event, it bubbles to the body, and the refresher runs.
 4. **Inline in a server reply.** A handler that already knows the new state returns
    `tree.render_regions(path, ["chat_status"])`: out-of-band markup for each region, no second
-   request. This is the hook the forms (gap 5) and live data (gap 6) work should use.
+   request.
 
 An author can also point any htmx element at a region directly:
 `hx-get="/chats/a" hx-target="#plume-region-chat_status" hx-swap="innerHTML"`.
 
-Polling (`every 5s`) is deliberately not part of this gap; live updates belong to gap 6.
+For changes initiated by the server, use [live updates](live-data-subscriptions.md).
 
 ## Compile behavior
 
@@ -177,10 +172,10 @@ leaves the region as it was instead of blanking it.
   region and moves its refresher's URL; firing `plume:refresh-<name>` fetches only the region;
   a link inside a region still swaps the slot; no page errors.
 
-## Not in this gap
+## Related features
 
-* Polling and server push (gap 6, live data).
-* Posting forms and choosing which regions a reply refreshes (gap 5, forms). It should call
-  `render_regions` or set `HX-Trigger`.
-* Regions with parameters, or many copies of one region in a list.
-* Keeping state such as scroll or a draft inside a region across a refresh (gap 7).
+A region responds to a request. See [live updates](live-data-subscriptions.md)
+for server push and [forms](form-submissions.md) for replacing a block after
+a POST. If a refresh can replace an unfinished draft, decide whether to
+move it outside the region or [keep its value](state-across-navigation.md).
+A single region name cannot identify several copies of a row in a list.

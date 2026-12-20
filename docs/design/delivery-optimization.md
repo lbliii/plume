@@ -1,14 +1,15 @@
-# Plume 0.2 proposal · Explain and reduce delivery cost
+# Why Gilded shipped the same artwork more than once
 
-Design for review · 13 December 2026 · CLI, compiler and report formats proposed
+Gilded's guides share typography, navigation and search with its home
+page. They also inherited illustrations through a common stylesheet.
+Moving a picture into a file of its own saves space only if the new
+references and the file together cost less than the compressed original.
 
-**Start with an analyzer and a reversible build option for repeated public assets.** Keep the editor's one-file view and the project's modular sources intact. Every build decision must have an owner, a reason and a way to reproduce it. Gilded is the first benchmark.
+This proposal from 13 December 2026 records the measurements and
+alternatives behind the delivery tools. For current commands and report
+fields, use [delivery analysis](../analysis.md) and [asset ownership](../ownership.md).
 
-## What the reader and author get
-
-A guide can share typography, navigation and search with the homepage without carrying every illustration in the initial stylesheet. Switching to Engraved still works. An author can ask why a file ships, see the full path from URL to declaration, and compare output before accepting a compiler change.
-
-The first release answers three questions.
+## What a delivery report needs to answer
 
 1. What does this page require, what can the browser load later, and what does the build merely publish?
 2. What is repeated, how much does it cost after compression, and what does a proposed change add?

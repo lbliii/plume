@@ -1,9 +1,13 @@
-# Plume choreography
+# What happens when a reader turns back mid-animation?
 
-A reader opens a magazine, stops halfway and pulls back. The picture, headline
-and text must all return together. Independent entrance timers can leave the
-headline on the wrong side of the picture. A timeline gives every participant
-the same playhead, including while the reader changes direction.
+A reader opens a magazine, stops halfway and pulls back. If the picture
+and headline each have their own timer, the headline can keep arriving
+while the picture retreats. A timeline gives them a common position.
+Dragging backward changes that position for both.
+
+Try the [magazine examples](../../examples/choreography). Watch the
+headline as you reverse direction. The diagram follows that input from
+the rendered page to the animation.
 
 ```text
        Kida renders ordinary HTML with named parts

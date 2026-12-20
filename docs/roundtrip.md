@@ -1,9 +1,20 @@
-# Round-trip editing in Plume 0.2
+# Edit a prototype and recover the original file
 
-Development preview. Work with trusted source and fresh output paths. No host
-handler, packager or JavaScript runs during these commands. Each command prints
-versioned JSON. A successful projection can still have route diagnostics.
-Check those before shipping.
+Suppose an editor needs to change one line on the publishing screen.
+The whole site lives in a single file. Do you edit the HTML, a template
+shared by several screens, or a record in a collection?
+
+The Gilded fixture has 15 views under one URL. You'll use `map` to find
+their boundaries, `split` to extract components and `assemble` to read
+the sources together. After the edit, `review` shows where the line came
+from. `fold` puts the project back in the form its original renderer expects.
+
+If your site already has a folder for each route, [start with assembly](#existing-apps-and-assets).
+If you want to give each view its own URL, use [migration](migration.md).
+
+Use trusted sources and fresh output paths. These editing commands return
+versioned JSON. They leave host handlers and browser scripts alone. Check
+route diagnostics separately before publishing.
 
 ## Try the Gilded fixture
 
@@ -27,18 +38,15 @@ plume fold candidate restored
 plume render restored/website.plume
 ```
 
-The report names the changed source and every view affected by a change to
-the full HTML or an independently rendered block. Without `--out` the review
-writes nothing. To stage, repeat `--owner` and `--view` for every authorized
-change. Inspect the diff before integrating it. A candidate contains the
-included sources and mapping only. Keep your original application and host
-files. Reassemble from the candidate for a new edit cycle.
+The words live in `pages.json`. Only the `publishing` view changes.
+A review without `--out` writes nothing. Compare the candidate with `app`
+and the restored source with the original. A fresh split and fold with
+no edits recovers the original bytes.
 
-Try changing the menu's accessible label. The owner becomes
-`_components/shell_links.plume`, a child of `shell_header`, and every view is
-affected. Editing a story-specific paragraph can also change the home page if
-it reuses that field. Editing the shared story template can affect a subset of
-the collection when a conditional selects a different branch.
+To stage a larger change, repeat `--owner` and `--view` for each file and
+view you've agreed to change. Bring the reviewed diff back to the maintained
+project. Keep the host files that sit outside the mapped sources. Start
+your next edit by assembling a new draft from the accepted version.
 
 ## What the mapper knows
 
@@ -108,12 +116,14 @@ and review. Script or stylesheet edits require approval for all views.
 Plume never guesses host dependencies or copies a whole project. An edit
 bundle includes actual data values. Treat it as private source.
 
-## Guardrails
+## When a review stops
 
-The envelope binds to the source snapshot. Review regenerates source paths
-from the current project and rejects stale snapshots, altered markers, changed
-declarations, identity drift and new route diagnostics. It stages separate
-sources and never merges conflicts or writes over an app. The digest checks freshness. Authenticate edits separately.
+If someone changed the sources while you were editing, assemble again
+and transfer your edits. Review checks the draft against the current
+project. It refuses altered markers, changed declarations, different
+view identities and new route diagnostics. It leaves conflict resolution
+to you. A matching digest tells you the source is current. You still
+need to know who sent the edit.
 
 Impact includes independent block output even when the full HTML stays
 identical. A standalone block is callable from every hash view, so changes

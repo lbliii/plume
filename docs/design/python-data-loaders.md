@@ -1,11 +1,16 @@
-# Python data loaders
+# Load fresh data for a request
 
-Plume 0.3. A page names a Python function to read fresh
-data at render time. Use static JSON or shared data for fixed inputs. The
-application owns authentication, authorization and storage. Loader arguments
-come from typed inputs including route parameters and query strings.
+A monitor can read the names of its services from a shared file. Their
+current status may have changed since the tree loaded. Declare a loader
+for that value and let the application fetch it when the page renders.
 
-Run the sample from a trusted checkout.
+A page names the loader and the typed inputs it needs, including path
+parameters and query values. The host registers the Python function
+and decides who can read which records. Plume checks the returned value
+against the declared type.
+
+Try the [monitor](../../demos/monitor) from a trusted checkout.
+`--trust-loaders` allows these commands to import application Python.
 
 ```sh
 plume check --trust-loaders demos/monitor
