@@ -1,6 +1,7 @@
 """Add share cards to Plume's public gallery screens at Pages staging time."""
 
 import hashlib
+import json
 import re
 import sys
 from html import escape, unescape
@@ -65,6 +66,14 @@ def publish(root: Path) -> None:
             fields[key + ":description"] = text
             fields[key + ":image:alt"] = card.alt
         tags = [f'<link rel="canonical" href="{url}">']
+        schema = json.dumps({
+            "@context": "https://schema.org",
+            "@type": "WebSite" if url == BASE else "WebPage",
+            "name": unescape(title[1]),
+            "description": text,
+            "url": url,
+        }).replace("<", "\\u003c")
+        tags.append(f'<script type="application/ld+json">{schema}</script>')
         for key, value in fields.items():
             attr = "name" if key.startswith("twitter:") else "property"
             tags.append(f'<meta {attr}="{key}" content="{escape(value)}">')
