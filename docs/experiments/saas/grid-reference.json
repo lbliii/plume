@@ -1,0 +1,786 @@
+[
+  {
+    "name": "currentPassword-missing",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-missing",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-missing",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-missing",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-0",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-0",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-0",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-0",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-7",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-7",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-7",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-7",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-101",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-101",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-101",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "currentPassword-101",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-missing",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-missing",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-missing",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-missing",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-0",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-0",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-0",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-0",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-7",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-7",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-7",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-7",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-101",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-101",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-101",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "newPassword-101",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-missing",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-missing",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-missing",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-missing",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-0",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-0",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-0",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-0",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-7",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-7",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-7",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-7",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-101",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-101",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-101",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "confirmPassword-101",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "all-8",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "all-8",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "all-8",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "all-8",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "all-9",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "all-9",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "all-9",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "all-9",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "all-99",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "all-99",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "all-99",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "all-99",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "all-100",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "all-100",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "all-100",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "all-100",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-min",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "astral-min",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "astral-min",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-min",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-under",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-under",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-under",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-under",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-max",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "astral-max",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "astral-max",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-max",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-over",
+    "mode": "member",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-over",
+    "mode": "no-team",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-over",
+    "mode": "wrong-password",
+    "outcome": "invalid",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "astral-over",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "whitespace",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "whitespace",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "whitespace",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "whitespace",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "accent",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "accent",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "accent",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "accent",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "normalization",
+    "mode": "member",
+    "outcome": "mismatch",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "normalization",
+    "mode": "no-team",
+    "outcome": "mismatch",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "normalization",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "normalization",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "reuse",
+    "mode": "member",
+    "outcome": "reuse",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "reuse",
+    "mode": "no-team",
+    "outcome": "reuse",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "reuse",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "reuse",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "mismatch",
+    "mode": "member",
+    "outcome": "mismatch",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "mismatch",
+    "mode": "no-team",
+    "outcome": "mismatch",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "mismatch",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "mismatch",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "reuse-and-mismatch",
+    "mode": "member",
+    "outcome": "reuse",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "reuse-and-mismatch",
+    "mode": "no-team",
+    "outcome": "reuse",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "reuse-and-mismatch",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "reuse-and-mismatch",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "unexpected-viewer",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "unexpected-viewer",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "unexpected-viewer",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "unexpected-viewer",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "unexpected-other",
+    "mode": "member",
+    "outcome": "updated",
+    "update": true,
+    "audit": true
+  },
+  {
+    "name": "unexpected-other",
+    "mode": "no-team",
+    "outcome": "updated",
+    "update": true,
+    "audit": false
+  },
+  {
+    "name": "unexpected-other",
+    "mode": "wrong-password",
+    "outcome": "wrong-password",
+    "update": false,
+    "audit": false
+  },
+  {
+    "name": "unexpected-other",
+    "mode": "anonymous",
+    "outcome": "unauthenticated",
+    "update": false,
+    "audit": false
+  }
+]

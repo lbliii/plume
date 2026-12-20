@@ -196,7 +196,33 @@ async function main() {
   console.log(JSON.stringify({schemaInputs: schemas.cases.length, flows}, null, 2));
 }
 
-main().catch(() => {
+// Use the same digest-pinned bindings as the original replay. Output decisions
+// and write labels only. Never return the response state or a password.
+async function compareGrid() {
+  const grid=read(schemasPath);
+  const results=[];
+  for(const {name,mode,fields} of grid) {
+    const trace=[];
+    const {updatePassword}=setup(mode,trace,fields,false);
+    let outcome;
+    try {
+      const state=await updatePassword({},submit(fields));
+      if(state.success) outcome="updated";
+      else if(state.error==="Current password is incorrect.") outcome="wrong-password";
+      else if(state.error==="New password must be different from the current password.") outcome="reuse";
+      else if(state.error==="New password and confirmation password do not match.") outcome="mismatch";
+      else if(state.error && !trace.includes("verify")) outcome="invalid";
+      else throw new Error("Unclassified decision");
+    } catch(e) {
+      if(e.message!=="User is not authenticated") throw e;
+      outcome="unauthenticated";
+    }
+    results.push({name,mode,outcome,update:trace.includes("update-viewer"),audit:trace.includes("audit")});
+  }
+  console.log(JSON.stringify(results,null,2));
+}
+
+(guardsPath === "--grid" ? compareGrid() : main()).catch(() => {
   console.error("Pinned action replay failed. Check file hashes, dependencies and contract decisions.");
   process.exitCode = 1;
 });

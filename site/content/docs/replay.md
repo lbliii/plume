@@ -46,6 +46,11 @@ Across the same eight scenarios, the decisions and affected rows agreed with the
 
 Two questions went beyond matching the original. Could a rejected form avoid returning submitted passwords? Both comparison failures in the original returned submitted values in the handler state. The new page returned empty fields. Could an audit failure leave a password changed? We forced the SQLite insert to fail and verified that the password and sessions stayed intact. The original replay recorded an update request before the simulated failure. Its database stand-in cannot establish whether a real write committed.
 
+### Where the two implementations diverged
+
+We then tried 28 form shapes in each of four viewer states. All **104 scenarios using declared fields** matched on the decision and requested effects. These included a password with four emoji that together occupy eight UTF-16 units, errors in two fields at once and strings that look alike but use different Unicode sequences.
+
+Eight more submissions included an unexpected viewer ID or an unrelated field. Both implementations turned away the anonymous requests. On the other six, the original ignored the extra field and continued. The local version rejected the request. The original still targeted the signed-in viewer. The stricter policy also rejects harmless metadata, a compatibility cost to consider before adopting it.
 ## How much work did reuse save?
 
 We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.
