@@ -13,7 +13,7 @@ We deliberately removed the audit event from a Python example. The result still 
 The [example directory](https://github.com/lbliii/plume/tree/master/docs/experiments/saas) contains a snapshot, generated tests, small Python validators and recorded observations. From a current Plume checkout with pytest installed, run the following.
 
 ```sh
-python -m pytest -q docs/experiments/saas
+python -m pytest -q docs/experiments/saas/test_replacement.py docs/experiments/saas/test_relationships.py
 ```
 
 In a scratch copy of the directory, remove the confirmation check in `conftest.py`. Run pytest again. The failing example changes only the confirmation. The current and new passwords still differ and every field meets its length requirement.
@@ -51,6 +51,25 @@ Two questions went beyond matching the original. Could a rejected form avoid ret
 We then tried 28 form shapes in each of four viewer states. All **104 scenarios using declared fields** matched on the decision and requested effects. These included a password with four emoji that together occupy eight UTF-16 units, errors in two fields at once and strings that look alike but use different Unicode sequences.
 
 Eight more submissions included an unexpected viewer ID or an unrelated field. Both implementations turned away the anonymous requests. On the other six, the original ignored the extra field and continued. The local version rejected the request. The original still targeted the signed-in viewer. The stricter policy also rejects harmless metadata, a compatibility cost to consider before adopting it.
+## Could a fresh agent recover the policy?
+
+We gave a new builder a directory containing only an application snapshot. The brief asked for a local password change workflow using Plume, Chirp, Kida and SQLite. It provided no field names, business rules, previous implementation or expected results. We froze the build before scoring it.
+
+This time Plume had followed the viewer from a verified session through the account lookup and into the update predicate. It also recorded the order of the checks, how the replacement credential was derived and when the team activity entry was required.
+
+The first build got every decision and write target right. But its ten team entries used a null IP address. The original helper supplied an empty string when the caller omitted that argument. We taught the scanner to recognize this kind of default, then gave a second fresh builder the revised snapshot and the same brief.
+
+| Across the same 112 requests | First builder | Second builder |
+| --- | ---: | ---: |
+| Decisions, credential changes and audit targets | 112 | 112 |
+| Also matching the audit IP field | 102 | 112 |
+
+The second build also agreed on the eight earlier scenarios. These are overlapping samples. Different agents wrote the two implementations, so the results alone cannot tell us how much the new field helped.
+
+Both builders rolled back a password change when logging failed. The scanner saw two writes scheduled together with no explicit transaction boundary. It left rollback unknown. Both builders made the same choice in that gap. Only a real transaction comparison could establish whether the original behaves that way too.
+
+[Inspect the builder brief, snapshots, frozen submissions and measurements](https://github.com/lbliii/plume/blob/master/docs/experiments/saas/independent-study.md).
+
 ## How much work did reuse save?
 
 We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.

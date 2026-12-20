@@ -1,0 +1,114 @@
+{
+  "sha256": {
+    "policy-snapshot.json": "768c4b50bc16754fd2d258d5657f7404e60834b4fabe990aec319b3061163923",
+    "independent/password.py": "af2feb7a3061e3b70a4a233918fdcb241d4aae9d9058c665da5e003f2db96d30",
+    "independent/security.plume": "e9da6081c7f314d3b9e0f7044f778e92b1de44d01c7388445a8b7b90fae3e1dd"
+  },
+  "replay": {
+    "scenarios": 8,
+    "decisions_targets_and_events": 8,
+    "including_audit_ip": 7,
+    "updates": 2,
+    "audits": 1,
+    "misses": {
+      "audit_ip": 1
+    },
+    "differences": [
+      {
+        "name": "consistent fields",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      }
+    ]
+  },
+  "matrix": {
+    "scenarios": 112,
+    "decisions_targets_and_events": 112,
+    "including_audit_ip": 102,
+    "updates": 20,
+    "audits": 10,
+    "misses": {
+      "audit_ip": 10
+    },
+    "differences": [
+      {
+        "name": "all-8",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "all-9",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "all-99",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "all-100",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "astral-min",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "astral-max",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "whitespace",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "accent",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "unexpected-viewer",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      },
+      {
+        "name": "unexpected-other",
+        "mode": "member",
+        "differences": [
+          "audit_ip"
+        ]
+      }
+    ]
+  },
+  "local": {
+    "reject_unknown_expired_deleted": true,
+    "rollback_on_audit_failure": true,
+    "session_after_change": "still_valid",
+    "audit_ip": "NULL"
+  }
+}

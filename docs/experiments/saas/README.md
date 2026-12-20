@@ -3,7 +3,7 @@
 From the Plume repository root, use Python with pytest installed. The first command needs neither Plume nor Node.
 
 ```sh
-python -m pytest -q docs/experiments/saas
+python -m pytest -q docs/experiments/saas/test_replacement.py docs/experiments/saas/test_relationships.py
 ```
 
 The generated modules carry their own inputs. The fixture in `conftest.py` approximates the sampled validators. It is not a production validator or a complete implementation of Zod email semantics.
@@ -32,7 +32,7 @@ The last command compares a handwritten decision model with eight observed scena
 
 ## Inspect the new behavioral snapshot
 
-The [policy snapshot](policy-snapshot.json) adds automatically inferred viewer checks, credential checks, write conditions and transaction evidence. The earlier [snapshot](snapshot.json) stays unchanged for the original reconstruction. The current scanner and timing harness use the expanded representation. The archived timings describe the original run. Both versions generate identical form tests.
+The [policy snapshot](policy-snapshot.json) adds automatically inferred viewer checks, credential checks, write conditions and transaction evidence. The earlier [snapshot](snapshot.json) stays unchanged for the original reconstruction. The current scanner and timing harness use the [final snapshot](rebuild/snapshot.json), which also resolves an omitted argument in the audit insert. [See the independent study](independent-study.md) for both fresh builds and the exact comparison procedure. The archived timings describe the original run. All three versions generate identical form tests.
 
 ## Repeat the source measurements
 

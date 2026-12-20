@@ -155,7 +155,22 @@ module.exports = function policy(ts, file, line) {
     const fields=properties(data.initializer);
     const keys=args.slice(0,3).map(a=>fields.find(p=>id(value(p))===a)?.name.text);
     if (!keys.every(Boolean)) return null;
-    return {table:id(target.arguments[0]),db:id(target.expression.expression),keys,line:line(insert)};
+    // Calls below must pass exactly three arguments. For later omitted
+    // parameters, capture only safe empty-string/null fallbacks. Do not
+    // serialize arbitrary defaults, objects or application-specific strings.
+    const defaults=[];
+    if (new Set(fields.map(p=>p.name.text)).size!==fields.length) return null;
+    for (const field of fields) {
+      const expr=value(field);
+      if (!binary(expr,K.BarBarToken) && !binary(expr,K.QuestionQuestionToken)) continue;
+      if (!id(expr.left) || args.indexOf(id(expr.left))<3) continue;
+      const key=field.name.text;
+      if (ts.isStringLiteralLike(expr.right) && expr.right.text==="")
+        defaults.push({key,literal:"",line:line(field)});
+      else if (expr.right.kind===K.NullKeyword)
+        defaults.push({key,literal:null,line:line(field)});
+    }
+    return {table:id(target.arguments[0]),db:id(target.expression.expression),keys,defaults,line:line(insert)};
   }
   function update(x,viewer,fields,hashes) {
     if (!method(x,"where") || x.arguments.length!==1) return null;

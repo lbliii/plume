@@ -1,0 +1,64 @@
+@plume 1
+title = "Security"
+route = "/dashboard/security"
+
+@data
+[email]
+type = "str"
+input = true
+
+[team]
+type = "str"
+input = true
+
+[result]
+type = "str"
+input = true
+
+[message]
+type = "str"
+input = true
+
+@layout
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#f6f7fa; color:#182235; font:1rem/1.5 system-ui,sans-serif }
+  header { display:flex; flex-wrap:wrap; gap:.75rem; justify-content:space-between;
+           background:white; padding:1rem 5%; border-bottom:1px solid #dde2eb }
+  header span { overflow-wrap:anywhere }
+  main { max-width:31rem; margin:3rem auto; padding:0 1rem }
+  section { padding:1.5rem; background:white; border:1px solid #dde2eb; border-radius:1rem }
+  h1 { margin:0 0 1rem; font-size:1.6rem }
+  h2 { margin:0; font-size:1.2rem }
+  p { margin:.4rem 0 0; color:#506078 }
+  label { display:block; margin-top:1rem; font-size:.94rem; font-weight:550 }
+  input,button { width:100%; border-radius:.5rem; padding:.65rem; font:inherit }
+  input { margin-top:.3rem; border:1px solid #93a1b5 }
+  button { border:0; background:#2345ac; color:white; margin-top:1.4rem; cursor:pointer }
+  button:hover { background:#193584 }
+  [role=status] { color:#993420; margin-top:1rem; font-weight:600 }
+  [data-result=changed] { color:#11674d }
+</style>
+<header><strong>{{ team or "Account" }}</strong><span>{{ email }}</span></header>
+<main>
+  <h1>{{ page.title }}</h1>
+  <section>
+    <h2>Change password</h2>
+    {% if message %}<p role="status" data-result="{{ result }}">{{ message }}</p>{% end %}
+    {% if result != "unauthorized" %}
+    <p id="length">Use 8 to 100 characters. Some symbols count as two.</p>
+    <form method="post" action="{{ page.route }}" enctype="multipart/form-data">
+      <label for="currentPassword">Current password</label>
+      <input type="password" name="currentPassword" id="currentPassword" autocomplete="current-password"
+             required minlength="8" maxlength="100" aria-describedby="length">
+      <label for="newPassword">New password</label>
+      <input type="password" name="newPassword" id="newPassword" autocomplete="new-password"
+             required minlength="8" maxlength="100" aria-describedby="length">
+      <label for="confirmPassword">Confirm new password</label>
+      <input type="password" name="confirmPassword" id="confirmPassword" autocomplete="new-password"
+             required minlength="8" maxlength="100" aria-describedby="length">
+      <button type="submit">Update password</button>
+    </form>
+    {% end %}
+  </section>
+</main>
