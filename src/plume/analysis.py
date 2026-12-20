@@ -264,6 +264,7 @@ def analyze_app(root: Path, route=None, why=None, *, browser=False, mobile=False
     if why and not any(n["id"] == why for n in nodes):
         raise ValueError("Unknown graph node. Use a source path or published URL.")
     evidence = {}
+    diagnostics = []
     if browser:
         from plume.benchmark import measure
 
@@ -275,12 +276,13 @@ def analyze_app(root: Path, route=None, why=None, *, browser=False, mobile=False
             mobile=mobile,
             samples=samples,
         )
+        diagnostics.extend(evidence["browser"]["layout_issues"])
     if before != snapshot(root):
         raise ValueError("Sources changed during analysis. Retry with a stable snapshot.")
     return {
         **evidence,
         "version": 1,
-        "ok": True,
+        "ok": not diagnostics,
         "profile": "static-gzip6-v1",
         "toolchain": {
             "plume": __version__,
@@ -307,7 +309,7 @@ def analyze_app(root: Path, route=None, why=None, *, browser=False, mobile=False
             "scripts": "opaque",
             "css": "declared stylesheets only",
         },
-        "diagnostics": [],
+        "diagnostics": diagnostics,
     }
 
 

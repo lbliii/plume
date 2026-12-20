@@ -6,6 +6,7 @@ These checks never inject styles, scroll a first-screen assertion, or take a bas
 
 from __future__ import annotations
 
+from importlib.resources import files
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -21,6 +22,31 @@ def check_viewport(page: Page) -> None:
     overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
     if overflow > 1:
         raise BrowserCheckError(f"{page.url} overflows the viewport by {overflow}px")
+
+
+def check_wide_layout(
+    page: Page,
+    widths: tuple[int, ...] = (1440, 1920, 2048, 2560, 3440, 3840, 4096, 5120),
+) -> None:
+    """Compare headline breaks and column space across increasing desktop widths."""
+    original = page.viewport_size
+    if original is None:
+        raise ValueError("Use a page with an explicit viewport")
+    if len(widths) < 2 or widths[0] <= 0 or any(a >= b for a, b in zip(widths, widths[1:])):
+        raise ValueError("Choose at least two increasing positive widths")
+    probe = files("plume").joinpath("static/wide-layout.js").read_text(encoding="utf-8")
+    peaks = {}
+    try:
+        for width in widths:
+            page.set_viewport_size({"width": width, "height": original["height"]})
+            result = page.evaluate(probe, peaks)
+            peaks = result["peaks"]
+            if result["issues"]:
+                raise BrowserCheckError(
+                    f"{page.url} at {width}px: " + "; ".join(result["issues"])
+                )
+    finally:
+        page.set_viewport_size(original)
 
 
 def _bounds(target: Locator) -> dict[str, float]:

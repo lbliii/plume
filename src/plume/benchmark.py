@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from statistics import median
 
+from plume.browser import BrowserCheckError, check_wide_layout
 from plume.site import MIME
 
 
@@ -78,7 +79,7 @@ _READ = """async()=>{
 }"""
 
 
-def _sample(browser, origin, path, width, height):
+def _sample(browser, origin, path, width, height, *, check_layout):
     context = browser.new_context(
         viewport={"width": width, "height": height}, reduced_motion="reduce", service_workers="block"
     )
@@ -102,11 +103,19 @@ def _sample(browser, origin, path, width, height):
         page.add_init_script("(" + _OBSERVE + ")()")
         page.goto(origin + path)
         values = page.evaluate(_READ)
+        # Resizing can load more assets and change layout-shift scores. Only
+        # exercise the last desktop sample, after the cold measurements.
+        issue = None
+        if check_layout and page.url == origin + path and not errors:
+            try:
+                check_wide_layout(page)
+            except BrowserCheckError as exc:
+                issue = str(exc).removeprefix(origin)
         if page.url != origin + path or errors:
             raise ValueError(
                 "Browser run could not verify " + path + " (" + (errors[0] if errors else "navigation") + ")"
             )
-        return values
+        return values, issue
     finally:
         context.close()
 
@@ -124,12 +133,19 @@ def measure(original, candidate, paths, *, routes, mobile=False, samples=1):
             browser = pw.chromium.launch()
             try:
                 results = {}
+                issues = []
                 for path in paths:
                     runs = {"current": [], "optimized": []}
                     order = [("current", base), ("optimized", opt)]
-                    for _ in range(samples):
+                    for index in range(samples):
                         for key, origin in order:
-                            runs[key].append(_sample(browser, origin, path, width, height))
+                            values, issue = _sample(
+                                browser, origin, path, width, height,
+                                check_layout=not mobile and index == samples - 1,
+                            )
+                            runs[key].append(values)
+                            if issue:
+                                issues.append(f"{key} {issue}")
                         order.reverse()
                     results[path] = {}
                     for key, rows in runs.items():
@@ -145,6 +161,7 @@ def measure(original, candidate, paths, *, routes, mobile=False, samples=1):
                     "viewport": [width, height],
                     "profile": "loopback-cold-gzip6-v1",
                     "routes": results,
+                    "layout_issues": issues,
                 }
             finally:
                 browser.close()
