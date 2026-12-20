@@ -1,0 +1,78 @@
+@plume 1
+title = "Account security"
+route = "/dashboard/security"
+
+@data
+[types.Control]
+name = "str"
+label = "str"
+minimum = "int"
+maximum = "int"
+autocomplete = "str"
+
+[controls]
+type = "list[Control]"
+input = true
+
+[csrf]
+type = "str"
+input = true
+
+[mode]
+type = "str"
+input = true
+
+[message]
+type = "str"
+input = true
+
+@layout
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f0;color:#153932;font:16px/1.5 system-ui,sans-serif}
+main{max-width:32rem;margin:clamp(2rem,8vh,6rem) auto;padding:0 1.25rem 3rem}
+header{display:flex;align-items:center;gap:.65rem;padding-bottom:1.4rem;border-bottom:1px solid #c9d4cb;font-weight:600}
+header span{margin-left:auto;font-size:.78rem;letter-spacing:.1em;color:#49695f}
+h1{font:normal clamp(2rem,7vw,2.8rem)/1.1 Georgia,serif;letter-spacing:-.04em;margin:2rem 0 .85rem}
+p{color:#48635b;margin:0 0 1.6rem}
+label{display:block;font-size:.91rem;font-weight:600}
+input,button,a{width:100%;display:block;font:inherit;border-radius:.5rem;padding:.73rem 1rem}
+input{border:1px solid #91a69b;margin:.4rem 0 1.15rem;background:white}
+:focus-visible{outline:3px solid #177b65;outline-offset:3px}
+button,a{margin-top:1.7rem;color:white;background:#145345;border:0;font-weight:600;text-align:center;cursor:pointer;text-decoration:none}
+button:hover,a:hover{background:#0a3d33}
+[role=alert]{color:#862c16;border-left:3px solid #b6492a;padding-left:.9rem}
+</style>
+<main>
+<header>
+<svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">
+<path d="M11 2 20 6v6q0 6-9 10-9-4-9-10V6Z"/><path d="m7 12 3 3 5-6"/></svg>
+Account security <span>LOCAL DEMO</span>
+</header>
+{% if mode == "done" %}
+<h1>Password changed</h1>
+<p role="status">You’ve been signed out on all devices. Use your new password to sign back in.</p>
+<a href="/">Sign in again</a>
+{% elif mode == "restart" %}
+<h1>Sign in again</h1>
+<p role="alert">{{ message }}</p>
+<a href="/">Back to sign in</a>
+{% else %}
+{% if mode == "login" %}
+<h1>Sign in</h1>
+<p>Enter the demo password you chose in the terminal.</p>
+{% else %}
+<h1>Change password</h1>
+<p>Use {{ controls[1].minimum }} to {{ controls[1].maximum }} characters. Changing your password signs you out on all devices.</p>
+{% end %}
+{% if message %}<p role="alert">{{ message }}</p>{% end %}
+<form method="post" action="{% if mode == 'login' %}/{% else %}/dashboard/security{% end %}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% for c in controls %}
+<label for="{{ c.name }}">{{ c.label }}</label>
+<input id="{{ c.name }}" name="{{ c.name }}" type="password" autocomplete="{{ c.autocomplete }}" minlength="{{ c.minimum }}" maxlength="{{ c.maximum }}" required>
+{% end %}
+<button type="submit">{% if mode == "login" %}Sign in{% else %}Change password{% end %}</button>
+</form>
+{% end %}
+</main>
