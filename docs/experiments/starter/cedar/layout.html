@@ -1,0 +1,160 @@
+{% def password(key, label, purpose) %}
+<label>{{ label }}<input name="{{ key }}" type="password" required minlength="8" maxlength="100" autocomplete="{{ purpose }}"></label>
+{% end %}
+{% def avatar(person) %}
+<span class="avatar">{{ (person.name or person.email)[0] | upper }}</span>
+{% end %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Orbit</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><div class="wrap row">
+  <a class="brand" href="/"><span class="mark"></span>Orbit</a>
+  {% if not login %}
+  <nav aria-label="Account">
+    <a href="/pricing">Pricing</a>
+    {% if user %}
+    <details>
+      <summary aria-label="Account menu">{{ avatar(user) }}</summary>
+      <div class="dropdown">
+        <a href="/dashboard">Dashboard</a>
+        <form method="post" action="{{ actions.signOut }}"><button class="link">Sign Out</button></form>
+      </div>
+    </details>
+    {% else %}
+    <a href="/sign-in">Sign In</a>
+    <a class="button dark" href="/sign-up">Sign Up</a>
+    {% end %}
+  </nav>
+  {% end %}
+</div></header>
+<main class="wrap">
+  {% if dashboard %}
+  <div class="workspace">
+    <aside>
+      <p class="eyebrow">Dashboard</p>
+      <nav aria-label="Dashboard">
+      {% for href, label in nav %}
+        <a href="{{ href }}" {% if href == path %}aria-current="page"{% end %}>{{ label }}</a>
+      {% end %}
+      </nav>
+    </aside>
+    <div>
+    <h1>{{ title }}</h1>
+  {% end %}
+  {% if error %}<p class="alert bad" role="alert">{{ error }}</p>{% end %}
+  {% if notice %}<p class="alert" role="status">{{ notice }}</p>{% end %}
+  {% if content %}
+    {{ content | safe }}
+  {% elif login %}
+    {% let signup = path == "/sign-up" %}
+    <div class="auth">
+      <h1>{{ title }}</h1>
+      <form class="card" method="post" action="{{ actions.signUp if signup else actions.signIn }}">
+        <input type="hidden" name="redirect" value="{{ hidden.redirect }}">
+        <input type="hidden" name="priceId" value="{{ hidden.priceId }}">
+        <input type="hidden" name="inviteId" value="{{ hidden.inviteId }}">
+        {% if hidden.redirect == "checkout" %}<p>Continue to demo checkout after signing in.</p>{% end %}
+        {% if hidden.inviteId %}<p>Use the invited email address to join your team.</p>{% end %}
+        <label>Email<input name="email" type="email" required maxlength="50" value="{{ email }}" autocomplete="email"></label>
+        {{ password("password", "Password", "new-password" if signup else "current-password") }}
+        <button>{{ "Sign Up" if signup else "Sign In" }} <span>→</span></button>
+      </form>
+      {% if signup %}<p>Already have an account? <a href="/sign-in{{ suffix }}">Sign In</a></p>
+      {% else %}<p>New to Orbit? <a href="/sign-up{{ suffix }}">Sign Up</a></p>{% end %}
+    </div>
+  {% elif path == "/dashboard" %}
+    {% if team %}
+    <section class="card">
+      <h2>Team Subscription</h2>
+      <div class="row">
+        <div><strong>{{ team.planName or "Free" }}</strong><p>{{ team.subscriptionStatus or "No subscription" }}</p></div>
+        <form method="post" action="{{ actions.customerPortalAction }}"><button class="light">Manage Subscription</button></form>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Team Members</h2>
+      {% for m in team.teamMembers %}
+      <div class="row member">
+        {{ avatar(m.user) }}
+        <div class="grow"><strong>{{ m.user.name or m.user.email }}</strong><p>{{ m.role }}</p></div>
+        {% if user.id != m.user.id %}
+        <form method="post" action="{{ actions.removeTeamMember }}">
+          <input type="hidden" name="memberId" value="{{ m.id }}"><button class="light small">Remove</button>
+        </form>
+        {% else %}<small>You</small>{% end %}
+      </div>
+      {% end %}
+    </section>
+    <section class="card">
+      <h2>Invite Team Member</h2>
+      <form method="post" action="{{ actions.inviteTeamMember }}">
+        <label>Email<input type="email" name="email" required placeholder="person@example.com"></label>
+        <fieldset><legend>Role</legend>
+          <label><input type="radio" name="role" value="member" checked> Member</label>
+          <label><input type="radio" name="role" value="owner"> Owner</label>
+        </fieldset>
+        <button>＋ Invite Team Member</button>
+      </form>
+      {% for address, url in pending %}
+      <p>Pending · <a href="{{ url }}">{{ address }}</a></p>
+      {% end %}
+    </section>
+    {% else %}<section class="card">Your account has no team.</section>{% end %}
+  {% elif path == "/dashboard/general" %}
+    <form class="card" method="post" action="{{ actions.updateAccount }}">
+      <h2>Account Information</h2>
+      <label>Name<input name="name" required maxlength="100" autocomplete="name" value="{{ user.name or '' }}"></label>
+      <label>Email<input type="email" name="email" required autocomplete="email" value="{{ user.email }}"></label>
+      <button>Save Changes</button>
+    </form>
+  {% elif path == "/dashboard/security" %}
+    <form class="card" method="post" action="{{ actions.updatePassword }}">
+      <h2>Password</h2>
+      {{ password("currentPassword", "Current Password", "current-password") }}
+      {{ password("newPassword", "New Password", "new-password") }}
+      {{ password("confirmPassword", "Confirm New Password", "new-password") }}
+      <button>Update Password</button>
+    </form>
+    <form class="card danger" method="post" action="{{ actions.deleteAccount }}">
+      <h2>Delete Account</h2>
+      <p>This removes your team membership and signs you out permanently.</p>
+      {{ password("password", "Confirm Password", "current-password") }}
+      <button>Delete Account</button>
+    </form>
+  {% elif path == "/dashboard/activity" %}
+    <section class="card">
+      <h2>Recent Activity</h2>
+      {% for event, when in logs %}
+        <div class="row member"><strong>{{ event }}</strong><small>{{ when }}</small></div>
+      {% else %}<p>No activity yet</p>{% end %}
+    </section>
+  {% elif path == "/demo/portal" %}
+    <section class="auth card"><h1>Manage Subscription</h1>
+      {% if team and team.planName %}
+      <p>{{ team.planName }} · {{ team.subscriptionStatus }}</p>
+      <form method="post" action="/actions/cancelDemo"><button>Cancel demo subscription</button></form>
+      {% end %}
+      <p><a href="/pricing">Change plan</a> · <a href="/dashboard">Dashboard</a></p>
+    </section>
+  {% else %}
+    <section class="auth card"><h1>Checkout failed</h1><p>The demo session was invalid or expired.</p><a href="/pricing">Return to pricing</a></section>
+  {% end %}
+  {% if dashboard %}</div></div>{% end %}
+</main>
+<script>
+document.addEventListener("submit", event => {
+  const button = event.submitter;
+  if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
+});
+window.addEventListener("pageshow", () => document.querySelectorAll("[aria-busy]").forEach(button => {
+  button.disabled = false; button.removeAttribute("aria-busy");
+}));
+</script>
+</body>
+</html>

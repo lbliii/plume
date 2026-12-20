@@ -1,0 +1,27 @@
+@plume 1
+title = "Build Your SaaS"
+
+@layout
+<section class="hero wrap">
+  <div>
+    <span class="kicker"><i></i> SaaS starter</span>
+    <h1>Build Your SaaS</h1>
+    <p>Give your first customers a place to sign in, invite teammates and choose a plan.</p>
+    <a class="btn" href="/sign-up">Deploy your own <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="term" id="code">
+    <div class="bar"><span aria-hidden="true">● ● ●</span> Local preview <button id="copy">Copy</button></div>
+    <pre><code id="commands"><span>export PYTHON_GIL=0</span>
+<span>python app.py --port 8080</span></code>
+
+<b>✓</b>  Ready on 127.0.0.1:8080<span class="cursor"></span></pre>
+  </div>
+</section>
+<section class="features wrap">
+  <div><b aria-hidden="true">/›</b><h2>Next.js and React</h2><p>Move between your team, account and security settings from one dashboard.</p></div>
+  <div><b aria-hidden="true">▤</b><h2>Postgres and Drizzle ORM</h2><p>Keep memberships and invitations together. Track your recent activity.</p></div>
+  <div><b aria-hidden="true">▭</b><h2>Stripe Integration</h2><p>Try the checkout flow, switch plans and cancel a subscription without a card.</p></div>
+</section>
+<section class="end wrap"><div><h2>Ready to launch your SaaS?</h2>
+<p>This local edition runs on Plume, Chirp, Kida and SQLite with simulated billing.</p></div>
+<a class="btn quiet" href="#code">View the code ↑</a></section>

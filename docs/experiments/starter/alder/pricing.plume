@@ -1,0 +1,46 @@
+@plume 1
+title = "Pricing"
+
+@data
+[types.Offer]
+name = "str"
+price_id = "str"
+dollars = "int"
+trial_days = "int"
+
+[offers]
+type = "list[Offer]"
+input = true
+
+[authenticated]
+type = "bool"
+input = true
+
+[perks]
+type = "list[str]"
+value = ["Team invitations", "Account security", "Activity history"]
+
+@layout
+<section class="pricing wrap">
+  <span class="kicker">Pricing</span>
+  <h1>Choose your plan</h1>
+  <div class="offers">
+    {% for offer in offers %}
+      <article{% if offer.name == "Plus" %} class="featured"{% end %}>
+        <h2>{{ offer.name }}</h2>
+        <p><strong>${{ offer.dollars }}</strong> / month</p>
+        <p>{{ offer.trial_days }}-day free trial</p>
+        <ul>
+          {% for perk in perks %}<li>{{ perk }}</li>{% end %}
+          {% if offer.name == "Plus" %}<li>Priority support</li>{% end %}
+        </ul>
+        <form method="post" action="/actions/checkoutAction">
+          <input type="hidden" name="priceId" value="{{ offer.price_id }}">
+          <button{% if offer.name == "Base" %} class="quiet"{% end %}>Get started →</button>
+        </form>
+      </article>
+    {% end %}
+  </div>
+  <p>Local checkout simulates a 14-day trial. No payment is collected.</p>
+  {% if not authenticated %}<a href="/sign-in">Sign in</a> or choose a plan to get started.{% end %}
+</section>

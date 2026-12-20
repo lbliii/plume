@@ -1,0 +1,40 @@
+@plume 1
+title = "Build Your SaaS"
+@data
+[features]
+type = "list[dict[str, str]]"
+value = [
+  { title = "Next.js and React", icon = "↗", text = "Start with connected forms, account settings and a dashboard ready for your first team." },
+  { title = "Postgres and Drizzle ORM", icon = "≡", text = "Keep members, invitations and a history of account changes together." },
+  { title = "Stripe Integration", icon = "▤", text = "Try a subscription from checkout to cancellation with the local payment simulator." }
+]
+@layout
+<div class="hero split">
+  <div>
+    <p class="eyebrow">SaaS starter kit</p>
+    <h1>Build Your SaaS<br><em>in days.</em></h1>
+    <p>Bring your team together with accounts, invitations and subscription billing in one starter app.</p>
+    <a class="button" href="/sign-up">Deploy your own <span>→</span></a>
+  </div>
+  <section class="terminal" id="code" aria-label="Local demo commands">
+    <div class="row"><span class="dots">● ● ●</span> local demo <button id="copy" class="small" type="button">Copy</button></div>
+    <pre><code id="commands"><span>export PYTHON_GIL=0</span>
+<span>python app.py --port 8000</span></code>
+<span class="ready">✓  http://127.0.0.1:8000</span>
+<span class="cursor">▌</span></pre>
+  </section>
+</div>
+<div class="features">
+{% for item in features %}
+  <section><span class="icon" aria-hidden="true">{{ item.icon }}</span><h2>{{ item.title }}</h2><p>{{ item.text }}</p></section>
+{% end %}
+</div>
+<div class="row last"><h2>Ready to launch your SaaS?</h2><a class="button light" href="#code">View the code <span>↑</span></a></div>
+<script>
+const copy = document.getElementById('copy');
+copy.onclick = async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('commands').textContent); copy.textContent = 'Copied ✓'; }
+  catch { copy.textContent = 'Select text'; }
+  setTimeout(() => copy.textContent = 'Copy', 1600);
+};
+</script>

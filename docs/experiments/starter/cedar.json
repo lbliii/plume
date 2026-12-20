@@ -1,0 +1,666 @@
+{
+  "build": "cedar",
+  "missing_columns": [],
+  "invite_button_enabled": {
+    "owner": true,
+    "member": true
+  },
+  "missing_screen_markers": {
+    "/": [
+      "Faster Than Ever"
+    ],
+    "/pricing": [],
+    "/sign-in": [],
+    "/sign-up": [],
+    "/dashboard": [],
+    "/dashboard/general": [],
+    "/dashboard/security": [],
+    "/dashboard/activity": []
+  },
+  "unseen_form_actions": [],
+  "observations": [
+    {
+      "group": "actions",
+      "action": "signUp",
+      "name": "normal",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signUp",
+      "name": "checkout",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signUp",
+      "name": "short",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signUp",
+      "name": "bad-email",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signIn",
+      "name": "normal",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signIn",
+      "name": "checkout",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signIn",
+      "name": "short",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signIn",
+      "name": "bad-email",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signIn",
+      "name": "unknown",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signIn",
+      "name": "wrong",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signUp",
+      "name": "duplicate",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signUp",
+      "name": "invited",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signUp",
+      "name": "wrong-address",
+      "differences": {
+        "users": [
+          [
+            7,
+            "",
+            "owner@example.org",
+            false,
+            false,
+            "owner"
+          ],
+          [
+            8,
+            "",
+            "member@example.org",
+            false,
+            false,
+            "member"
+          ],
+          [
+            99,
+            "",
+            "other@example.org",
+            false,
+            false,
+            "owner"
+          ]
+        ]
+      }
+    },
+    {
+      "group": "actions",
+      "action": "signUp",
+      "name": "expired",
+      "differences": {
+        "users": [
+          [
+            7,
+            "",
+            "owner@example.org",
+            false,
+            false,
+            "owner"
+          ],
+          [
+            8,
+            "",
+            "member@example.org",
+            false,
+            false,
+            "member"
+          ],
+          [
+            99,
+            "",
+            "other@example.org",
+            false,
+            false,
+            "owner"
+          ]
+        ]
+      }
+    },
+    {
+      "group": "actions",
+      "action": "updatePassword",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updatePassword",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updatePassword",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updatePassword",
+      "name": "member",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updateAccount",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updateAccount",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updateAccount",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updateAccount",
+      "name": "member",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "inviteTeamMember",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "inviteTeamMember",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "inviteTeamMember",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "inviteTeamMember",
+      "name": "member",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "deleteAccount",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "deleteAccount",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "deleteAccount",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "deleteAccount",
+      "name": "member",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "removeTeamMember",
+      "name": "owner",
+      "differences": {
+        "outcome": "success",
+        "members": [
+          [
+            7,
+            1,
+            "owner"
+          ],
+          [
+            99,
+            2,
+            "owner"
+          ]
+        ],
+        "audit": [
+          [
+            "REMOVE_TEAM_MEMBER",
+            1,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "group": "actions",
+      "action": "removeTeamMember",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "removeTeamMember",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "removeTeamMember",
+      "name": "member",
+      "differences": {
+        "outcome": "success",
+        "members": [
+          [
+            7,
+            1,
+            "owner"
+          ],
+          [
+            99,
+            2,
+            "owner"
+          ]
+        ],
+        "audit": [
+          [
+            "REMOVE_TEAM_MEMBER",
+            1,
+            8
+          ]
+        ]
+      }
+    },
+    {
+      "group": "actions",
+      "action": "checkoutAction",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "checkoutAction",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "checkoutAction",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "checkoutAction",
+      "name": "member",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "customerPortalAction",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "customerPortalAction",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "customerPortalAction",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "customerPortalAction",
+      "name": "member",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signOut",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "signOut",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updateAccount",
+      "name": "empty",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updateAccount",
+      "name": "long",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updateAccount",
+      "name": "wrong-email",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updatePassword",
+      "name": "wrong",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updatePassword",
+      "name": "mismatch",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "updatePassword",
+      "name": "reuse",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "deleteAccount",
+      "name": "wrong",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "inviteTeamMember",
+      "name": "existing",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "inviteTeamMember",
+      "name": "owner-role",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "inviteTeamMember",
+      "name": "bad-role",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "inviteTeamMember",
+      "name": "duplicate",
+      "differences": {}
+    },
+    {
+      "group": "actions",
+      "action": "removeTeamMember",
+      "name": "other-team",
+      "differences": {
+        "outcome": "success",
+        "audit": [
+          [
+            "REMOVE_TEAM_MEMBER",
+            1,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "group": "actions",
+      "action": "customerPortalAction",
+      "name": "paid",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/:guest",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/:owner",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/pricing:guest",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/pricing:owner",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/sign-in:guest",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/sign-in:owner",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/sign-up:guest",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/sign-up:owner",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/dashboard:guest",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/dashboard:owner",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/dashboard/general:guest",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/dashboard/general:owner",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/dashboard/security:guest",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/dashboard/security:owner",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/dashboard/activity:guest",
+      "differences": {}
+    },
+    {
+      "group": "access",
+      "action": "page",
+      "name": "/dashboard/activity:owner",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "user",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "user",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "user",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "team",
+      "name": "guest",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "team",
+      "name": "owner",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "team",
+      "name": "no-team",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "checkout",
+      "name": "missing",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "checkout",
+      "name": "invalid",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "checkout",
+      "name": "complete",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "webhook",
+      "name": "active",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "webhook",
+      "name": "trialing",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "webhook",
+      "name": "canceled",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "webhook",
+      "name": "unpaid",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "webhook",
+      "name": "past_due",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "webhook",
+      "name": "invalid-signature",
+      "differences": {}
+    },
+    {
+      "group": "api",
+      "action": "webhook",
+      "name": "unknown-customer",
+      "differences": {}
+    }
+  ],
+  "passwords": {
+    "cases": 112,
+    "differences": []
+  }
+}
