@@ -60,6 +60,7 @@ def create(store: Store, snapshot: Path):
     app = App(
         AppConfig(
             host="127.0.0.1",
+            workers=1,
             allowed_hosts=("127.0.0.1", "localhost"),
             template_dir=str(HERE),
             max_request_body_size=8192,
@@ -69,7 +70,6 @@ def create(store: Store, snapshot: Path):
             rate_limit_burst=20,
         )
     )
-    slots = asyncio.Semaphore(2)
 
     def render(mode, result, status, csrf=""):
         html = page.render_document(
@@ -105,8 +105,7 @@ def create(store: Store, snapshot: Path):
         fields = await submitted(request, request.cookies.get(LOGIN))
         if fields is None or set(fields) != {"currentPassword"}:
             return render("restart", "forbidden", 403)
-        async with slots:
-            token = await asyncio.to_thread(store.login, 1, fields["currentPassword"])
+        token = await asyncio.to_thread(store.login, 1, fields["currentPassword"])
         if not token:
             return render("restart", "wrong-password", 401)
         return (
@@ -128,8 +127,7 @@ def create(store: Store, snapshot: Path):
             fields = await submitted(request, viewer.csrf)
             if fields is None:
                 return render("restart", "forbidden", 403)
-            async with slots:
-                result = await asyncio.to_thread(store.change, contract, viewer, fields)
+            result = await asyncio.to_thread(store.change, contract, viewer, fields)
         except sqlite3.Error:
             return render("restart", "unavailable", 503)
         if result == "updated":

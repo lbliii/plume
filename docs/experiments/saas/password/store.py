@@ -6,14 +6,24 @@ from hashlib import scrypt, sha256
 from secrets import compare_digest, token_bytes, token_urlsafe
 import sqlite3
 import time
+from threading import BoundedSemaphore
 
 LIFETIME = 900
+# Bound memory across threads and event loops, including cancelled requests.
+_SLOTS = BoundedSemaphore(2)
 
 
 def derive(value, salt):
-    return scrypt(
-        value.encode(), salt=salt, n=2**15, r=8, p=3, maxmem=64 * 1024 * 1024, dklen=32
-    )
+    with _SLOTS:
+        return scrypt(
+            value.encode(),
+            salt=salt,
+            n=2**15,
+            r=8,
+            p=3,
+            maxmem=64 * 1024 * 1024,
+            dklen=32,
+        )
 
 
 def encode(value):

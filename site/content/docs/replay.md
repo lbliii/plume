@@ -38,6 +38,14 @@ We wrote eight scenarios around the original password handler and supplied simul
 
 For a successful request, the handler targeted the current viewer and requested an activity entry when a team existed. Without a team it still requested the update. The Python example reproduced these decisions and call traces. The harness checks arguments at the database boundary. A real database transaction, a browser session and a full account migration remain untested.
 
+## From recorded calls to a running account page
+
+We then built [a runnable Plume, Chirp and Kida example](https://github.com/lbliii/plume/tree/master/docs/experiments/saas/password) using the saved snapshot as its only input from the original application. The snapshot supplied the form, field rules, comparisons and database columns. We supplied the missing policy by hand, including the viewer check, row selection and conditions for recording a team event. We already knew the earlier replay results.
+
+Across the same eight scenarios, the decisions and affected rows agreed with the original handler’s requested operations. The reconstruction used local SQLite. A successful change updated only the signed-in viewer and invalidated that viewer’s sessions. With a team it also inserted one activity entry. Rejections left both tables unchanged.
+
+Two questions went beyond matching the original. Could a rejected form avoid returning submitted passwords? Both comparison failures in the original returned submitted values in the handler state. The new page returned empty fields. Could an audit failure leave a password changed? We forced the SQLite insert to fail and verified that the password and sessions stayed intact. The original replay recorded an update request before the simulated failure. Its database stand-in cannot establish whether a real write committed.
+
 ## How much work did reuse save?
 
 We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.

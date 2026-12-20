@@ -8,6 +8,10 @@ python -m pytest -q docs/experiments/saas
 
 The generated modules carry their own inputs. The fixture in `conftest.py` approximates the sampled validators. It is not a production validator or a complete implementation of Zod email semantics.
 
+## Run the account page
+
+[Start the local password change demo](password/README.md) to try the form, exercise real SQLite writes and compare the rendered decisions with the recorded scenarios. The app itself reads only the saved snapshot and its own local files.
+
 ## Regenerate from inert data
 
 Install the development checkout of Plume. These commands use only the saved snapshot and recorded observations.
