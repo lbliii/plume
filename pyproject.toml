@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plume-pages"
-version = "0.3.2"
+version = "0.4.0"
 description = "Typed single-file pages for Python, with reviews that show which files and rendered routes an edit changes."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -17,16 +17,16 @@ Documentation = "https://lbliii.github.io/plume/docs/"
 Repository = "https://github.com/lbliii/plume"
 
 [project.optional-dependencies]
-knowledge = ["patitas>=0.4.0,<0.5"]
+knowledge = ["patitas>=0.7.0,<0.8"]
 catalog = ["pyyaml>=6"]
-burrow = ["bengal-chirp>=0.15.1,<0.16"]
+burrow = ["bengal-chirp>=0.15.3,<0.16"]
 browser = ["playwright>=1.55,<2"]
 dev = ["pyyaml>=6", "pytest>=8", "hypothesis>=6.100", "httpx>=0.28,<1"]
 stack-test = [
-    "bengal-chirp[forms,sessions]>=0.15.1,<0.16",
+    "bengal-chirp[forms,sessions]>=0.15.3,<0.16",
     "bengal-pounce>=0.11.1,<0.12",
-    "patitas[syntax]>=0.4.0,<0.5",
-    "rosettes>=0.2.0,<0.3",
+    "patitas[syntax]>=0.7.0,<0.8",
+    "rosettes>=0.2.1,<0.3",
     "playwright>=1.55,<2",
 ]
 

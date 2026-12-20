@@ -33,7 +33,7 @@ Call `await publish_status(run_id, status)` after the application saves the new 
 
 Sometimes the interesting event is simply that the rows in a query changed. For example, a team may want to see the latest 50 notes in one room, regardless of which process edited them.
 
-This example needs the development checkout. Install `python -m pip install '.[burrow]'` at its root. The adapter uses Chirp’s experimental `chirp.data._burrow` API. You’ll supply a database connection and a permission check in your own host.
+Install the adapter with `python -m pip install 'plume-pages[burrow]>=0.4.0'`. The adapter uses Chirp’s experimental `chirp.data._burrow` API. You’ll supply a database connection and a permission check in your own host.
 
 Save the following as `pages/{tenant}/page.plume`. The page starts with an empty list. When the host admits the viewer to the stream, the first snapshot fills it.
 

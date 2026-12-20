@@ -91,7 +91,7 @@ identity in `brand/brand.yaml` and its feather in sync with `mark.svg`.
 Use the same publisher versions as CI in a separate environment.
 
 For an editing session, run the setup through `uv pip check`, then run
-`.publisher/.venv/bin/fura --app-root site serve --author`. Stop the
+`.publisher/.venv/bin/fura --app-root site serve`. Stop the
 server when you're ready to export. The complete static check follows.
 
 ```sh
@@ -102,7 +102,7 @@ uv pip install --python .publisher/.venv/bin/python -r site/publisher.txt
 uv pip check --python .publisher/.venv/bin/python
 fura=.publisher/.venv/bin/fura
 "$fura" --app-root site check --content-only --warnings-as-errors
-"$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
+"$fura" --app-root site build --full --base-path /plume --base-url https://lbliii.github.io/plume
 .publisher/.venv/bin/python site/verify_pages.py
 ```
 

@@ -98,7 +98,7 @@ We compared selected requests with the pinned handlers and middleware. The origi
 
 ## Can Plume find disagreements before a rewrite?
 
-The development checkout now checks for disagreements while exporting both ordinary and portable snapshots. Run the commands below against your application directory. Review the output before sharing it because it can contain project names, paths and business rules.
+Plume 0.4.0 checks for disagreements while exporting both ordinary and portable snapshots. Run the commands below against your application directory. Review the output before sharing it because it can contain project names, paths and business rules.
 
 ```sh
 python -m plume snapshot path/to/app > snapshot.json

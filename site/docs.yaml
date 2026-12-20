@@ -44,4 +44,9 @@ site:
         label: Publishing and delivery
         blurb: Find out what each page downloads.
         icon: code
-mounts: mounts.yaml
+mounts:
+- id: plume
+  label: Plume
+  content_root: content
+  default: true
+  extensions: [.md]

@@ -4,9 +4,9 @@ description: Choose a Plume command by the question you need to answer, then rea
 weight: 90
 ---
 
-If you have a file and want to know whether it’s valid, start with `check`. If the page renders but you can’t reach it, use `journeys`. If you need to know where a field is read before changing its type, use the development checkout’s `graph` command.
+If you have a file and want to know whether it’s valid, start with `check`. If the page renders but you can’t reach it, use `journeys`. If you need to know where a field is read before changing its type, use the `graph` command.
 
-Run the examples from the repository root. `plume --help` lists the commands available in your environment. The published 0.3.2 package includes the validation and navigation commands below. Install the [current checkout](https://github.com/lbliii/plume) with `python -m pip install -e .` for the graph examples.
+Run the examples from the repository root. `plume --help` lists the commands available in your environment. Install `python -m pip install "plume-pages>=0.4.0"` to use all three commands with the [example files](https://github.com/lbliii/plume/tree/master/examples).
 
 ## Validate inputs
 
@@ -27,7 +27,7 @@ An exit status of 0 means the check passed. A validation failure returns 1. Stri
 
 ## Trace a field change
 
-Suppose the run monitor is getting a new status value. You want the template that displays the status, the source of its initial value and the events that can replace it. From the development checkout, run these two queries.
+Suppose the run monitor is getting a new status value. You want the template that displays the status, the source of its initial value and the events that can replace it. Run these two queries.
 
 ```sh
 plume graph examples/live/runs --focus Run.status --brief

@@ -6,7 +6,7 @@ weight: 100
 
 A dashboard needs a fresh list of runs every time it opens. A counter in a travel planner needs to remember a number while someone works in a tab. These examples show where each value lives and when it changes.
 
-Use a trusted Plume checkout and run `python -m pip install "bengal-chirp[forms,sessions]>=0.15,<0.16"` in the environment where you installed Plume. Run the examples from the repository root.
+Use a trusted Plume checkout and run `python -m pip install "bengal-chirp[forms,sessions]>=0.15.3,<0.16"` in the environment where you installed Plume. Run the examples from the repository root.
 
 ## Read fresh data
 
