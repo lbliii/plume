@@ -13,13 +13,29 @@ function theme(mode) {
   active($('theme'), mode === 'dark');
   $('theme').title = mode === 'dark' ? 'Use light colors' : 'Use dark colors';
 }
-let preferred = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-try { preferred = localStorage.getItem('plume.theme') || preferred; } catch {}
-theme(preferred);
+const scheme = matchMedia('(prefers-color-scheme: dark)');
+function restoreTheme() {
+  let mode;
+  try {
+    mode = localStorage.getItem('fura-theme');
+    if (!mode) {
+      mode = localStorage.getItem('plume.theme');
+      if (mode === 'light' || mode === 'dark') localStorage.setItem('fura-theme', mode);
+    }
+  } catch {}
+  if (mode === 'oled') mode = 'dark';
+  theme(mode === 'dark' || mode === 'light' ? mode : scheme.matches ? 'dark' : 'light');
+}
+restoreTheme();
+scheme.addEventListener('change', restoreTheme);
+window.addEventListener('pageshow', event => { if (event.persisted) restoreTheme(); });
+window.addEventListener('storage', event => {
+  if (!event.key || event.key === 'fura-theme') restoreTheme();
+});
 $('theme').onclick = () => {
   const value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   theme(value);
-  try { localStorage.setItem('plume.theme', value); } catch {}
+  try { localStorage.setItem('fura-theme', value); } catch {}
 };
 const gilded = find('gilded');
 const target = find('fieldnotes');
