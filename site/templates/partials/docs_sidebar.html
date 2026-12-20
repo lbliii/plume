@@ -2,11 +2,13 @@
 {% call sidebar(cls="chirp-theme-docs-nav", aria_label="Plume product topics") %}
   {% for href, label in [
     ("/docs/", "Documentation home"),
+    ("/docs/get-started/", "Make a page"),
+    ("/docs/review/", "Review two edits"),
     ("/docs/pages/", "Pages"),
     ("/docs/sites/", "Sites and routes"),
-    ("/docs/review/", "Reviewing changes"),
     ("/docs/running/", "Running pages"),
     ("/docs/publishing/", "Publishing and delivery"),
+    ("/docs/cli/", "Commands and errors"),
     ("/docs/research/", "Research")
   ] %}
     <a class="fura-sidebar__link chirp-theme-docs-nav__link chirp-theme-docs-nav__leaf-link"

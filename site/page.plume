@@ -1,6 +1,6 @@
 @plume 1
-title = "Plume — Build Python pages and review edits by route"
-description = "Build typed Python pages. Trace edits to their source files and see which rendered routes change before staging."
+title = "Plume — Build a website with Python"
+description = "Build web pages with Python. See which pages an edit changes before you publish."
 lang = "en"
 
 @data
@@ -34,28 +34,33 @@ default = "index"
   <div class="opening">
     <div class="kicker"><i></i> Plume 0.3 &nbsp; / &nbsp; Python 3.14+</div>
     <h1>Which pages will<br><em>this edit change?</em></h1>
-    <p>Plume turns typed pages into HTML with Python. Try renaming a journal entry, then change a link in the shared header. See which pages change each time.</p>
-    <div class="actions"><a class="btn" href="#study">Replay two edits &nbsp; →</a><a href="https://lbliii.github.io/plume/docs/get-started/">Render your first page ↗</a></div>
+    <p>Plume builds web pages with Python. Edit a line in a draft and see which pages change before you publish.</p>
+    <div class="actions"><a class="btn" href="#try">Try it with Python &nbsp; ↓</a></div>
   </div>
   <div class="study" id="study" tabindex="-1">
-    <div class="label"><strong id="example-name"></strong><span>Recorded review</span></div>
-    <div class="switch"><button data-fura-cue data-edit="0">Page copy</button><button data-fura-cue data-edit="1">Shared navigation</button></div>
-    <div class="diff"><code id="old"></code><code id="new"></code></div>
-    <div class="facts"><span>Source file</span><code id="owner"></code></div>
-    <div class="facts"><span>Pages changed</span><b id="count" aria-live="polite"></b></div>
-    <div id="marks"></div>
-    <a id="study-link">Open the example →</a>
+    <div class="label"><strong>Field notes</strong><span>Choose an edit</span></div>
+    <div class="switch" role="group" aria-label="Edit the journal"><button data-fura-cue data-edit="0">Entry heading</button><button data-fura-cue data-edit="1">Site header</button></div>
+    <div aria-live="polite" aria-atomic="true">
+      <div class="diff"><code id="old"></code><code id="new"></code></div>
+      <div class="facts"><span>Pages changed</span><b id="count"></b></div>
+      <div id="marks"></div>
+      <p id="reason"></p>
+      <div class="facts"><span>Source</span><code id="owner"></code></div>
+    </div>
+    <a href="try-plume.zip" download>Get the journal and drafts (ZIP) ↓</a>
+    <noscript>The heading changes the entry. The header changes both pages.</noscript>
   </div>
 </section>
-<section class="band">
-  <div class="kicker">Inside Field notes</div>
-  <h2>How the journal fits together</h2>
+<section class="band" id="try">
+  <h2>Run the same review with Python</h2>
   <div class="steps">
-    <article><code>01 / build</code><h3>Write an entry</h3><p>Put the elevation and its unit in a page. Plume checks that the reading is a number before it renders the HTML.</p><a href="https://lbliii.github.io/plume/docs/get-started/">Render a page →</a></article>
-    <article><code>02 / review</code><h3>Rename the journal</h3><p>One component draws the header on both pages. A draft lets you try the new name and see both changes before saving a copy.</p><a href="docs.html#start">Offline workshop →</a></article>
-    <article><code>03 / verify</code><h3>Follow the link</h3><p>Can a reader get from the home page to the entry in one click? Ask Plume to follow the links in the rendered journal.</p><a href="https://lbliii.github.io/plume/docs/cli/">Explore checks and diagnostics →</a></article>
+    <article><h3>Get the journal</h3><p>The download includes both drafts and the original site. Unzip it and open a terminal in the folder that contains <code>README.txt</code>.</p><a href="try-plume.zip" download>Download the journal (ZIP) ↓</a></article>
+    <article><h3>Install Plume</h3><p>Use a Python 3.14 or later virtual environment.</p><pre>python -m pip install plume-pages</pre></article>
+    <article><h3>Check the header</h3><pre>plume review fieldnotes header.plume-edit</pre><p>Look for <code>views</code>. You’ll see <code>/</code> for home and <code>/field</code> for the entry.</p><a href="https://lbliii.github.io/plume/docs/review/#approve-the-affected-routes">Save a reviewed copy →</a></article>
   </div>
+  <a href="docs.html#start">Run these reviews offline →</a>
 </section>
+
 <section class="band">
   <div class="kicker">From the gallery</div><h2>Open a working example</h2>
   <div class="cards" id="picks"></div><a href="gallery.html">Browse all use cases →</a>
@@ -76,8 +81,8 @@ default = "index"
   </section>
   <div class="cards" id="picks"></div>
   <section id="library" class="band">
-    <div class="kicker">Regression library</div>
-    <h2>The full collection</h2>
+    <div class="kicker">Gallery</div>
+    <h2>Find an example</h2>
     <p>You can explore the layouts offline. Forms that need a Python handler can’t submit from this gallery.</p>
     <input type="search" id="filter" aria-label="Filter examples" placeholder="Filter by name or folder">
     <div id="list"></div>
@@ -120,32 +125,29 @@ plume migrate tests/fixtures/gilded/website.plume</pre>
 </section>
 {% else %}
 <section class="lead"><div class="kicker">Offline workshop / Plume 0.3</div><h1>Make your <em>first edit.</em></h1>
-<p>Which change will also show up on the home page, renaming an entry or changing its navigation? You’ll try both on a copy of Field notes.</p>
-<p>The <a href="https://lbliii.github.io/plume/docs/">searchable documentation</a> is the main guide. This workshop ships with the downloadable gallery.</p></section>
+<p>Change the words at the top of a journal entry. Will readers see the change on the home page too?</p></section>
 <section class="guide" id="start">
-  <h2>01 &nbsp; Set up</h2>
-  <p>Use Python 3.14 and the <a href="https://github.com/lbliii/plume/tree/master">Plume 0.3 source</a>. From its root run the commands below. To install from source, use <code>python -m pip install .</code>.</p>
-  <pre>uv sync
-uv run plume check site/fieldnotes
-uv run plume assemble site/fieldnotes local.plume-edit
-uv run plume assemble site/fieldnotes shared.plume-edit</pre>
-  <p>Already have Plume 0.3 installed? <a href="fieldnotes.zip">Download the journal</a>, unpack it and use <code>fieldnotes</code> in place of <code>site/fieldnotes</code>. Run <code>plume</code> directly.</p>
-  <h2>02 &nbsp; Change one page</h2>
-  <p>Replace <code>First light.</code> with <code>Daybreak.</code> in <code>local.plume-edit</code>. Leave the markers and typed declarations intact.</p>
-  <pre>uv run plume review site/fieldnotes local.plume-edit</pre>
-  <p>Look under <code>owners</code> for <code>field/page.plume</code>. Under <code>views</code> you’ll find only <code>/field</code>. The home page still looks the same.</p>
-  <h2>03 &nbsp; Change the masthead</h2>
-  <p>In <code>shared.plume-edit</code>, replace only the link text <code>&gt;Ridge journal&lt;</code> with <code>&gt;Trail journal&lt;</code>. Keep the page title unchanged.</p>
-  <pre>uv run plume review site/fieldnotes shared.plume-edit</pre>
-  <p>The link belongs to <code>_components/masthead.plume</code>. Both <code>/</code> and <code>/field</code> use it. Approve both routes to write the renamed journal to a fresh folder called <code>candidate</code>.</p>
-  <pre>uv run plume review site/fieldnotes shared.plume-edit --owner _components/masthead.plume --view / --view /field --out candidate
-uv run plume check candidate</pre>
-  <h2>04 &nbsp; Compare delivery</h2>
-  <pre>uv run plume owners candidate --out suggested
-uv run plume analyze suggested --html &gt; report.html
-uv run plume build suggested public --optimize</pre>
-  <p>Open <code>report.html</code> and find <code>elevation.css</code>. Only the chart on <code>/field</code> needs it. Both pages still use the paper background. Compare the candidate files with your originals before copying any changes back.</p>
-  <a href="gallery.html#fieldnotes">Explore the journal →</a>
+  <h2>Open the journal</h2>
+  <p><a href="try-plume.zip" download>Download the journal and two drafts (ZIP)</a>. Unzip the file. Open a terminal in the folder with <code>README.txt</code>. If you need Plume, install it in a Python 3.14 or later virtual environment. After installation, you can do the rest offline.</p>
+  <pre>python -m pip install plume-pages</pre>
+  <h2>Change the entry heading</h2>
+  <p>The first draft changes “First light.” to “Daybreak.”</p>
+  <pre>plume review fieldnotes entry.plume-edit</pre>
+  <p>Under <code>views</code> you’ll see <code>/field</code>. Only the entry changes. Under <code>owners</code> you’ll see the file that supplies the heading, <code>field/page.plume</code>.</p>
+  <h2>Change the site header</h2>
+  <p>The second draft changes “Ridge journal” to “Trail journal” in the link back home.</p>
+  <pre>plume review fieldnotes header.plume-edit</pre>
+  <p>This time the source is <code>_components/masthead.plume</code>. Both pages use that file. To save the change in a new folder called <code>candidate</code>, name both pages.</p>
+  <pre>plume review fieldnotes header.plume-edit --owner _components/masthead.plume --view / --view /field --out candidate
+plume check candidate</pre>
+  <p>Open the masthead in each folder. The original journal still says “Ridge journal”. Only the copy says “Trail journal”.</p>
+  <h2>Try your own edit</h2>
+  <p>Make a fresh draft.</p>
+  <pre>plume assemble fieldnotes my.plume-edit</pre>
+  <p>Change a sentence in <code>my.plume-edit</code> and save it. Leave the markers in place. Can you predict which pages Plume will list?</p>
+  <pre>plume review fieldnotes my.plume-edit</pre>
+  <p>Ready to publish? <a href="https://lbliii.github.io/plume/docs/delivery/">Find out which page needs the chart stylesheet</a> or <a href="gallery.html#fieldnotes">open the original journal</a>.</p>
+
   <h2>Reference guides</h2>
   <p>Download the Markdown guides for <a href="guides/roundtrip.md">editing</a>, <a href="guides/migration.md">migration</a>, <a href="guides/local.md">local state</a>, <a href="guides/ownership.md">ownership</a> and <a href="guides/analysis.md">delivery analysis</a>.</p>
 </section>

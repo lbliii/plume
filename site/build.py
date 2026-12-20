@@ -93,15 +93,49 @@ def inventory():
             yield rel.parent.as_posix(), path.parent
 
 
-def assignment(app, before, after):
+def assignment(app, before, after, draft):
+    assemble(app, draft)
+    source = draft.read_bytes()
+    if source.count(before.encode()) != 1:
+        raise ValueError(f"Expected a unique edit for {before!r}")
+    draft.write_bytes(source.replace(before.encode(), after.encode()))
+    return review(app, draft)
+
+
+def journal_reviews(src, out):
+    """Publish the exact inputs behind the two homepage reports."""
     with TemporaryDirectory() as folder:
-        draft = Path(folder) / "draft.plume-edit"
-        assemble(app, draft)
-        text = draft.read_text()
-        if text.count(before) != 1:
-            raise ValueError(f"Expected a unique edit for {before!r}")
-        draft.write_text(text.replace(before, after))
-        return review(app, draft)
+        kit = Path(folder) / "try-plume"
+        app = kit / "fieldnotes"
+        shutil.copytree(src, app)
+        reports = []
+        for name, before, after in (
+            ("entry", "First light.", "Daybreak."),
+            ("header", ">Ridge journal<", ">Trail journal<"),
+        ):
+            draft = kit / f"{name}.plume-edit"
+            report = assignment(app, before, after, draft)
+            # Keep the scratch copy outside the ZIP. The links show this draft,
+            # while the download lets readers review it against the original.
+            candidate = Path(folder) / name
+            review(app, draft, candidate, report["owners"], report["views"])
+            root = out / "preview" / f"draft-{name}"
+            files = page_files(RouteTree.load(candidate).build(root))
+            for file in files.values():
+                preview(root / file, root, files, "fieldnotes", {})
+            reports.append({
+                **report,
+                "before": before.strip("><"),
+                "after": after.strip("><"),
+                "pages": {url: (root / file).relative_to(out).as_posix() for url, file in files.items()},
+            })
+        shutil.copyfile(HERE / "try-plume.txt", kit / "README.txt")
+        shutil.make_archive(str(out / "try-plume"), "zip", folder, kit.name)
+        return reports
+
+
+def page_files(urls):
+    return {url: (url.strip("/") + "/" if url != "/" else "") + "index.html" for url in urls}
 
 
 def preview(path, root, sites, key, table):
@@ -222,17 +256,13 @@ def entry(key, src, out):
                     a["asset"] + " → " + (", ".join(a["owners"]) or "shared") for a in findings["assets"]
                 ]
                 mode = "Optimized documents"
-                edits = [
-                    assignment(staged, *pair)
-                    for pair in (
-                        [
-                            ("Publish one guide.", "Publish one page."),
-                            ('aria-label="Site"', 'aria-label="Main navigation"'),
-                        ]
-                        if key == "gilded"
-                        else [("First light.", "Daybreak."), (">Ridge journal<", ">Trail journal<")]
-                    )
-                ]
+                if key == "fieldnotes":
+                    edits = journal_reviews(src, out)
+                elif key == "gilded":
+                    edits = [
+                        assignment(staged, "Publish one guide.", "Publish one page.", Path(tmp) / "guide.plume-edit"),
+                        assignment(staged, 'aria-label="Site"', 'aria-label="Main navigation"', Path(tmp) / "nav.plume-edit"),
+                    ]
         else:
             urls = tree.build(root)
             ownership = [" → ".join(tree.chain(url)) for url in dict.fromkeys(urls)]
@@ -242,7 +272,7 @@ def entry(key, src, out):
                 path.suffix in (".plume", ".css", ".js") or path.name == ".plume-site.json"
             ):
                 sources[path.relative_to(src).as_posix()] = path.read_text()
-    files = {url: (url.strip("/") + "/" if url != "/" else "") + "index.html" for url in urls}
+    files = page_files(urls)
     measured = sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
     table = tree.site.routes if key == "gilded" else {}
     for file in files.values():
@@ -340,7 +370,7 @@ def main(out, gilded=None):
     )
     page = Page.load(HERE / "page.plume")
     for screen, label in {
-        "index": "Build Python pages and review edits by route",
+        "index": "Build a website with Python",
         "gallery": "Gallery",
         "motion": "Motion Studio",
         "how": "How it works",

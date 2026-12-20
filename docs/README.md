@@ -18,6 +18,7 @@ edits through the reader, renderer and reviewer.
 | A prototype you still need to recover as one file | [Round-trip editing](roundtrip.md) |
 | A prototype whose views need their own URLs | [Route migration](migration.md) |
 | A stylesheet that only one page uses | [Find its owner](ownership.md), then [measure the build](analysis.md) |
+| A link that works in the HTML but fails on screen | [Browser checks](browser.md) |
 | The public guide, gallery or examples | [Website build and checks](../site/README.md) |
 | The distribution on PyPI | [Package release](publishing.md) |
 

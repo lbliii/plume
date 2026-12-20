@@ -1,0 +1,26 @@
+Which pages change?
+
+This folder holds a two-page journal and two proposed edits. Review
+either draft as often as you like. The original stays in fieldnotes.
+
+Open a terminal in the folder that contains this file. With Python
+3.14 or later in a virtual environment, install Plume once.
+
+    python -m pip install plume-pages
+
+The first draft changes the heading from “First light.” to “Daybreak.”
+
+    plume review fieldnotes entry.plume-edit
+
+Look for "views". Only /field changes. The second draft changes the
+link at the top of the journal from “Ridge journal” to “Trail journal”.
+
+    plume review fieldnotes header.plume-edit
+
+This time "views" lists both / and /field. The file under "owners"
+supplies the link on both pages.
+
+Try your own wording. In entry.plume-edit, replace Daybreak. with
+Sunrise. and save the draft. Run the first review again.
+
+To save a reviewed copy, follow https://lbliii.github.io/plume/docs/review/
