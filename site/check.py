@@ -2,9 +2,29 @@
 
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import unquote, urlsplit
+from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
+
+from plume.edit import review
+
+
+def check_download(out):
+    """Repeat the reader's first two reviews using only the published ZIP."""
+    with TemporaryDirectory() as tmp, ZipFile(out / "try-plume.zip") as archive:
+        archive.extractall(tmp)
+        kit = Path(tmp) / "try-plume"
+        instructions = (kit / "README.txt").read_text()
+        for draft, owner, views in (
+            ("entry", "field/page.plume", ["/field"]),
+            ("header", "_components/masthead.plume", ["/", "/field"]),
+        ):
+            assert f"plume review fieldnotes {draft}.plume-edit" in instructions
+            report = review(kit / "fieldnotes", kit / f"{draft}.plume-edit")
+            assert report["owners"] == [owner] and report["views"] == views
+            assert not report["staged"]
 
 
 def check_studio(page):
@@ -121,11 +141,11 @@ def check(browser, out):
 
     page.set_viewport_size({"width": 375, "height": 865})
     visit("index.html")
-    page.get_by_role("link", name="Replay two edits", exact=False).click()
-    page.wait_for_url("**/index.html#study")
+    assert page.locator("#study a[download]").get_attribute("href") == "try-plume.zip"
     assert page.inner_text("#count") == "1 of 2"
     assert page.inner_text("#owner") == "field/page.plume"
-    page.click('[data-edit="1"]')
+    assert page.locator("#marks span").all_text_contents() == ["Unchanged", "Changed"]
+    page.get_by_role("button", name="Site header", exact=True).click()
     assert page.inner_text("#count") == "2 of 2"
     assert page.inner_text("#owner") == "_components/masthead.plume"
     # Loading the example apps during first playback can stall WebKit.
@@ -133,10 +153,17 @@ def check(browser, out):
     page.locator("#picks .thumb").first.scroll_into_view_if_needed()
     page.wait_for_selector("#picks iframe[src]")
     page.set_viewport_size({"width": 1280, "height": 720})
-    assert page.locator("#marks a:not(.changed)").count() == 0
+    assert page.locator("#marks span").all_text_contents() == ["Changed", "Changed"]
+    assert page.inner_text("#new").endswith("Trail journal")
+    page.get_by_role("button", name="Entry heading", exact=True).click()
+    assert page.inner_text("#new").endswith("Daybreak.")
+    assert page.locator("#marks .changed strong").all_text_contents() == ["Entry"]
+    page.get_by_role("link", name="Try it with Python", exact=False).click()
+    page.wait_for_url("**/index.html#try")
+    assert page.locator("#try a[download]").get_attribute("href") == "try-plume.zip"
     page.click("#theme")
     rows = page.evaluate("window.examples")
-    page.get_by_role("link", name="Offline workshop", exact=False).click()
+    page.get_by_role("link", name="Run these reviews offline", exact=False).click()
     page.wait_for_url("**/docs.html#start")
     assert page.get_by_role("heading", name="Make your first edit.").is_visible()
     visit("gallery.html")
@@ -240,6 +267,7 @@ def check(browser, out):
 
 
 if __name__ == "__main__":
+    check_download(Path(sys.argv[1]))
     with sync_playwright() as runner:
         b = runner.chromium.launch()
         try:

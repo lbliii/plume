@@ -45,8 +45,16 @@ def check(root):
                 }
                 topics = page.locator('nav[aria-label="Plume product topics"]')
                 assert [label.strip() for label in topics.get_by_role("link").all_text_contents()] == [
-                    "Documentation home", *product_topics, "Research"
+                    "Documentation home", "Make a page", "Review two edits", "Pages",
+                    "Sites and routes", "Running pages", "Publishing and delivery", "Commands and errors", "Research"
                 ]
+                content = page.locator(".docs-content")
+                for label, route in [("Try an edit", "review"), ("Make a page", "get-started")]:
+                    content.get_by_role("link", name=label, exact=True).click()
+                    page.wait_for_url(base + route + "/**")
+                    if route == "review":
+                        assert content.locator('a[href$="/try-plume.zip"]').count() == 1
+                    page.goto(base)
                 for label, (route, title) in product_topics.items():
                     page.locator(".docs-content").get_by_role("link", name=label, exact=True).click()
                     page.wait_for_url(base + route + "/**")
@@ -63,7 +71,7 @@ def check(root):
                 page.get_by_role("link", name="publish the reviewed journal to a local folder").click()
                 page.wait_for_url(base + "routes/#build-and-open-the-site")
                 page.locator("main #build-and-open-the-site").wait_for()
-                page.get_by_role("link", name="follow the chart stylesheet through a build", exact=True).click()
+                page.get_by_role("link", name="Follow the chart stylesheet through a build", exact=True).click()
                 page.wait_for_url(base + "delivery/**")
                 page.goto(base)
                 page.locator(".docs-content").get_by_role("link", name="Running pages", exact=True).click()

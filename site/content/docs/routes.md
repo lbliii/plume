@@ -1,22 +1,14 @@
 ---
 title: Routes and components
-description: Give the Field log a URL, share a masthead with the home page and publish a reviewed copy of the journal.
+description: Give your entry a URL and put the same two links at the top of both pages.
 weight: 20
 ---
 
-When you [rendered the field log](/docs/get-started/), you opened a file named `ridge.html`. A reader coming to the journal needs a way to find that entry. In this exercise you’ll give it the URL `/field`, link to it from `/` and add navigation that appears on both pages.
+Your journal needs a home page. A reader needs a way to get from there to the entry and back. You’ll write the links once and use them on both pages.
 
 ## Explore Field notes
 
-Start in the directory where you saved `ridge.plume`. Check that you’ve removed the quotes around `3240`. You’ll create three directories as you work. Keep them separate so you can compare your changes later.
-
-| Directory | What goes in it |
-| --- | --- |
-| `journal/` | Your original source files |
-| `reviewed/` | A copy of the sources with the edit you approve |
-| `public/` | The HTML and assets you’ll serve to readers |
-
-Use new directory names for the exercise. If you want to see where the project is heading, the [full Field notes download](https://lbliii.github.io/plume/fieldnotes.zip) also includes a chart and a button that shows the elevation profile.
+Start in the folder where you [made the field log](/docs/get-started/). Keep `ridge.plume` handy. If you want to see a working site before building one, [open the journal](https://lbliii.github.io/plume/gallery.html#fieldnotes).
 
 ### Give the entry a URL
 
@@ -26,9 +18,9 @@ cp ridge.plume journal/field/page.plume
 plume check --strict journal/field/page.plume
 ```
 
-Plume looks for files named `page.plume` when it reads a directory as a site. The folders between the site root and each page supply the URL. Here, `field/page.plume` becomes `/field`. The copy still works on its own, as the check above demonstrates.
+When Plume builds a site, it looks for files named `page.plume`. The folder supplies the address. Your entry now lives at `/field`.
 
-Save the home page as `journal/page.plume`. Its link uses the entry’s URL, so moving the source tree to another directory later won’t break the link.
+Save the home page as `journal/page.plume`. It lives at `/`. Look for the link to `/field`.
 
 ```text
 @plume 1
@@ -45,7 +37,7 @@ title = "Ridge journal"
 
 ### Share one masthead
 
-The home page needs a link to the entry. The entry also needs a way back. Put both links in a component called `masthead` and save it as `journal/_components/masthead.plume`.
+A masthead is the header at the top of a site. Save these two links in `journal/_components/masthead.plume`.
 
 ```text
 @plume 1
@@ -55,7 +47,7 @@ title = "Masthead"
 {% def masthead() %}<header><a href="/">Ridge journal</a><a href="/field">Field log ↗</a></header>{% end %}
 ```
 
-Components in `_components/` are available to the layout. To put the navigation on both pages, call `masthead()` in `journal/_layout.plume`. The `content` block marks the spot where each page’s own layout will appear.
+Now save the layout as `journal/_layout.plume`. It calls `masthead()` to put the links above each page. The `content` block is where the page itself goes.
 
 ```text
 @plume 1
@@ -72,25 +64,23 @@ plume routes journal
 plume journeys journal --from / --to /field --max-clicks 1
 ```
 
-You should see two routes, `/` and `/field`. The last command looks for a link from home to the entry and allows one click. If the route exists but the journey fails, check the rendered link’s `href`. A route list alone won’t tell you that a reader can get there.
+The second command lists your two routes, `/` and `/field`. The last command answers a different question. Can a reader reach the entry in one click from home?
 
 ### Review before you build
 
-Suppose you’ve decided to rename the journal. You want to change the label in the navigation and leave the home page title alone. Assemble the sources into an editable draft.
+Change the link back home to “Trail journal”. Keep “Ridge journal” in the browser tab. A draft lets you see where the edit will appear before you save a copy.
 
 ```sh
 plume assemble journal masthead.plume-edit
 ```
 
-Open `masthead.plume-edit`. Search for `>Ridge journal<` including the angle brackets. Replace it with `>Trail journal<` and save the draft. The brackets help you find the visible link text. Leave the source markers and the title in the header intact.
+Open `masthead.plume-edit`. Replace `>Ridge journal<` with `>Trail journal<`. The angle brackets pick out the link text. Leave the markers around each file alone and save the draft.
 
 ```sh
 plume review journal masthead.plume-edit
 ```
 
-Review reports one owner, `_components/masthead.plume`, and two views, `/` and `/field`. That’s the expected result. You edited one component and the root layout calls it on both pages.
-
-The next command gives Plume permission to write that particular change to `reviewed/`. It names both views because both pages will look different to readers.
+One file changed, `_components/masthead.plume`. Both pages use it. To accept the change, name that file and both pages. Use a fresh folder called `reviewed` for the copy.
 
 ```sh
 plume review journal masthead.plume-edit \
@@ -98,31 +88,24 @@ plume review journal masthead.plume-edit \
 plume check --strict reviewed
 ```
 
-Open the masthead file under each directory. The original still says **Ridge journal**. The reviewed copy says **Trail journal**. Try [approving only one route](/docs/review/#approve-the-affected-routes) to see how Plume handles a difference you weren’t expecting.
+Compare the two masthead files. The original still says **Ridge journal**. The copy says **Trail journal**. If you expected only one page to change, see [what happens when you approve only one route](/docs/review/#approve-the-affected-routes).
 
 ### Build and open the site
 
-Build from `reviewed/` so the new name appears in the output. Point the server at `public/` to keep the draft and both sets of sources out of the preview.
+Build from `reviewed` to include the new link. Use a fresh `public` folder. Only the contents of that folder will be visible through the local server.
 
 ```sh
 plume build reviewed public
 python -m http.server 8000 --bind 127.0.0.1 --directory public
 ```
 
-Open `http://127.0.0.1:8000/` and follow **Read the entry**. Check the two pages against the files on disk.
+Open `http://127.0.0.1:8000/` and follow **Read the entry**. Look for **Elevation 3240 m**. Use **Trail journal** to go home. Now open `http://127.0.0.1:8000/field/` directly, as a reader with a bookmark would. Stop the server with Ctrl+C.
 
-| File | Heading | What else to look for |
-| --- | --- | --- |
-| `public/index.html` | Above the clouds. | The link to the entry |
-| `public/field/index.html` | Field log | Elevation 3240 m |
-
-Both pages should say **Trail journal** in the navigation. Open `http://127.0.0.1:8000/field/` in a new tab to check that a reader can bookmark the entry. Stop the preview with Ctrl+C.
-
-You can now serve the contents of `public/` at the root of a static site. To see how a larger build handles a chart that appears on only one page, [follow the chart stylesheet through a build](/docs/delivery/).
+You can serve the contents of `public` at the root of a static site. The two pages are `public/index.html` and `public/field/index.html`. In the full example, the entry also has a chart. [Follow the chart stylesheet through a build](/docs/delivery/) to see which files each page needs.
 
 ## Add a route parameter
 
-A journal with a single entry needs just one folder. In a shop with hundreds of products, you can use one file for all the product pages. In the [store example](https://github.com/lbliii/plume/tree/master/examples/routes/store), the folder `products/{id}/` supplies an `id` input. The page uses `pick = "id"` to find the record with that ID.
+If you have hundreds of products, you can use one file for all the product pages. In the [store example](https://github.com/lbliii/plume/tree/master/examples/routes/store), the folder `products/{id}/` supplies an `id`. The page uses `pick = "id"` to find the matching record.
 
 Run these commands from a Plume checkout.
 
@@ -132,4 +115,4 @@ plume check examples/routes/store
 plume journeys examples/routes/store --to /products/glass-tumbler
 ```
 
-Compare the pattern in the route list with the actual URL in the journey. Plume can follow the link to the glass tumbler because that record is present. When Plume can’t enumerate the values for a route, [supply a sample URL](/docs/cli/#trace-a-journey).
+Compare the pattern in the route list with the address of the glass tumbler. Plume can follow the link because the data includes that product. If Plume can’t list the possible values, [supply a sample URL](/docs/cli/#trace-a-journey).

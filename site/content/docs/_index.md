@@ -1,34 +1,30 @@
 ---
 title: Plume documentation
-description: Use a field journal to learn how Plume turns a page into HTML and checks which URLs an edit affects.
+description: Build a page with Python or find out which pages a proposed edit would change.
 ---
 
-Imagine you’re correcting the title of a journal entry. The same words appear in the browser tab, the heading and a link on the home page. Which file would you edit? Which pages would you open afterwards to check your work?
-
-The examples in this guide use a small journal called **Field notes**. You’ll write an entry, give it a URL and put the journal name in a shared header. Then you’ll change a few words and see exactly which pages a reader would see differently.
+Plume turns a file of data and markup into a web page. When several pages share a header, a menu or a chart, Plume can tell you which ones an edit affects.
 
 ## Start here
 
-If you have Python 3.14 or later, [render your first page](/docs/get-started/). The example fits in one file. Once it works, you can [add a home page and a shared header](/docs/routes/) without rewriting the entry.
+**[Try an edit](/docs/review/)** on a two-page journal. One draft changes a single page. The other changes both. [Compare them in your browser](https://lbliii.github.io/plume/#study) before installing anything.
 
-If you’d rather see the result first, [replay two edits in the browser](https://lbliii.github.io/plume/#study). The demo uses reports from the same journal you can download for the [Offline workshop](https://lbliii.github.io/plume/docs.html#start).
+**[Make a page](/docs/get-started/)** from scratch. Write one file, open it in a browser and catch a mistake you can’t see in the finished page.
 
 ## Use cases
 
-| What are you trying to do? | Where to start |
+| I want to… | Guide |
 | --- | --- |
-| Give a template typed values and catch mistakes before rendering | [Pages](/docs/pages/) |
-| Give each entry a URL or reuse navigation across a site | [Sites and routes](/docs/sites/) |
-| Check whether a wording change affects more than one page | [Reviewing changes](/docs/review/) |
-| Add a toggle, accept a form or refresh part of an open page | [Running pages](/docs/running/) |
-| Export a site and find out why a page loads a stylesheet | [Publishing and delivery](/docs/publishing/) |
+| Put data in a template | [Pages](/docs/pages/) |
+| Give an entry a URL and share a header | [Sites and routes](/docs/sites/) |
+| Check an edit before I save it | [Reviewing changes](/docs/review/) |
+| Add a button, form or live update | [Running pages](/docs/running/) |
+| Build a site and check what it downloads | [Publishing and delivery](/docs/publishing/) |
 
 ## Reference
 
-Keep the [page format](/docs/format/) handy while you write. If a check fails, the [command guide](/docs/cli/) explains how to read its report. The [gallery](https://lbliii.github.io/plume/gallery.html) pairs each example with its source, and the [documentation catalog](/develop/) lists the available exports.
-
-If you work from the development checkout, [follow a change through an application](/docs/graph/). The example starts with an unfamiliar run monitor and ends with a plan for dividing a new app between two agents.
+[Page format](/docs/format/) · [Commands and errors](/docs/cli/) · [Example gallery](https://lbliii.github.io/plume/gallery.html) · [Documentation exports](/develop/)
 
 ## Research
 
-[Browse Plume research](/docs/research/) to see what we learned by rebuilding applications from descriptions of their structure, behavior and appearance. In [Pressroom](/docs/pressroom/), a perfectly plausible screenshot hid a sorting mistake that only showed up when someone renamed a print job.
+Can you rebuild an application from a description of how it works? [Browse Plume research](/docs/research/) or [trace a field through an app](/docs/graph/) with the development version.

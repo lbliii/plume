@@ -4,8 +4,8 @@ presentation:
 brand: true
 site:
   name: Plume
-  tagline: Build Python pages and review edits by route
-  description: Build a field journal in Python and see which pages change when you edit its navigation.
+  tagline: Build web pages with Python
+  description: Build a site in Python and see which pages an edit changes before you publish.
   mark: P
   home:
     cta_primary:
@@ -22,19 +22,19 @@ site:
         href: /docs/
         kicker: Plume
         title: Documentation
-        blurb: Follow a journal entry from a single file to a published site.
+        blurb: Make a page or try an edit on a working site.
       links:
-      - href: /docs/pages/
-        label: Pages
-        blurb: Declare typed data and render HTML.
+      - href: /docs/get-started/
+        label: Make a page
+        blurb: Turn a single file into a journal entry.
         icon: book-open
+      - href: /docs/review/
+        label: Review two edits
+        blurb: See how far a change to a header reaches.
+        icon: code
       - href: /docs/sites/
         label: Sites and routes
-        blurb: Give pages URLs and share components.
-        icon: code
-      - href: /docs/review/
-        label: Reviewing changes
-        blurb: See which pages change before saving a copy.
+        blurb: Give pages URLs and share a header.
         icon: code
       - href: /docs/running/
         label: Running pages

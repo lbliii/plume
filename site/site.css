@@ -54,10 +54,17 @@ p {color:var(--soft);text-wrap:pretty}
 .diff code+code {color:var(--positive);margin-top:.2em}
 .facts {gap:.5em;font-size:.86rem;margin:.5em 0;flex-wrap:wrap}
 .facts span {color:var(--soft)}
-#marks {display:flex;gap:4px;margin:.8em 0 1.6em}
-#marks a {background:var(--tint);border-radius:3px;flex:1;height:22px}
-#marks .changed {background:var(--accent)}
-#marks a:hover {outline:1px solid var(--soft)}
+#marks {display:flex;gap:.55rem;margin:.6rem 0 1rem}
+#marks div {display:grid;flex:1;gap:.12em;padding:.55rem .8rem;border:1px solid var(--line);border-radius:9px}
+#marks span {color:var(--soft);font-size:.84rem}
+#marks .changed {background:var(--tint);border-color:var(--accent)}
+#marks .changed span {color:var(--accent);font-weight:600}
+.study .facts:last-child {margin:.4rem 0 1.2rem}
+.study .facts code {overflow-wrap:anywhere}
+#reason {color:var(--ink)}
+.steps pre {white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);background:var(--tint);padding:.7rem .9rem;border-radius:8px}
+.steps article {min-width:0}
+
 .band,footer,.guide {border-top:1px solid var(--line);padding:4.3rem 0}
 h2 {font-size:clamp(2.2rem,3.5vw,3.5rem)}
 h3 {font-size:1.32rem;letter-spacing:-.035em;margin:.6em 0 .25em;font-weight:600}
@@ -111,7 +118,10 @@ footer {padding:2rem 0;border-bottom:none;flex-wrap:wrap}
   .mast {flex-wrap:wrap;padding:14px 0;gap:.7em}
   nav {order:4;width:100%;justify-content:space-between}
   .brand {font-size:1.35rem}
-  .intro {padding:3.3rem 0}
+  .intro {padding:1.8rem 0;gap:1.6rem}
+  .opening .actions {margin-top:1.3rem}
+  .study .switch {margin-top:1rem}
+  .study .diff {margin:.8rem 0;padding:.65rem 0}
   .actions {gap:1em;font-size:.91rem}
   .cards {grid-template-columns:minmax(0,1fr)}
   .band,.lead {padding:3.2rem 0}

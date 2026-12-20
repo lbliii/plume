@@ -1,6 +1,6 @@
 ---
-title: Plume | Build Python pages and review edits by route
-description: Render a typed page with Python and follow an edit from its source file to the pages your readers see.
+title: Plume | Build a website with Python
+description: Build a web page or try a change on a two-page journal and see what your readers will notice.
 layout: home
 ---
 

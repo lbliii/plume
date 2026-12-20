@@ -1,90 +1,112 @@
 ---
 title: Review two edits
-description: Edit a journal heading and a navigation link, then see why the second change needs approval for two URLs.
+description: Run one command to see why changing a link on a journal entry also changes the home page.
 weight: 30
 ---
 
-A copy editor sends you two requests. Rename the entry “First light.” to “Daybreak.” and change the name at the top of the journal to “Trail journal”. Both look like one-line edits. Only one of them belongs on every page.
+You’ve changed a link at the top of a journal entry. Before you publish, do you need to check the home page too?
 
-[Replay the two edits](https://lbliii.github.io/plume/#study) or follow along locally. You’ll use two drafts of the same journal so you can see which change caused each difference.
+[Compare the edits in your browser](https://lbliii.github.io/plume/#study), or run the same reviews yourself.
 
-## Create two drafts
+## Get the journal
 
-[Install Plume](/docs/get-started/), [download Field notes](https://lbliii.github.io/plume/fieldnotes.zip) and unpack it. Run the commands from the directory that contains `fieldnotes/`. If you’re using the [source checkout](https://github.com/lbliii/plume), start at the repository root and substitute `site/fieldnotes` for `fieldnotes`.
+[Download the journal and drafts (ZIP)](https://lbliii.github.io/plume/try-plume.zip), unzip the file and open a terminal in the folder with `README.txt`. You’ll see the original `fieldnotes` folder and two files ending in `.plume-edit`.
 
-```sh
-plume assemble fieldnotes local.plume-edit
-plume assemble fieldnotes shared.plume-edit
-```
-
-Open either draft. The markers around each section tell Plume which source file supplied it. Leave the markers intact. Drafts can include actual data from the project, so treat them as private working files.
-
-## Change the entry
-
-In `local.plume-edit`, replace `First light.` with `Daybreak.` and save the file.
+If you need Plume, install it in a virtual environment with Python 3.14 or later.
 
 ```sh
-plume review fieldnotes local.plume-edit
+python -m pip install plume-pages
 ```
-
-Find `owners`, `views` and `staged` in the JSON. An **owner** is the file you would have to edit in the source tree. A **view** is an output that changed when Plume rendered the draft. Here the owner is `field/page.plume` and the only affected view is `/field`. The home page still looks the same.
 
 ## Change the masthead
 
-Open the untouched draft, `shared.plume-edit`. Replace `>Ridge journal<` with `>Trail journal<`. Include the angle brackets so you change the link text and leave the page title alone.
+The masthead is the header at the top of the site. The first draft changes its link from “Ridge journal” to “Trail journal”.
 
 ```sh
-plume review fieldnotes shared.plume-edit
+plume review fieldnotes header.plume-edit
 ```
 
-Compare the reports.
+Find these two entries in the report.
 
-| Draft | Owner | Affected views |
-| --- | --- | --- |
-| Entry heading | `field/page.plume` | `/field` |
-| Masthead link | `_components/masthead.plume` | `/` and `/field` |
+```json
+{
+  "owners": ["_components/masthead.plume"],
+  "views": ["/", "/field"]
+}
+```
 
-The root layout calls the masthead on both pages. If the home page surprised you, this is the moment to look at `_layout.plume`. Both reports still say `"staged": false`. You can revise the draft or discard it without touching the journal.
+**Check both pages.** The file under `owners` supplies the link. The pages under `views` use it. Here, `/` is the home page and `/field` is the journal entry.
 
-### Approve the affected routes
+## Change the entry
 
-Try to stage the shared change while approving only the entry.
+The other draft changes the heading “First light.” to “Daybreak.”
 
 ```sh
-plume review fieldnotes shared.plume-edit \
+plume review fieldnotes entry.plume-edit
+```
+
+This time the owner is `field/page.plume` and the only view is `/field`. Open `entry.plume-edit` and change “Daybreak.” to “Sunrise.” Save the draft and run the command again. Which pages changed?
+
+Both reports say `"staged": false`. You’ve edited a draft. The journal is intact.
+
+## Approve the affected routes
+
+Return to the header draft. Suppose you expected only the entry to change. Name that page with `--view` and ask Plume to save a copy in a new folder called `candidate`.
+
+```sh
+plume review fieldnotes header.plume-edit \
   --owner _components/masthead.plume --view /field --out candidate
 ```
 
-Plume refuses with `Unapproved views: /` and leaves the `candidate` directory uncreated. The missing slash is the home page. If you wanted a different label only on the entry, you’d need to change how that page renders the navigation.
+`Unapproved views: /` means the home page would change too. Plume stops before writing any files.
 
-For a journal-wide rename, approve the home page as well. Choose a fresh output directory.
+If you meant to change the link everywhere, include `--view /`.
 
 ```sh
-plume review fieldnotes shared.plume-edit \
+plume review fieldnotes header.plume-edit \
   --owner _components/masthead.plume --view / --view /field --out candidate
 plume check candidate
 ```
 
 ## Inspect the candidate
 
-Compare `candidate/_components/masthead.plume` with `fieldnotes/_components/masthead.plume`. The new name appears only in the candidate. The entry still says “First light.” because you staged the shared draft alone.
+Compare `candidate/_components/masthead.plume` with `fieldnotes/_components/masthead.plume`. Only the copy says “Trail journal”. Its entry still says “First light.” because you approved only the header draft.
 
-When you bring the change back to your project, apply the reviewed differences to the original tree. Keep the host code and private files that live outside the draft. If the original changed while you worked, assemble a fresh draft and repeat the edit against the new source.
+Bring the changes you want back to your project. A candidate contains the sources Plume reviewed. Keep the host code and private files that live outside the draft.
+
+## Create two drafts
+
+To compare two edits of your own, start each one from the original journal.
+
+```sh
+plume assemble fieldnotes my.plume-edit
+plume assemble fieldnotes second.plume-edit
+```
+
+Open `my.plume-edit` and change a sentence in the entry. Leave the markers around each file intact. They tell Plume where to put the words back.
+
+```sh
+plume review fieldnotes my.plume-edit
+```
+
+Now open `second.plume-edit`. Your first edit is missing. That’s what you want. Change the link text in this draft and run `plume review fieldnotes second.plume-edit`. Compare the two lists of pages.
+
+If the original changes while you work, assemble a fresh draft and transfer the edit. Keep drafts private when they contain real project data.
 
 ## What review can tell you
 
-Plume compares HTML for known inputs, including named blocks that can render independently. It can pick up a changed accessible label even when the page looks the same. It can also miss a conditional message if none of the inputs make that message appear.
+Plume compares the HTML it can render, including blocks a host can request separately. It can catch a change to a button’s accessible name even when the button looks identical. It can miss a message that appears only for a signed-in visitor if you gave it only public data.
 
-Edit declarations such as an input type or an interaction directly in the source. For shared asset changes, expect to approve every view. Check the styling in a browser and exercise any actions that depend on the host.
+Change input types and interaction declarations in the source. For shared styles or scripts, expect to approve every view. Check the result in a browser and try any actions that depend on a server.
 
 ## Review options
 
 | Flag | When to use it |
 | --- | --- |
 | `--out` | Write the approved sources to a new directory. Omit it for a preview. |
-| `--owner` | Name a file you intended to change. Repeat for each owner. |
-| `--view` | Approve a rendered view key or URL. Repeat for each affected view. |
+| `--owner` | Name a file you intended to change. Repeat for each file. |
+| `--view` | Approve a rendered page or view. Repeat for each one. |
 | `--asset` | Include a relative CSS or JavaScript file. Repeat for additional files. |
-| `--json` | Request the default report explicitly. Inspect `owners`, `views` and `staged`. |
+| `--json` | Request the default JSON report explicitly. |
 
-For a single large page, [map, split and fold the source](https://github.com/lbliii/plume/blob/master/docs/roundtrip.md). To see why the journal only loads its chart styles on the entry page, [trace the chart stylesheet](/docs/delivery/).
+For a large single page, [map, split and fold the source](https://github.com/lbliii/plume/blob/master/docs/roundtrip.md). To see why only the entry needs the chart styles, [trace the chart stylesheet](/docs/delivery/).

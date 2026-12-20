@@ -24,32 +24,33 @@ $('theme').onclick = () => {
 const gilded = find('gilded');
 const target = find('fieldnotes');
 if ($('study')) {
-  const changes = [['First light.', 'Daybreak.'], ['Ridge journal','Trail journal']];
   const buttons = document.querySelectorAll('[data-edit]');
-  const routes=Object.keys(target.files).sort();
-  const marks=routes.map(route=>{
-    const a=text($('marks'),'a','');
-    a.href='gallery.html#'+target.id+'/preview'+route;
-    a.dataset.plumeTrack='route';
-    return a;
+  const routes = Object.keys(target.files).sort();
+  const marks = routes.map(route => {
+    const item = text($('marks'), 'div', '');
+    text(item, 'strong', route === '/' ? 'Home' : 'Entry');
+    const status = text(item, 'span', '');
+    status.dataset.plumeTrack = 'route';
+    return status;
   });
   function edit(i) {
     buttons.forEach((button,index)=>active(button,index===i));
     const result = target.edits[i];
-    $('example-name').textContent=target.title;
-    $('old').textContent='−  '+changes[i][0];
-    $('new').textContent='+  '+changes[i][1];
+    $('old').textContent='−  '+result.before;
+    $('new').textContent='+  '+result.after;
     $('owner').textContent=result.owners.join(', ');
     $('count').textContent=result.views.length+' of '+routes.length;
     routes.forEach((route,index)=>{
-      const a=marks[index];
-      a.className=result.views.includes(route)?'changed':'';
-      a.title=route+(a.className?' changed':' unchanged');
-      a.setAttribute('aria-label',a.title);
+      const changed = result.views.includes(route);
+      marks[index].textContent = changed ? 'Changed' : 'Unchanged';
+      marks[index].parentElement.classList.toggle('changed', changed);
     });
-    $('study-link').href='gallery.html#'+target.id+'/owners';
+    $('reason').textContent = i === 0
+      ? 'Only the entry uses this heading.'
+      : 'Both pages use the same link back home.';
   }
   edit(0);
+
   const study=$('study');
   buttons.forEach((b,i)=>b.onclick=()=>{
     edit(i);
@@ -62,7 +63,7 @@ if ($('study')) {
     }
   });
   if (window.PlumeMotion?.choreograph && marks.length) {
-    // Bind once, after the gallery has created the persistent route links.
+    // Bind once, after the gallery has created the page labels.
     study.dataset.plumeTimeline='plume-review';
     $('new').dataset.plumeTrack='diff';
     $('owner').dataset.plumeTrack='source';
