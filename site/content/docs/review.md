@@ -173,6 +173,59 @@ the review report to decide where to run that check.
 
 [Compare two versions of a button](https://lbliii.github.io/lbliii/accessible-name-comparison/) with identical visible text. Edit just the `aria-label` and check which name changes. The Python download renders both versions with Plume.
 
+## Fix a Playwright strict mode violation when two links match
+
+Now add the journal link to the footer. A reader can go home from either
+end of the page. Your test for the masthead suddenly finds **two** links
+named “Ridge journal”. Which one did the editor rename?
+
+```text
+Before the edit                         After the edit
+banner → Ridge journal                  banner → Ridge journal home
+footer → Ridge journal                  footer → Ridge journal
+```
+
+A page-wide check for the old name can even pass after the edit, because
+the footer still matches. Scope the check to the banner first. Save this
+small reproduction as `review.py` in a fresh Python 3.14 environment.
+
+```python
+from plume import Page
+from playwright.sync_api import expect, sync_playwright
+
+source = """@plume 1
+title = "Journal"
+
+@layout
+<header><a href="/">Ridge journal</a></header>
+<footer><a href="/">Ridge journal</a></footer>"""
+edited = source.replace('<a ', '<a aria-label="Ridge journal home" ', 1)
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch()
+    page = browser.new_page()
+    for draft, name in [(source, "Ridge journal"), (edited, "Ridge journal home")]:
+        page.set_content(Page.from_string(draft).render())
+        old = page.get_by_role("link", name="Ridge journal", exact=True)
+        banner = page.get_by_role("banner")
+        expect(banner.get_by_role("link")).to_have_accessible_name(name)
+        print(old.count(), name)
+    browser.close()
+```
+
+```sh
+python -m pip install plume-pages playwright
+python -m playwright install chromium
+python review.py
+```
+
+Expect `2 Ridge journal`, then `1 Ridge journal home`. To reproduce the
+error, insert `old.click()` before the print. Playwright stops on the
+first draft because a click needs [one matching element](https://playwright.dev/python/docs/locators#strictness).
+Choosing `.first` hides the ambiguity and couples the test to document
+order. If the banner itself matches twice, check the page landmarks.
+Run the scoped assertion on each approved route before publishing.
+
 ## Review options
 
 | Flag | When to use it |
