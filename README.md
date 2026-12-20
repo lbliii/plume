@@ -28,6 +28,10 @@ One file supplies the header. Both pages use it. Run `plume review fieldnotes en
 
 The journal is still untouched. [Try your own edit or save a reviewed copy](https://lbliii.github.io/plume/docs/review/).
 
+[Move a Jinja heading into a Plume page](https://lbliii.github.io/plume/docs/sites/#move-one-jinja-heading) and check the HTML.
+If [a screenshot misses a changed link name](https://lbliii.github.io/plume/docs/review/#why-a-screenshot-misses-an-accessible-name-change), compare what a screen reader receives.
+[Trace problems in the served page](https://lbliii.github.io/lbliii/python-web-troubleshooting/).
+
 ## Render your first page
 
 You can start a new site with one file. Save this as `ridge.plume`.
