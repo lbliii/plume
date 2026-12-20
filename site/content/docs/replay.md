@@ -120,6 +120,18 @@ On Chirp projects, Plume follows literal Kida and Plume form targets, file-based
 
 The rule families vary by adapter. The Next.js comparisons use a trusted TypeScript compiler, resolved actions and supported Drizzle, Zod and Stripe patterns. Dynamic templates, indirect validation, external policy and transaction boundaries can remain unresolved. [Read the comparison guide](https://github.com/lbliii/plume/tree/master/docs/experiments/starter#automatic-consistency-review).
 
+## Can Plume improve its own graph?
+
+We pointed Plume at its own repository. Two agents used its performance profile to suggest changes. One proposal combined three walks of the Python syntax tree. The other reused data while exporting a snapshot. We also tried a deliberately broken export that shared a mutable diagnostics list.
+
+The evaluator rejected the broken export when editing a snapshot changed the next one. It dropped the combined walk too. That version helped Furatena but won only two of six comparisons across the five projects.
+
+The remaining proposal cut **snapshot export time by 40.65%** across Plume, the starter and three downstream apps. It won all six paired comparisons on free-threaded CPython 3.14.8. All five graph reports and snapshots matched their references. On Plume itself, the number of deep copy calls fell from 24,711 to 4,319.
+
+The gain matters most when reusing a graph. For a fresh build and one export, the estimated saving was under 1%. Comparing against the same starting point also preserves existing gaps. The evaluator packages qualifying changes for review. Changing what Plume understands takes a separate correctness check.
+
+[Read the experiment and replay the timing decisions](https://github.com/lbliii/plume/blob/master/docs/experiments/self-improvement.md).
+
 ## How much work did reuse save?
 
 We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.

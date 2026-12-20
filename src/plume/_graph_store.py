@@ -259,7 +259,7 @@ def _operations(fn, calls, initial, index, rel):
 def _trace(graph, index, scope, roots):
     # First find reachable functions. Only materialize new helpers on a path to SQL.
     pending = list(roots)
-    consumers = defaultdict(set)
+    consumers = defaultdict(dict)
     seen = set()
     operations = {}
     while pending:
@@ -279,7 +279,10 @@ def _trace(graph, index, scope, roots):
                 if isinstance(c.func, ast.Attribute) and c.func.attr in sql.METHODS
             ]
         for target, line in index.calls(rel, fn, binding, calls):
-            consumers[target].add((site, line))
+            # One edge per caller. Select the first source site, not an
+            # arbitrary line from a set whose elements include AST objects.
+            edges = consumers[target]
+            edges[site] = min(edges.get(site, line), line)
             if target not in seen:
                 pending.append(target)
         if database:
@@ -307,7 +310,7 @@ def _trace(graph, index, scope, roots):
         key = node(site)
         for operation in operations.get(site, ()):
             sql.record(graph, key, operation)
-        for caller, line in consumers[site]:
+        for caller, line in consumers[site].items():
             owner = node(caller)
             if owner not in graph.forward[key]:
                 graph.edge(key, "called_by", owner, line, "inferred")

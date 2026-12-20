@@ -1,0 +1,591 @@
+{
+  "python": "3.14.8",
+  "gil": false,
+  "base": "c2c1d8f6b0aba4fab248cf392fc1481bafc85b95",
+  "unit": "ms",
+  "trials": [
+    {
+      "name": "unsafe",
+      "target": "snapshot",
+      "decision": "reject",
+      "sha256": "17536de4a347f17098518e308111794a69f40a67b1fe30fe26fdb7dcc676c879",
+      "reasons": [
+        "Detached snapshot violated for self"
+      ]
+    },
+    {
+      "name": "discovery",
+      "target": "build",
+      "decision": "reject",
+      "sha256": "1f423088fdac90b6dfd2bd6f058fda50a1775998741a2b1f4adda4cc17bc8c65",
+      "pairs": [
+        [
+          {
+            "elbysodic": {
+              "build": 764.683333,
+              "snapshot": 22.260959
+            },
+            "furatena": {
+              "build": 1789.5555,
+              "snapshot": 9.58325
+            },
+            "self": {
+              "build": 997.64875,
+              "snapshot": 5.715417
+            },
+            "starter": {
+              "build": 173.591667,
+              "snapshot": 1.407917
+            },
+            "sunwell": {
+              "build": 1515.810083,
+              "snapshot": 41.789042
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 987.111875,
+              "snapshot": 27.9805
+            },
+            "furatena": {
+              "build": 1553.731,
+              "snapshot": 7.431375
+            },
+            "self": {
+              "build": 1034.157792,
+              "snapshot": 6.466875
+            },
+            "starter": {
+              "build": 194.386542,
+              "snapshot": 1.386875
+            },
+            "sunwell": {
+              "build": 1568.256833,
+              "snapshot": 46.51725
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 543.679708,
+              "snapshot": 14.353584
+            },
+            "furatena": {
+              "build": 1270.072291,
+              "snapshot": 6.026083
+            },
+            "self": {
+              "build": 1006.147375,
+              "snapshot": 4.598375
+            },
+            "starter": {
+              "build": 166.66925,
+              "snapshot": 0.922083
+            },
+            "sunwell": {
+              "build": 1399.741417,
+              "snapshot": 37.734167
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 530.278042,
+              "snapshot": 14.899625
+            },
+            "furatena": {
+              "build": 1182.442667,
+              "snapshot": 5.8275
+            },
+            "self": {
+              "build": 1500.856875,
+              "snapshot": 6.44025
+            },
+            "starter": {
+              "build": 225.420417,
+              "snapshot": 1.646958
+            },
+            "sunwell": {
+              "build": 1440.015291,
+              "snapshot": 37.717333
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 563.0025,
+              "snapshot": 17.489458
+            },
+            "furatena": {
+              "build": 1201.351292,
+              "snapshot": 5.904292
+            },
+            "self": {
+              "build": 937.230875,
+              "snapshot": 5.152458
+            },
+            "starter": {
+              "build": 164.983334,
+              "snapshot": 1.054667
+            },
+            "sunwell": {
+              "build": 1380.868583,
+              "snapshot": 39.810959
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 566.560792,
+              "snapshot": 14.446625
+            },
+            "furatena": {
+              "build": 1364.837541,
+              "snapshot": 8.294084
+            },
+            "self": {
+              "build": 1070.182125,
+              "snapshot": 6.310667
+            },
+            "starter": {
+              "build": 212.253917,
+              "snapshot": 1.375417
+            },
+            "sunwell": {
+              "build": 1695.527625,
+              "snapshot": 38.172042
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 534.962333,
+              "snapshot": 14.546709
+            },
+            "furatena": {
+              "build": 1187.381208,
+              "snapshot": 6.187875
+            },
+            "self": {
+              "build": 1391.484959,
+              "snapshot": 5.72875
+            },
+            "starter": {
+              "build": 173.69575,
+              "snapshot": 1.484708
+            },
+            "sunwell": {
+              "build": 1484.164833,
+              "snapshot": 33.810833
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 485.132042,
+              "snapshot": 13.012958
+            },
+            "furatena": {
+              "build": 1034.155208,
+              "snapshot": 6.640792
+            },
+            "self": {
+              "build": 1005.661208,
+              "snapshot": 5.57975
+            },
+            "starter": {
+              "build": 269.311166,
+              "snapshot": 2.275834
+            },
+            "sunwell": {
+              "build": 4465.863292,
+              "snapshot": 38.642417
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 631.525833,
+              "snapshot": 18.173542
+            },
+            "furatena": {
+              "build": 1870.968084,
+              "snapshot": 9.521709
+            },
+            "self": {
+              "build": 1051.541417,
+              "snapshot": 6.72375
+            },
+            "starter": {
+              "build": 187.181791,
+              "snapshot": 1.380125
+            },
+            "sunwell": {
+              "build": 1724.666834,
+              "snapshot": 53.465083
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 628.307417,
+              "snapshot": 21.907916
+            },
+            "furatena": {
+              "build": 1365.860709,
+              "snapshot": 7.306416
+            },
+            "self": {
+              "build": 980.797583,
+              "snapshot": 6.698959
+            },
+            "starter": {
+              "build": 187.393041,
+              "snapshot": 1.407291
+            },
+            "sunwell": {
+              "build": 1498.575666,
+              "snapshot": 43.633666
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 626.482125,
+              "snapshot": 14.5295
+            },
+            "furatena": {
+              "build": 1571.715667,
+              "snapshot": 7.48375
+            },
+            "self": {
+              "build": 1374.083208,
+              "snapshot": 6.651
+            },
+            "starter": {
+              "build": 209.347625,
+              "snapshot": 1.360125
+            },
+            "sunwell": {
+              "build": 2311.89325,
+              "snapshot": 70.539667
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 663.801834,
+              "snapshot": 25.692209
+            },
+            "furatena": {
+              "build": 1316.228625,
+              "snapshot": 7.4535
+            },
+            "self": {
+              "build": 1122.6755,
+              "snapshot": 6.625958
+            },
+            "starter": {
+              "build": 189.865125,
+              "snapshot": 1.429834
+            },
+            "sunwell": {
+              "build": 1493.580834,
+              "snapshot": 44.659584
+            }
+          }
+        ]
+      ],
+      "reasons": [
+        "build lacks a repeatable 5% gain",
+        "build/starter slowed down",
+        "snapshot/starter slowed down"
+      ]
+    },
+    {
+      "name": "snapshot",
+      "target": "snapshot",
+      "decision": "retain",
+      "sha256": "77960a34b04e5c859ae54eff6928be0a5ffc517876af7a5cf022c162fbb29f7a",
+      "pairs": [
+        [
+          {
+            "elbysodic": {
+              "build": 566.953542,
+              "snapshot": 15.688042
+            },
+            "furatena": {
+              "build": 1248.584041,
+              "snapshot": 7.461667
+            },
+            "self": {
+              "build": 858.655292,
+              "snapshot": 4.506917
+            },
+            "starter": {
+              "build": 136.232041,
+              "snapshot": 1.057416
+            },
+            "sunwell": {
+              "build": 1326.231459,
+              "snapshot": 35.952291
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 580.768209,
+              "snapshot": 8.238083
+            },
+            "furatena": {
+              "build": 1253.921084,
+              "snapshot": 4.210125
+            },
+            "self": {
+              "build": 897.12025,
+              "snapshot": 2.478625
+            },
+            "starter": {
+              "build": 158.37775,
+              "snapshot": 0.756834
+            },
+            "sunwell": {
+              "build": 1387.08425,
+              "snapshot": 25.39825
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 577.060416,
+              "snapshot": 15.910875
+            },
+            "furatena": {
+              "build": 1376.738167,
+              "snapshot": 8.508958
+            },
+            "self": {
+              "build": 971.875083,
+              "snapshot": 5.804791
+            },
+            "starter": {
+              "build": 165.103875,
+              "snapshot": 1.102084
+            },
+            "sunwell": {
+              "build": 1462.719209,
+              "snapshot": 44.366542
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 655.794459,
+              "snapshot": 9.65475
+            },
+            "furatena": {
+              "build": 1458.488125,
+              "snapshot": 3.856667
+            },
+            "self": {
+              "build": 1150.116458,
+              "snapshot": 2.5135
+            },
+            "starter": {
+              "build": 153.646625,
+              "snapshot": 0.778459
+            },
+            "sunwell": {
+              "build": 1447.355875,
+              "snapshot": 28.92375
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 493.175,
+              "snapshot": 14.47575
+            },
+            "furatena": {
+              "build": 1199.824042,
+              "snapshot": 6.640292
+            },
+            "self": {
+              "build": 882.53325,
+              "snapshot": 4.546459
+            },
+            "starter": {
+              "build": 142.223875,
+              "snapshot": 1.164166
+            },
+            "sunwell": {
+              "build": 1303.303833,
+              "snapshot": 49.12075
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 435.75825,
+              "snapshot": 6.723666
+            },
+            "furatena": {
+              "build": 1004.962125,
+              "snapshot": 2.402667
+            },
+            "self": {
+              "build": 813.454084,
+              "snapshot": 1.851917
+            },
+            "starter": {
+              "build": 133.19425,
+              "snapshot": 0.588291
+            },
+            "sunwell": {
+              "build": 1105.233167,
+              "snapshot": 21.413083
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 436.380792,
+              "snapshot": 12.502292
+            },
+            "furatena": {
+              "build": 966.20125,
+              "snapshot": 5.281167
+            },
+            "self": {
+              "build": 757.79525,
+              "snapshot": 4.3635
+            },
+            "starter": {
+              "build": 141.611791,
+              "snapshot": 0.951584
+            },
+            "sunwell": {
+              "build": 1137.466167,
+              "snapshot": 28.208625
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 483.490333,
+              "snapshot": 6.555458
+            },
+            "furatena": {
+              "build": 965.332458,
+              "snapshot": 2.387208
+            },
+            "self": {
+              "build": 739.180417,
+              "snapshot": 1.873791
+            },
+            "starter": {
+              "build": 120.755208,
+              "snapshot": 0.601791
+            },
+            "sunwell": {
+              "build": 1121.274083,
+              "snapshot": 19.925042
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 473.591417,
+              "snapshot": 12.187458
+            },
+            "furatena": {
+              "build": 941.801458,
+              "snapshot": 4.982833
+            },
+            "self": {
+              "build": 756.361334,
+              "snapshot": 4.223
+            },
+            "starter": {
+              "build": 128.75425,
+              "snapshot": 0.884916
+            },
+            "sunwell": {
+              "build": 1087.998042,
+              "snapshot": 30.108208
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 421.029,
+              "snapshot": 6.45875
+            },
+            "furatena": {
+              "build": 971.380959,
+              "snapshot": 2.506083
+            },
+            "self": {
+              "build": 743.61425,
+              "snapshot": 1.7845
+            },
+            "starter": {
+              "build": 144.4155,
+              "snapshot": 0.99925
+            },
+            "sunwell": {
+              "build": 1094.615625,
+              "snapshot": 18.783333
+            }
+          }
+        ],
+        [
+          {
+            "elbysodic": {
+              "build": 599.274667,
+              "snapshot": 14.624167
+            },
+            "furatena": {
+              "build": 1241.969375,
+              "snapshot": 7.268458
+            },
+            "self": {
+              "build": 851.398333,
+              "snapshot": 4.731208
+            },
+            "starter": {
+              "build": 155.284417,
+              "snapshot": 0.998042
+            },
+            "sunwell": {
+              "build": 1280.805334,
+              "snapshot": 37.118458
+            }
+          },
+          {
+            "elbysodic": {
+              "build": 441.435625,
+              "snapshot": 6.548583
+            },
+            "furatena": {
+              "build": 1012.423583,
+              "snapshot": 2.5145
+            },
+            "self": {
+              "build": 746.087584,
+              "snapshot": 1.75225
+            },
+            "starter": {
+              "build": 129.856292,
+              "snapshot": 0.558208
+            },
+            "sunwell": {
+              "build": 1102.576709,
+              "snapshot": 17.953042
+            }
+          }
+        ]
+      ],
+      "reasons": []
+    }
+  ]
+}

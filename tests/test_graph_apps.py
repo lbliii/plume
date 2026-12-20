@@ -202,3 +202,29 @@ def test_partial():
             "tests/test_client.py::test_alpha"
         }
         assert not graph.test_candidates["route:beta/app.py#GET " + path]
+
+
+def test_multiple_sql_calls_report_first_site(tmp_path):
+    source = (
+        HOST
+        + """
+from shop.store import fetch
+@app.route("/")
+def page():
+    first = fetch()
+    return first,fetch()
+"""
+    )
+    put(tmp_path, "shop/app.py", source)
+    put(
+        tmp_path,
+        "shop/store.py",
+        "def fetch():\n    return db.execute('SELECT id FROM products')\n",
+    )
+    graph = build(tmp_path)
+    lines = [
+        e["line"]
+        for e in graph.report()["edges"]
+        if e["relation"] == "called_by" and "fetch" in e["source"]
+    ]
+    assert lines == [source.splitlines().index("    first = fetch()") + 1]
