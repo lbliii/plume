@@ -1,31 +1,30 @@
-# Live data subscriptions (gap 6 of 8)
+# Send changes to an open page
 
-Status: draft for Lawrence's review. Implemented on branch `plume/live-data-subscriptions` in lbliii/plume.
-Sample app: `examples/live/runs/`. Tests: `tests/test_live.py`, `tests/test_live_chirp.py`.
+## 1. Choose what to deliver
 
-## 1. What it does
+A run finishes while two people have the monitor open. One is looking at
+the current status. The other is reading the log. Both need an update,
+but the status and the log behave differently.
 
-A region of a Plume page stays current while the page is open. The app publishes to a
-topic, and every open page that shows that topic re-renders one named block on the server
-and swaps it into the browser. Two shapes cover the cases we have:
+* Use `replace` for the status. Each new value supersedes the previous one.
+* Use `append` for the log. New rows follow the earlier ones. The browser
+  retains at most `keep` rows.
 
-* **replace**: a run's status badge, a chat header's presence dot. The newest value wins.
-* **append**: terminal output, an activity feed. New rows go to the end; the browser keeps
-  at most `keep` rows.
+The host publishes a value to a topic. For each authorized subscription,
+the value fills a declared data entry. The page's own Kida block renders
+the update. The browser receives the result on an event stream.
 
-Scope boundary. This gap owns push and subscriptions only: topics, the hub, the stream and
-the browser code that applies updates. It does not add a data source. A published payload
-fills a data entry the page already declares, and the page's own block re-renders with it.
-Read-side Python loaders belong to `plume/python-data-loaders`; carrying streams through
-the desktop shell belongs to `chirp/desktop-plume-app-wiring` (section 9 is the interface
-it mounts).
+Start with the [runs example](../../examples/live/runs/). The
+[protocol tests](../../tests/test_live.py) and [Chirp tests](../../tests/test_live_chirp.py)
+cover the server side. For a database-backed list, see the
+[Burrow walkthrough](../../site/content/docs/live.md#watch-a-sqlite-list-with-burrow).
 
 ## 2. Interface
 
-### 2.1 In the .plume file: the @live section
+### 2.1 Declare the subscription
 
-An optional section after `@interactions` and before `@keep`.
-TOML, one table per subscription.
+Place `@live` after any interactions and islands and before `@keep`.
+Use one TOML table per subscription.
 
 ```
 @data
@@ -329,7 +328,7 @@ disconnect, a cancelled task or a render error always unregisters the connection
 | BNG-613 | two live entries update one element |
 | BNG-614 | route tree: placeholder is not a route parameter |
 
-## 8. Dependencies on the other gaps
+## 8. Related features
 
 * **Shared browser runtime** (`plume/form-submissions`): assumed shape is a small global
   `window.Plume` with `extend(name, api)`. This runtime registers through it when present and
@@ -389,7 +388,7 @@ Still to do:
 * Render once per (file, entry, topic, event) instead of once per connection when many
   clients watch the same topic.
 
-## 11. Decisions for Lawrence
+## 11. Questions from the original design review
 
 1. A new `@live` section last in the file, instead of extra keys on `@data` or `@interactions`.
 2. Updates are server-rendered HTML for a block, not JSON the browser templates.

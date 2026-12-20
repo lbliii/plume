@@ -1,22 +1,22 @@
-# Form submissions (Plume gap 5)
+# Submit a form and update one block
 
-Status: draft for Lawrence's review. Branch `plume/form-submissions`.
-Owner of the shared client runtime base that live data (gap 6), state across
-navigation (gap 7) and Alpine islands (gap 8) build on.
+## 1. What reaches the server
 
-## 1. Goal
+A reader sends a message in a chat. With JavaScript enabled, the browser
+can replace the transcript and leave the rest of the page in place.
+With JavaScript disabled, the form still sends the same message and the
+server returns a complete page.
 
-A `do = "post"` interaction (send, approve, archive) really posts. With JavaScript the
-form or button posts in the background and one named block is swapped with the
-server's reply, no full reload. Without JavaScript the same form posts normally
-and the server answers with the whole page. Before this, post interactions were
-checked and did nothing.
+Both paths need a registered handler. Plume checks that the declaration
+points at a real element and block. The host checks the request and
+decides whether to save it.
 
 ## 2. Interface
 
-### 2.1 In the .plume file
+### 2.1 Connect the form to the handler
 
-Nothing new is required. The milestone-one declaration now runs:
+Start with the native form. Its `action` includes the current thread.
+The interaction below names the route pattern and the block to update.
 
 ```
 @layout
@@ -38,7 +38,7 @@ swap    = "beforeend"                 # optional, default outerHTML
 reset   = true                        # optional, new: clear the form after a 2xx
 ```
 
-Rules added by this gap:
+Check these details when connecting a form.
 
 * `path` may contain `{name}` placeholders. In a route tree each must be a route
   parameter of the declaring file's folder (BNG-524). The no-JavaScript check
@@ -47,7 +47,7 @@ Rules added by this gap:
 * A click post should sit on a `<button>` (BNG-424, warning), so that with no
   JavaScript it can live in a plain form, or carry `formaction`.
 * `change`/`input` posts are accepted and compiled the same way as submit.
-* `set`/`toggle` are unchanged here (gaps 7 and 8).
+* `set` and `toggle` update [local state](../local.md) without a request.
 
 ### 2.2 Where the handler lives
 
@@ -82,10 +82,10 @@ app = route_app("my-app", actions=actions)
   runtime works with any route that answers with an HTML fragment. `chirp check` still
   warns when neither exists.
 
-### 2.3 The stable handler contract, and what this gap does not own
+### 2.3 What the handler receives
 
-Other gaps build on this interface (desktop interactive wiring uses it for the
-Sunwell composer), so these names and meanings are the contract and only grow:
+The [desktop composer](desktop-interactive-wiring.md) uses the same
+handler interface as a form served on the web.
 
 * `Actions().post(path)` decorator; `Actions.get(path)`, `in`, `paths()`.
 * Handler signature `handler(form: Mapping[str, str], ctx: ActionContext)`, sync or async.
@@ -94,14 +94,10 @@ Sunwell composer), so these names and meanings are the contract and only grow:
 * Hosts take `actions=` (`route_app`, `PlumeRoutes`); `plume serve` reads `DIR/actions.py`.
 * The wire protocol in 3.3 (headers `X-Plume`, `X-Plume-Page`, `X-Plume-Target`, `X-Plume-Region`, `X-Plume-Redirect`) is part of the contract.
 
-Boundary: this gap owns writes (POST handlers) and the reply they render. It adds
-no read-side data API. Data for GET renders, including Python data loaders, is
-the `plume/python-data-loaders` gap. `Render(**inputs)` only passes inputs the
-page already declares; when loaders land, a handler can return `Render()` and let
-the page's loaders read fresh data.
-
-No Chirp change is needed: Plume registers ordinary POST routes, and CSRF uses
-Chirp's existing `CSRFMiddleware`. So there is no Chirp branch for this gap.
+A POST handler owns the write and chooses the response. `Render(**inputs)`
+passes values for inputs the page already declares. For fresh values on
+a GET, register a [Python loader](python-data-loaders.md). The app uses
+ordinary Chirp POST routes and Chirp's `CSRFMiddleware`.
 
 ## 3. Compile behavior
 
@@ -197,7 +193,7 @@ block rendered with the post path's parameters (JS) or a 303 to the page (no JS)
 
 ## 7. The client runtime base and its extension points
 
-The base is the part every client-side gap shares. It is deliberately small:
+The browser features share a small runtime.
 regions, swap, request, events, init hooks, plugins, navigate. Everything else is
 a module that uses only this surface. The post module in the same file is the
 first such module.
@@ -219,15 +215,15 @@ window.Plume = {
 DOM events (bubbling `CustomEvent`s, names prefixed `plume:`):
 `init`, `before-request` (cancelable), `after-request`, `before-swap` (cancelable, detail `{region, html, mode}`), `after-swap` (detail `{region, nodes}`), `navigated` (after a boosted htmx navigation settles), `error` (detail `{kind, status}`).
 
-How the other gaps target it:
+These features use the same hooks.
 
-* **Live data (gap 6):** mark more blocks as regions (same comment protocol), open a
+* **Live data:** mark more blocks as regions (same comment protocol), open a
   stream with `EventSource`, and call `Plume.swap(region, html, mode)` per message. Server
   events should carry the region name, matching `X-Plume-Region`.
-* **State across navigation (gap 7):** listen for `plume:before-swap` and `plume:navigated` to
+* **State across navigation:** listen for `plume:before-swap` and `plume:navigated` to
   save and restore field values; replace `Plume.navigate` if a redirect should be a boosted
   swap instead of a full load.
-* **Alpine islands (gap 8):** register with `Plume.use("islands", ...)` and start islands in
+* **Alpine islands:** register with `Plume.use("islands", ...)` and start islands in
   `Plume.init(root => ...)`, so islands inside swapped fragments start too.
 * Modules never patch the base; they only call it. A second `<script>` loading the
   runtime is a no-op (the base guards `window.Plume`).
@@ -252,16 +248,14 @@ Python (pytest, every run under a timeout):
   once; a 500 shows the error message; offline shows the offline message; with
   JavaScript disabled the same form posts and the whole page comes back.
 
-## 9. Status on this branch
+## 9. Choose the right host
 
-Implemented and tested: everything above for route trees (`PlumeRoutes`, `route_app`, `plume serve`, `plume build`).
-Not yet: the single-page `PlumePlugin` host (pages served through Chirp's own Kida
-environment) does not register action routes or add the script, and its pages
-are served without the compiled attributes. Its forms still post the plain
-no-JavaScript way to a hand-written route. A Chirp follow-up that would help: a
-public way to read the CSRF field name (Plume reads a private variable today).
+Use `PlumeRoutes`, `route_app` or `plume serve` to run registered actions.
+A static build needs a server at the form's action URL. The single-page
+`PlumePlugin` leaves registration to the host. Give it a normal form and
+a matching POST handler.
 
-## 10. Decisions for Lawrence
+## 10. Questions from the original design review
 
 1. Handlers are Python functions registered by path, not anything written in the .plume file.
 2. `plume serve` auto-loads `actions.py` from the app folder, which means that folder holds trusted code.
@@ -271,4 +265,3 @@ public way to read the CSRF field name (Plume reads a private variable today).
 6. Without JavaScript the server answers with the whole page re-rendered, not a redirect, so validation messages survive.
 7. Failed posts are never retried automatically.
 8. The new optional `reset` key clears a form after it sends.
-

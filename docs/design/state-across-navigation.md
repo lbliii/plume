@@ -1,28 +1,23 @@
-# State across navigation (@keep)
+# Keep a draft when the reader changes pages
 
-Status: draft, implemented on branch `plume/state-across-navigation`. Gap 7 of 8.
+Write half a message in one chat, switch to another chat and come back.
+You expect the first draft to be there. You also expect the second
+chat's composer to be empty.
 
-## Problem
+A partial navigation rebuilds the contents of a layout slot from server
+HTML. The `@keep` section gives you two ways to preserve something inside it.
 
-A Plume route tree navigates by partial swaps: a click under a layout replaces only that
-layout's slot. Anything inside the slot is rebuilt from server HTML on every click. In
-the Sunwell prototype, half a message typed into the chat composer is gone the moment
-you open the inspector or another chat. The same goes for a filter you typed, a half-filled
-form, or a playing media element.
-
-This spec gives Plume one general mechanism for state that survives partial navigation.
-It has two parts:
-
-* **kept fields**: what the user typed into a control is saved per tab and put back
-  when the control is on screen again, on this page or a later one;
-* **kept elements**: a live element is carried out of the swap and dropped into the
-  new page, so its DOM state (a playing audio, focus, scroll inside it, an attached
-  widget) is never rebuilt.
+* **Keep a field** when the value matters. The browser saves what the
+  visitor typed per tab and restores it when the field reappears. Key
+  chat drafts by the chat parameter.
+* **Keep an element** when the live object matters. Carrying a playing
+  audio element through a swap preserves the player itself. Recreating
+  it from the same markup would start a new player.
 
 ## 1. Interface
 
-A new last section, `@keep`, after `@interactions`. Each entry is a TOML table
-named by a lower_snake_case keep name.
+Put `@keep` last, after any `@live` section. Give each TOML table a unique
+lower_snake_case name.
 
 ```
 @keep
@@ -132,7 +127,7 @@ the DOM.
 | **Secrets** | Password, file and hidden inputs, and card or one-time-code autocomplete fields, are never written. |
 | **JavaScript off, or a static build with no htmx** | Pages work as before; drafts survive only full loads (runtime present) or not at all (no script). |
 
-## 5. Boundary with the other gaps
+## 5. How retained state interacts with other features
 
 * **Forms (`plume/form-submissions`)** owns the shared browser runtime. `keep.js`
   is self-contained and installs `window.Plume.keep`. When the forms runtime lands, keep
@@ -185,7 +180,7 @@ Still to add:
 * Running the Sunwell prototype's composer with `@keep` (the prototype's textarea needs
   an id; left for the Sunwell V2 work, which owns that folder).
 
-## 7. Decisions to confirm
+## 7. Original design choices
 
 1. Kept values live in the tab's sessionStorage, not localStorage, so a draft disappears when the tab closes.
 2. Keep names are app-wide, so any two pages that declare the same name share one value.

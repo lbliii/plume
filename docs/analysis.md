@@ -1,16 +1,26 @@
-# Delivery analysis in Plume 0.2
+# What does a page cost to deliver?
 
-Run the analyzer on a trusted local route folder. It prints a report to stdout. By default it renders enumerable routes without starting a browser, importing application handlers or writing a build.
+A stylesheet can account for a large part of a small page. Before you
+split it, find out which pages link it and how many bytes a browser
+actually requests. Those answers can differ, especially on a return visit.
+
+Start with the two-page journal in a Plume checkout. The first report
+opens offline. The second gives you a baseline for a later comparison.
 
 ```sh
-plume analyze app
-plume analyze app --html > delivery.html
-plume analyze app --json > before.json
-plume analyze app --route /docs/installation --why _components/shell_links.plume
-plume analyze app --compare before.json --budget budgets.toml --json
+plume analyze site/fieldnotes --html > delivery.html
+plume analyze site/fieldnotes --json > before.json
+plume analyze site/fieldnotes --route /field --why _components/elevation.plume
 ```
 
-The standalone HTML report opens offline. Select a route to see its sources and direct resource references. Expand a finding for its digest, positions and reason. In the CLI, use a concrete URL with `--route` and a project-relative source path or published URL with `--why`. These focus the explanation. Budgets and totals always cover the complete build.
+In `delivery.html`, select `/field`. Follow a link from the route to the
+component that draws the chart. Expand a finding to see the position,
+digest and reason behind it. In the CLI, `--why` accepts a project-relative
+source path or a published URL.
+
+These commands render enumerable routes without opening a browser,
+importing application handlers or writing a build. `--route` focuses
+the explanation. Totals and budgets still cover the whole build.
 
 ## Reading the numbers
 
@@ -19,7 +29,13 @@ The standalone HTML report opens offline. Select a route to see its sources and 
 * `duplicate_bytes` counts raw repetitions beyond the first occurrence. Never sum raw duplication to predict savings. Plume recompresses the rewritten files and counts generated resources and changed markup.
 * The browser can skip files, cache them or make more requests. These estimates exclude response headers, real server compression, execution time and first paint.
 
-An example `budgets.toml` for the full Gilded fixture follows. Choose limits for your own site.
+## Put a limit on a build
+
+Here and below, `app` is your local public document site. Capture
+`plume analyze app --json > baseline.json` before the edit and run
+`plume analyze app --compare baseline.json --budget budgets.toml --json`
+afterward. These example limits come from the full Gilded fixture.
+Pick limits that make sense for your pages.
 
 ```toml
 [totals]
@@ -30,9 +46,20 @@ style_encoded = 180000
 build_encoded = 640000
 ```
 
-Exceeding a limit sets `ok` to false and exits with status 1. The report includes the overage in `diagnostics`. Invalid arguments or inputs also fail. A comparison calculates current minus previous baseline totals and requires the same schema, toolchain and profile. Use the same compression environment for reproducibility.
+Look at `diagnostics` for the overage. Exceeding a limit sets `ok` to
+false and returns status 1. A comparison subtracts the previous totals
+from the current ones. Keep the schema, toolchain, profile and compression
+environment the same.
 
-The version 1 JSON includes a source digest, toolchain, route rows, nodes, typed edges, decisions, current totals and a candidate resource inventory with URLs, sizes, media types and SHA-256 digests. Coverage distinguishes static analysis from browser evidence. The graph tracks source owners conservatively at file granularity. A conditional component can appear even when a particular input hides it. Scripts are opaque. A navigation link is separate from a direct resource reference. The manifest can publish files that have no observed static reference. None of these cases authorize deletion. Keep reports local since route names, file paths and content fingerprints can be sensitive.
+The version 1 JSON includes the source digest, toolchain, route rows,
+graph nodes and edges, decisions and totals. The candidate inventory lists
+URLs, sizes, media types and SHA-256 digests. Treat reports as private
+when paths or fingerprints disclose information about your application.
+
+A source link means the route can reach a file. A conditional component
+can appear even when this render hides it. A navigation link differs from
+a direct resource request. A manifest can also publish a file that only
+a script uses. Check consumers before removing any asset.
 
 ## Trying the optimization
 
@@ -76,10 +103,12 @@ The optimizer checks combined encoded cost, including the longer HTML references
 
 ## Browser measurements
 
-Install the optional browser dependency and Playwright Chromium in a local development environment. These commands execute trusted site scripts. Run them only on code you trust.
+From a checkout, install the browser extra and Chromium. The examples
+use a Gilded route. Substitute an existing path when testing your own
+site. Sampling runs the site's scripts, so use a trusted project.
 
 ```sh
-python -m pip install './plume_pages-0.2.0rc2-py3-none-any.whl[browser]'
+python -m pip install '.[browser]'
 python -m playwright install chromium
 plume analyze app --browser --route /docs/installation --samples 3
 plume analyze app --browser --samples 3 --html > desktop.html
@@ -92,11 +121,13 @@ The report records sample values and medians with alternating build order. Use 1
 
 ## Reproduce Gilded
 
+Set `GILDED` to the [original artwork and prototype folder](migration.md#reproduce-gilded). Use fresh output names.
+
 ```sh
 python tests/fixtures/gilded/convert.py "$GILDED" app --delivery
 plume analyze app --json > analysis.json
 plume build app baseline
-plume build app site --optimize
+plume build app optimized --optimize
 plume serve app --optimize
 ```
 

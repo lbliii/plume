@@ -1,21 +1,24 @@
-# Interactive islands
+# Give a control its own state
 
-Plume 0.3 uses Chirp 0.15. Install `bengal-chirp>=0.15,<0.16` with `chirp.ext.alpine_islands` for hosted
-interactions. The base reader can check declarations without Chirp.
-The host loads island definitions before Alpine’s deferred DOM scan.
-Standalone rendering and static export do not supply the host runtime.
+## 1. When to use an island
 
-## 1. What an island is
+A button that shows one panel needs only a [local boolean](../local.md).
+A drawing tool can have a current color, a brush size and several controls
+that change both. An island keeps those values and handlers together in
+one part of a server-rendered page.
 
-An island is a small interactive section of a server-rendered Plume page: a menu that opens, a counter, a text box with undo, a seek bar. It is **declared as data**: typed state, handlers from a closed list, hard limits. The author writes no JavaScript and no Alpine. Plume checks the declaration against the layout, rewrites `plume-*` attributes into Alpine attributes that only name generated properties, and hands each island to Chirp as JSON. Chirp serves one generic runtime for the whole app.
-
-Existing templates without declarations keep their current behavior. In a file that declares islands, use only generated bindings.
+For hosted pages, use Chirp 0.15.1 or later in the 0.15 series with
+`chirp.ext.alpine_islands`. The host registers the definitions before
+Alpine scans the document. The standalone reader checks the declarations.
+A static export alone doesn't supply the island runtime.
 
 ## 2. Interface
 
 ### 2.1 The `@islands` section
 
-A new optional TOML section after `@interactions` (with `@keep` from state-across-navigation the final order is `@plume, @data, @layout, @interactions, @islands, @live, @keep`).
+Place this TOML section after any interactions and before `@live` and
+`@keep`. In a file with island declarations, use the generated bindings.
+See [the demo](../../demos/islands) for a complete page.
 
 ```toml
 @islands

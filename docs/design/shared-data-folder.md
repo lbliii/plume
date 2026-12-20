@@ -1,18 +1,18 @@
-# Shared data folder and address state
+# Reuse records across pages and keep filters in the URL
 
-Status: draft, built on branch `plume/shared-data-folder`. Gap 2 of 8 in the Plume roadmap.
+A product listing and a detail page both need the same catalog. A
+relative `file` binding cannot leave the page folder. Copying the JSON
+into two folders makes it possible to update the price in one place
+and leave the other wrong.
 
-## Why
+Put the catalog in `_data/` at the root. Both pages can read the same
+snapshot. Each render gets its own copy. A filter such as `?available=true`
+belongs in the address so a reader can bookmark the selection. A price
+that changes while someone watches requires a [live update](live-data-subscriptions.md).
 
-Each `.plume` file can read JSON only from its own folder (`file = "x.json"`, BNG-228 stops `../`). An app that shows the same records in several places has to copy the file into each folder. The blog sample kept three copies of its posts. The Furatena prototype copies JSON into 28 files through a generator script. The copies drift, and the route checker reads different data depending on which copy a page holds.
-
-The rule from Lawrence:
-
-1. Each app gets **one read-only data folder** that every page can reference.
-2. State that passes **from page to page lives in the address**: the URL path (route parameters, already built) and the query string (new here).
-3. **Live data comes from the app itself**, not from the data folder.
-
-This builds on the open item at the end of SPEC section 16 ("data shared across folders (file paths cannot leave the page's folder, so the samples copy some JSON)") and on the drafted proposal of a read-only shared data folder at the route-tree compile step.
+These choices separate the data that belongs to the site from the
+selection that belongs to a visit. A visitor's unsent message has a
+different lifetime again. See [keeping drafts](state-across-navigation.md).
 
 ## Interface
 
@@ -99,14 +99,15 @@ State that one page hands to the next lives in the URL, so a link, a reload, a b
   * Unknown query names are ignored at render time, so tracking parameters don't break pages. If a name repeats, the first value wins.
   * A value that does not parse for its type raises `PlumeQueryError`, and the Chirp host answers **400**, not 500.
   * **Link checking:** `plume check` now also checks the query part of internal links. A name that no file of the target route reads, or a value that would not parse, is a BNG-523 error.
-* Not here: state that lives only in the browser between swaps, such as a composer draft. That's gap 7 (state that survives navigation).
+## When shared data goes stale
 
-## Boundary with live data
+The tree reads `_data/` when it loads. Updating a file on disk won't
+refresh an open page. Reload the tree for a new snapshot.
 
-* `_data/` is a **build-time snapshot**: reference data, copy, menus, seed records and fixtures.
-* Live values, such as run status, terminal output, presence, or anything a user or a process changes while the app runs, come from the app itself: `input = true` supplied by the host today, and the live data feed (gap 6) and form posts (gap 5) later.
-* Nothing in this gap watches `_data/` for changes or pushes updates. A dev-server reload re-reads it. If a value needs to change without a reload, it doesn't belong in `_data/`.
-* Hosts must not write into `_data/` as a way to publish live data. The snapshot would not see it, by design.
+For fresh request data, use a [loader](python-data-loaders.md). To
+update a running job's status on an open page, use a
+[live subscription](live-data-subscriptions.md). A draft in a chat
+composer belongs to one visitor. Keep it in [the tab](state-across-navigation.md).
 
 ## Failure modes
 
@@ -153,7 +154,7 @@ These live in `tests/test_shared_data.py`, plus one HTTP test in `tests/test_rou
 * **Regression:** the full existing suite, and `plume check` clean on all five sample apps.
 * **Not done:** no fuzzing was added. The existing fuzz suites stay bounded at 150 examples.
 
-## Decisions to confirm
+## Original design choices
 
 1. The folder is `_data/` at the app root only, not `data/` or one per section.
 2. Pages name a shared file without its extension, and JSON and TOML are both allowed.

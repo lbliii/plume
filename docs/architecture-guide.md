@@ -1,43 +1,65 @@
 # How Plume works
 
-A versioned file declares the data and layout. The checker reports structural errors before Kida renders the template. A trusted host owns actions, persistence and access checks.
+The [Field notes example](first-edits.md) has two URLs, one masthead and
+one elevation chart. A change to the masthead appears on both pages.
+A change to the chart appears on one. Plume can explain that difference
+from the source and check it by rendering the pages.
+
+```text
+page + layout + components + data
+              │
+       parse and validate
+              │
+      resolve route inputs
+              │
+         render in Kida
+          ┌───┴──────────────┐
+     compare outputs    deliver a page
+     before and after    ├─ static files
+                         └─ Chirp response
+```
 
 ## Follow a change
 
-Check an absent file and inspect BNG-109. A successful static check cannot establish that a registered form handler or live update works. Exercise those with the host.
+1. **Read the file.** The [parser](../src/plume/parser.py) splits
+   [field/page.plume](../site/fieldnotes/field/page.plume) into sections.
+   It can reject a second `@data` before it knows anything about altitude.
+   The [validator](../src/plume/validate.py) checks that `3240` fits the
+   declared integer type. Kida compiles the markup. Plume maps diagnostics
+   back to the page so the author can find the original line.
+2. **Resolve the route.** The [route tree](../src/plume/routes.py)
+   finds the page for `/field`, the layout above it and the shared
+   component catalog. Each file declares the data it needs. The layout
+   calls the masthead and places the entry in its content slot.
+3. **Compare the two versions.** [Review](../src/plume/edit.py) checks
+   that the draft still belongs to this source snapshot. It compares
+   rendered output for enumerable URLs, including blocks a host can
+   request on their own. Only the source of the masthead changes,
+   even though two documents render differently.
+4. **Deliver the result.** A static build writes both directory indexes.
+   [Chirp](../src/plume/chirp_plugin.py) can also keep a shared layout
+   on screen across navigation. A reader who already has a page open
+   may see a different sequence of updates than a fresh visitor.
 
-Start with the [focused tests](../tests/test_check_cli.py) and the [design or integration notes](../SPEC.md).
-Exercise the [first example](../README.md) from an installed package as well.
+## What evidence do you need?
+
+| Question | Evidence |
+|---|---|
+| Where is `altitude` read? | The [application graph](design/application-graph.md) traces declared dependencies, including code that a sample input may never reach. |
+| Did this edit change the home page? | [Review](roundtrip.md) compares the rendered output for the inputs it could enumerate. |
+| Can the home page skip the chart stylesheet? | [Ownership](ownership.md) looks for other consumers. [Delivery analysis](analysis.md) prices the proposed build. |
+| Does the profile button hide the chart? | Click it in a browser. Check the chart and the button's accessible state. |
+| Does a private update reach only the right person? | Exercise the host with different viewers, including a reconnect. A rendered page alone can't answer this. |
+
+[The journal test](../tests/test_fieldnotes.py) follows both edits through
+the optimized build. For a parser or diagnostic change, start with
+[the format rules](../SPEC.md) and [CLI tests](../tests/test_check_cli.py).
 
 ## Publish the guide
 
-Edit public Markdown in [site/content](../site/content). Engineering notes stay outside
-the public mount. The [Verify Plume workflow](../.github/workflows/verify.yml) builds the
-site in a separate Furatena environment on free-threaded Python 3.14.
-Preview from the repository root using the same [publisher versions](../site/publisher.txt)
-as CI. Use a separate environment so the guide does not change the project's dependencies.
-
-```sh
-uv venv --python 3.14t .publisher/.venv
-uv pip install --python .publisher/.venv/bin/python -r site/publisher.txt
-uv pip check --python .publisher/.venv/bin/python
-export PYTHON_GIL=0
-.publisher/.venv/bin/fura --app-root site serve --author
-```
-
-Stop the preview and run the following from the same shell for a static build.
-A fresh directory keeps prior exports out of the artifact.
-
-```sh
-export FURA_OUTPUT_ROOT="$(mktemp -d)"
-fura=.publisher/.venv/bin/fura
-"$fura" --app-root site check --content-only --warnings-as-errors
-"$fura" --app-root site export --fresh --base-path /plume --base-url https://lbliii.github.io/plume
-.publisher/.venv/bin/python site/verify_pages.py
-```
-
-The Verify Plume workflow also builds the offline gallery. Its homepage stays at the project root and links to the Furatena guide at `/plume/docs/`. The Pages job publishes the combined artifact from the verified commit.
-
-Before switching, compare the guide, Markdown copy and search entry. Check a
-deep link from the prior release. If a route or visibility check fails, restore
-the last verified Pages artifact and revert the publishing change.
+Edit [the public Markdown](../site/content) and follow the
+[website instructions](../site/README.md#furatena-documentation).
+The website combines the Plume gallery with a Furatena guide. Check a
+deep link from an earlier release, its downloadable Markdown and the
+matching search result. The [verification workflow](../.github/workflows/verify.yml)
+builds the artifact that Pages publishes.

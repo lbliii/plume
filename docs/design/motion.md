@@ -1,18 +1,26 @@
-# Motion in Plume
+# Design notes for motion in Plume
 
-**Design direction · 15 December 2026**
+When a reader closes a panel before it finishes opening, what happens
+to the fields that haven't appeared yet? This question drove the motion
+design on 15 December 2026. The two examples below describe the behavior
+we wanted. For the attributes you can use today, see [the guide](../motion.md).
 
-See the [author guide](../motion.md) for the supported surface. This document includes future work and acceptance goals.
+## Two ways to test a transition
 
-Give Plume authors a handful of checked HTML attributes for common transitions, a way to art-direct a single moment, and a guarantee that the application still works when every animation is skipped. Ship the recipes and their small optional browser module with Plume. Let Chirp coordinate navigation. Keep the dependencies of the other layers unchanged.
+**Follow a print.** Choose a print in a gallery. Only that image travels
+to the cover. Its crop stays recognizable while the caption comes into
+focus. Go back and select another print halfway through the return.
+The new selection takes over immediately. With reduced motion enabled,
+the title, crop, reading position and focus still identify the selection.
 
-## What excellent looks like
+**Interrupt the inspector.** Open the panel beside a document. Close it
+while the fields are appearing. The panel reverses and focus returns to
+the control. Now let a live comment arrive during the gesture. It can
+update the document without restarting the panel or moving the cursor.
 
-**A gallery opens into a story.** Pick a print. The print grows from its exact position into the cover, holding its crop while the caption comes into focus. The masthead stays still. Back returns the print to its place. Only the selected image travels. A second selection halfway through takes over immediately. Under reduced motion the same title, crop, reading position and focus identify the selection.
-
-**An application stays usable while it moves.** Open the inspector blade beside a document. Its edge reveals the panel, then the fields settle in a short cascade. Close it halfway and it reverses. A save acknowledgement changes just the status mark. A live comment arriving during the gesture never restarts the panel or moves the cursor. A blade here means an ordinary side panel.
-
-These are the first two acceptance scenes. One shows what a designer can direct, the other exposes failures in interruption, layout and state. Build both before expanding the catalog.
+The first example tests continuity between two pages. The second tests
+whether local controls, navigation and server updates can arrive in
+different orders without changing one another's meaning.
 
 ## What the stack already does
 

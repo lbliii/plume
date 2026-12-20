@@ -1,6 +1,14 @@
-# Downstream follow-ups from the application graph
+# What we found in three applications
 
-Run `plume graph . --plan-findings --brief` for current source evidence, review candidates and proposed task groups. Keep human conclusions and experiments here. The original Sunwell observations use the December 10 source snapshot and disposable fixtures. A reproduced behavior, a policy question and an optimization idea have different levels of evidence. Keep limitations of the scanner in the [benchmark notes](application-graph.md#which-rows-can-a-request-change).
+A repeated expression is visible in source. A blocked database writer is
+something you can reproduce. Whether an archived chat can still receive a
+message is a product decision. Each calls for a different follow-up.
+
+The Sunwell observations below use the December 10 checkout and disposable
+fixtures. For the current state, run `plume graph . --plan-findings --brief`
+in a development checkout of the application with Plume installed. Use the
+report to locate the code again before carrying an old conclusion forward.
+See [how the review works](application-graph.md#automatic-application-review).
 
 ## Elbysodic • Repeated participant parsing
 

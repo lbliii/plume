@@ -1,33 +1,82 @@
-# Inferring component owners
+# Which pages need this stylesheet?
 
-`plume owners` proposes which components need an existing stylesheet or script. It works on a local public document app with fixed routes. The default command renders the known routes without importing app handlers, executing JavaScript, or editing sources.
+In [Field notes](first-edits.md), the home page links to the journal entry.
+Only the entry draws an elevation chart. Does the home page need to download
+the chart's CSS?
+
+Run these commands from a checkout. Use a fresh directory for each output.
 
 ```sh
-plume owners app
-plume owners app --html > owners.html
-plume owners app --json > owners.json
-plume owners app --out suggested
-plume owners app --include-scripts --out reviewed
-plume analyze reviewed --html > costs.html
-plume build reviewed dist --optimize
+plume owners site/fieldnotes --html > owners.html
+plume owners site/fieldnotes --out suggested
+plume analyze suggested --html > costs.html
+plume build suggested dist --optimize
 ```
 
-Use fresh, separate output folders. Each output contains the editable Plume snapshot, its bound sources and declared public assets. This projection excludes host code, secrets and unrelated files. Only the manifest changes. Explicit owners take precedence. Plain builds retain the full original file order. Inspect the delivery report to see whether the size and reference checks accepted a proposal.
+Open `owners.html` and find `elevation.css`. Plume traces the selectors to
+`_components/elevation.plume` and the component to `/field`. Look at
+`dist/index.html` and `dist/field/index.html`. Only the second document
+links the stylesheet. Both retain the paper styling they share.
 
-## What the command checks
+## Read a proposal
 
-1. Find literal class names, IDs and data attributes in components, layouts and pages. Follow component calls from each route, including nested and conditional calls. A marker qualifies when it has one component source, appears in the rendered app, and never appears outside that component's reachable routes. Components reached everywhere cannot narrow delivery. Literal client additions such as `classList.add("selected")` also count against exclusivity.
-2. Parse selectors with tinycss2. Check comma-separated alternatives independently. Each needs a positive component marker. An argument inside a pseudo-class supplies no positive evidence. A global rule, mixed owners or an unresolved alternative keeps the file shared. The report counts nested media, container and support rules by their contents.
-3. Parse classic scripts with esprima2. Inspect literal DOM lookups, simple constant query wrappers, top-level function calls and handlers. A direct negated query in an if condition can guard behavior but supplies no ownership evidence. Unknown calls, dynamic queries, common global writes, unsupported scripts and references from other scripts can veto a suggestion.
-4. Propose a whole file only when its units agree on one owner. A stylesheet is eligible for staging by default. JavaScript requires `--include-scripts` because a listener or global dependency can have effects outside its apparent component. The flag controls staging and the JSON policy preview. Script evidence is always visible.
-5. Validate the staged projection and recompute its delivery plan before publishing the new directory. The optimizer separately follows the declared owner's route graph. Inference never proposes deletion.
+An owner is a component that needs an asset. Plume can leave that asset
+off routes that never reach the component. For a local document site
+with fixed public routes, try `plume owners app --json > owners.json`.
+The report gives reasons, source and asset digests, affected routes and
+one-based line and column numbers. The command renders pages without
+running JavaScript or importing application handlers.
 
-The JSON report records source and asset digests, effective route sets, reasons and per-unit line and column evidence. Locations are one-based. In a shared asset, local candidates identify useful boundaries for review. They do not imply that moving a rule preserves cascade order or that moving a statement preserves evaluation order.
+Follow a suggestion back to its evidence.
 
-## Verification and limits
+1. **Find the marker.** A class, ID or data attribute appears in the
+   rendered app. One component defines it. Plume follows nested and
+   conditional calls and checks that the marker never appears outside
+   those routes. A script adding the class elsewhere counts against the
+   match. An owner used everywhere saves no requests.
+2. **Read every selector.** For `.chart, .caption`, both alternatives
+   need positive evidence. A marker inside a pseudo-class doesn't suffice.
+   Plume uses tinycss2 to examine rules inside media, container and support
+   queries. A single global rule can keep the whole file shared.
+3. **Look for mixed responsibilities.** If half the rules belong to the
+   chart and half to the site header, the report can locate the boundary.
+   The file stays together. Moving a rule by hand can change the cascade.
 
-Treat the proposal as a reviewable snapshot. Rerun inference from the original sources after modifying components or assets. Once saved, inferred owners become ordinary explicit declarations. Check interactions and alternate states before shipping. Dynamic DOM construction, external consumers, indirect calls, script shadowing, CSS transformations and ambient host behavior can invalidate an otherwise plausible match. The parser skips files larger than 2 MiB. Sites using post actions, live subscriptions or dynamic routes need a separate delivery contract.
+## Why scripts need a separate decision
 
-The Gilded exercise starts with the reviewed [delivery adapter](../tests/fixtures/gilded/convert.py). Remove only `delivery.owners` from a copy of the converted manifest, run the command with `--include-scripts`, and compare the staged manifest and optimized files against the reviewed app. Both reader modules map to the shared guides component. The other four assets stay shared. In the separate unsplit fixture, the report locates guide candidates within the theme and navigation assets. It preserves those files intact. That distinction matters when a stylesheet combines responsive overrides and common rules.
+Plume uses esprima2 to inspect classic scripts. It follows literal DOM
+queries, simple constant query wrappers, top-level calls and handlers.
+An early return when a selector is missing can guard a feature without
+telling you who owns it. Dynamic lookups, unknown calls, global writes
+and references from other scripts can rule out a suggestion.
 
-See [delivery analysis](analysis.md) for byte budgets and optional Chromium measurements.
+Script evidence appears even when you stage only styles. After reviewing
+the evidence, use `plume owners app --include-scripts --out reviewed`
+to include eligible scripts in the policy preview and staged manifest.
+Check event handlers, evaluation order and alternate states in a browser.
+
+## What changes on disk?
+
+`--out` stages the editable public sources, bound data and declared
+assets. Only the manifest changes. Explicit owners take precedence.
+Plume validates the staged site and recomputes the delivery plan.
+A plain build keeps the original order. An optimized build applies its
+own size and reference checks. Inspect [the delivery report](analysis.md)
+to see what it accepted.
+
+An inferred owner becomes an ordinary declaration once saved. After a
+component or asset changes, rerun inference from the original sources.
+Files over 2 MiB are skipped. Indirect calls, shadowed names, runtime DOM
+changes, CSS transforms and consumers outside the project can all hide
+a dependency. Sites with live data, posts or dynamic routes need a
+different delivery policy.
+
+## Check the result against Gilded
+
+Start with a copy of the [converted app](migration.md#reproduce-gilded)
+using the [delivery adapter](../tests/fixtures/gilded/convert.py).
+Remove only `delivery.owners` from the copy and repeat the analysis with
+`--include-scripts`. Compare the manifest and optimized files with the
+reviewed app. Both reader modules belong to the guides component. Four
+other assets stay shared. In the unsplit fixture, the report finds the
+guide code within the theme and navigation files and keeps both intact.

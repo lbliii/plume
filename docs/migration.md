@@ -1,32 +1,37 @@
-# From a prototype to a multi-page app
+# Give each view its own URL
 
-Use `plume split` for a reversible single-page design. Use `plume migrate` to turn
-contiguous, uniquely keyed `data-page` siblings into native Plume routes.
-Migration creates a separate app. It keeps shared components, a common
-layout, one data file for each declared collection and a small page per URL.
-Every full page request renders one view. Direct URLs work without JavaScript.
+A link to `#guide/setup` only works if the page knows how to open a
+guide and scroll to its setup section. With a route like `/docs/guide#setup`,
+the server can send the guide directly and the browser can find the section.
 
-A standalone page's named blocks have no automatic owner after the page
-becomes several routes. Both planning and generation reject these sources
-before writing. Use [split](roundtrip.md#named-blocks) to retain the
-page's fragment API, or explicitly design the route and layout blocks
-before moving to a multi-page app.
+Use `plume migrate` when a prototype has a group of adjacent `data-page`
+siblings with unique keys. It creates a separate app with one common
+layout, shared components, a file for each declared collection and a
+small page per URL. Readers can follow those URLs with JavaScript off.
+
+**Check for named blocks first.** A host that requests a standalone
+fragment by name needs to know which new route serves it. Migration
+stops before writing when the source defines blocks. Choose their route
+and layout explicitly, or use [split](roundtrip.md#named-blocks) to
+preserve the existing fragment API and recover the original file.
 
 ## Plan first
 
 ```sh
 plume migrate tests/fixtures/gilded/website.plume
-plume migrate prototype.plume --policy routes.json --out app
-plume check --strict app
-plume journeys app --to /docs/check
-plume serve app
-plume build app public
+plume migrate tests/fixtures/gilded/website.plume --policy tests/fixtures/gilded/policy.json
 ```
 
-Omit `--out` for a read-only plan. Inspect the proposed paths, their reasons,
-owners, unresolved targets and missing assets. A successful plan can still
-have decisions outstanding. Generation requires an unused directory.
-Use trusted public inputs. No JavaScript or host module runs during conversion.
+Both commands leave the prototype untouched. Compare the suggested paths
+with and without the policy. Look for unresolved targets and missing
+assets even when the command succeeds. The planner reads public inputs
+without running JavaScript or host modules.
+
+When you've resolved the plan for your own prototype, run
+`plume migrate prototype.plume --policy routes.json --out app` with an
+unused output directory. Check the result with `plume check --strict app`.
+
+## How paths are chosen
 
 * One initially visible view owns `/`. Other static views use their key.
 * A direct loop over a typed record list produces a route for each stable key.
@@ -44,7 +49,7 @@ Use trusted public inputs. No JavaScript or host module runs during conversion.
   missing targets and duplicate IDs require review. Legacy hashes at the
   site root redirect through a small browser script.
 
-For example, a partial policy for Gilded is
+This example extends the Gilded policy. It gives the guides a common prefix, pins one public path and names the control for a fragment.
 
 ```json
 {
@@ -70,7 +75,7 @@ containing the approved website.plume, data, assets and kit directories.
 ```sh
 python tests/fixtures/gilded/convert.py "$GILDED" app > routes.json
 plume check --strict app
-plume build app site
+plume build app public
 plume serve app
 ```
 

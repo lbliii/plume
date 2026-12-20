@@ -1,13 +1,36 @@
-# Plume website and gallery
+# Work on the Plume website
 
-Use Python 3.14 and a trusted Plume checkout. From the project root run these commands.
+The homepage and the searchable guide come from two builds. If you can
+see an edit in one preview but a link to the other part of the site
+doesn't open, check which build you're looking at.
+
+| To change | Edit | How to see it |
+|---|---|---|
+| Home, gallery, workshop or tour | [page.plume](page.plume) | Build the offline gallery below |
+| Featured examples | `PICKS` in [build.py](build.py) | Open `gallery.html` and the home page |
+| Motion examples | [studio.plume](motion/studio.plume) | Open `motion.html` over localhost |
+| Searchable guide and research articles | [content/docs](content/docs) | [Run Furatena](#furatena-documentation) |
+| Downloadable Markdown in the workshop | [repository guides](../docs) | Rebuild the gallery and open `docs.html` |
+
+## Preview the offline gallery
+
+Run these commands from the root of a trusted Plume checkout with Python
+3.14. Choose an empty output directory. For the full public gallery, add
+`--gilded site/gilded` to the build command.
 
 ```sh
 uv sync
 uv run python site/build.py build/preview
 ```
 
-Open `build/preview/index.html` directly or serve that directory locally. The builder refuses a nonempty output. It renders [the site template](page.plume) with five screen inputs, discovers the example library and builds previews, source panels and reports. Add a curated example in `PICKS` with a reader goal, a real preview route and a guide. The first two appear on the homepage, and every card displays the generated preview mode. The home page replays two actual reviews computed at build time. No Python runs in the browser.
+Open `build/preview/index.html` directly or serve the directory locally.
+The builder renders five screens. It runs both Field notes reviews at
+build time, so visitors can compare the edits without running Python.
+
+For a featured example, give the reader a reason to open it, choose a
+route that demonstrates that behavior and point to the relevant guide.
+The first two picks also appear on the homepage. Check the preview mode
+on the card so readers know which parts they can try.
 
 ## Motion Studio
 
@@ -60,10 +83,13 @@ The live playback test reports animation frame gaps with `pytest -s`. These timi
 
 ## Furatena documentation
 
-The gallery owns the project home and the offline tutorial at `docs.html`.
-Furatena publishes the searchable guide under `/plume/docs/`. Keep its public
+Furatena publishes the searchable guide at `/plume/docs/`. Keep the
 identity in `brand/brand.yaml` and its feather in sync with `mark.svg`.
-Use the same publisher lock as CI and a fresh output directory for each run.
+Use the same publisher versions as CI in a separate environment.
+
+For an editing session, run the setup through `uv pip check`, then run
+`.publisher/.venv/bin/fura --app-root site serve --author`. Stop the
+server when you're ready to export. The complete static check follows.
 
 ```sh
 export PYTHON_GIL=0
@@ -89,11 +115,21 @@ GitHub Actions checks the full gallery on pull requests and master. After a succ
 
 The builder infers stylesheet owners and, for this reviewed Gilded fixture, script owners. It measures the plain and optimized build before converting paths for offline browsing. Source panels show template files and selected assets. A standalone map identifies boundaries, a route chain identifies layout files, and only eligible document apps get inferred asset ownership. File counts and byte totals describe generated output, not network savings.
 
-## Preview boundaries
+## What visitors can try
 
-Use only the public examples and reviewed public Gilded input. The preview runs their JavaScript and publishes their sources. Keep secrets and other applications outside the output. The layout studies have limited interactions. Host submissions are intercepted. Messages uses a browser adapter and shows attachment names only. Live runs simulates two readers and can synchronize tabs on one HTTP origin using BroadcastChannel. Both are transient. For server topics, authorization and persistence see the [host guide](../README.md#serving-live-pages).
+The gallery publishes example sources and runs their JavaScript. Use only
+reviewed public inputs. Keep private projects and secrets out of the build.
 
-The dashboard draws nine server-rendered chart variants to switch without a host. That increases the page payload. Larger datasets belong behind a host endpoint. The feed uses explicit browser code for local actions. The Field notes entry uses a bound local toggle.
+| Example | What the preview does |
+|---|---|
+| Messages | A browser adapter shows attachment names. It intercepts submission. |
+| Live runs | Simulates two readers. Over HTTP, tabs on the same origin can synchronize through BroadcastChannel. |
+| Dashboard | Includes nine rendered chart variants so a visitor can switch locally. Larger datasets need a host endpoint. |
+| Feed | Runs explicit browser code for local actions. |
+| Field notes | Uses a bound local toggle for the elevation profile. |
+
+Messages and runs are transient. For real subscriptions, viewer
+authorization and persistence, see the [host guide](https://lbliii.github.io/plume/docs/live/).
 
 ## Verify changes
 

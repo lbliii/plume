@@ -1,8 +1,13 @@
-# Automatic layout and composable timelines
+# Keep a print in view as the layout changes
 
-An editor switches from a contact sheet to a large print. The print's place in
-the sequence matters even as it changes size. A single action can change both
-layout and timing. Give those jobs different owners.
+An editor chooses a print on a contact sheet. The grid makes room for
+a larger image while its caption appears. If both effects write the same
+transform, the caption animation can move the print back to its old position.
+
+Give the outer wrapper a stable key. Plume can measure where that wrapper
+was and where CSS put it. Put the caption on its own track inside the
+wrapper so it can fade in while the print moves. The [motion guide](../motion.md)
+shows the corresponding markup.
 
 ```text
     CSS grid, class change, reparent or synchronous replacement

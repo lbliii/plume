@@ -1,6 +1,16 @@
-# Reconstruct the password change workflow
+# Change a password in the reconstructed account page
 
-This local example consumes the **original saved snapshot**. No Next.js project, generated pytest module, scenario file, Node runtime or running service is needed to use the app. The Python adapter supplies missing policy. The experiment follows an earlier replay, so the author already knew the expected behavior. This is not an independent blind reconstruction.
+This demo starts with the [first saved snapshot](../snapshot.json).
+Try a mismatched confirmation, then a valid change. The first request
+lets you inspect the form rules. The second lets you check which account
+changed and whether an activity entry appeared.
+
+The app runs from local files with SQLite. You can leave the Next.js
+project, Node, the generated tests and the scenario files out of the
+runtime. The Python adapter fills in policies the snapshot left open.
+
+The author had already seen the original handler's results. To see what
+builders recovered without those answers, read the [independent comparison](../independent-study.md).
 
 ## Run locally
 

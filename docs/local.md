@@ -1,6 +1,10 @@
-# Local state in 0.2
+# Give a button local state
 
-Use a declared state value and a literal binding for interface changes that stay in the current page. This example also works as a standalone document.
+A visitor wants to hide the elevation profile while reading a journal
+entry. You already sent the elevation with the page. The browser can
+show or hide it without asking the server for another copy.
+
+Save this as `profile.plume`.
 
 ```toml
 @plume 1
@@ -24,12 +28,48 @@ do = "toggle"
 state = "expanded"
 ```
 
-For text, put `data-plume-text="caption"` on a dedicated output element and declare a state named `caption`. Set it using `do = "set"`, `state = "caption"` and a typed literal such as `to = "Saved"`. The runtime writes textContent. It never evaluates state as markup or runs a template in the browser. Write the initial display in HTML as a fallback. Text binding replaces the element's children.
+```sh
+plume check profile.plume
+plume render profile.plume --document > profile.html
+```
 
-Use `data-plume-show` to control hidden and `data-plume-pressed` for aria-pressed. Both require a boolean. A local action without a binding in the same template emits BNG-422 and stays inactive. Local click and submit handlers prevent the corresponding default action. Keep navigation and server submissions separate. Use simple literal attributes in the layout, outside loops that duplicate element IDs.
+Open `profile.html` and press **Show profile** twice. The first click
+reveals the elevation and sets `aria-pressed` to true. The second restores
+the initial state. The interaction changes one boolean. Two bindings
+read it, so the button and the profile stay in sync.
 
-The full document supplies an inline runtime. A strict inline script policy must permit that runtime. A partial response relies on the host document. Each mounted page or layout gets its own state. Replacing the root or reloading resets it. Use @keep for field drafts and a host handler to persist changes. Never put private data in state.
+## Choose the binding
 
-Live subscriptions remain server-driven. A failed snapshot refresh retries from the host manifest and a stale stream cannot update the current view. Retained history covers up to 64 previously stopped streams. Keep draft inputs outside the elements replaced by a live update. A shared editing model with conflict resolution still belongs to the host.
+| Attribute | What changes |
+|---|---|
+| `data-plume-show` | A boolean controls whether the element is hidden. |
+| `data-plume-pressed` | A boolean updates `aria-pressed` on a toggle button. |
+| `data-plume-expanded` | A boolean updates `aria-expanded` on a disclosure control. |
+| `data-plume-text` | A scalar replaces the element's children with plain text. Put icons and other markup outside it. |
 
-The [0.3 motion preview](motion.md) adds a boolean `data-plume-expanded` binding for disclosures and optional presence transitions.
+For a caption, declare `caption` as string state and bind it to an output
+element with `data-plume-text="caption"`. Use `do = "set"`, `state = "caption"`
+and `to = "Saved"`. The runtime writes `textContent`. A local label alone
+cannot confirm that a server saved the record.
+
+## When the control doesn't respond
+
+* Check for BNG-422. An effect without a binding in the same template
+  stays inactive. Use literal IDs and avoid repeating them in a loop.
+* Check the surrounding document. A full render includes an inline
+  runtime. A partial response relies on the host document to supply it.
+  Check the browser's script policy if the markup looks right.
+* Local click and submit handlers prevent the default action. Keep
+  navigation and server submissions on their own controls.
+
+## How long does the value last?
+
+Each mounted page or layout has its own state. Replacing that root or
+reloading resets it. Keep draft inputs outside a region that a live
+message replaces. Use [`@keep`](design/state-across-navigation.md) for a
+field draft and a host handler for a lasting edit. Anything you put in
+local state is visible to the browser.
+
+For a panel that can reverse direction halfway through closing, see
+[motion](motion.md). For reconnects, stale streams and the history of up
+to 64 stopped streams, see [live subscriptions](design/live-data-subscriptions.md).
