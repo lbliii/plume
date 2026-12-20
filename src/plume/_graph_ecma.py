@@ -38,13 +38,13 @@ def _compiler():
 
 
 @contextmanager
-def parser_session():
+def parser_session(*,portable=False):
     """Keep a compiler warm for a batch of builds. No project modules are loaded."""
     parser = Path(__file__).with_name("_graph_ecma.cjs")
     compiler = _compiler()
     env = {k: v for k, v in os.environ.items() if k in ("PATH", "SystemRoot", "LANG")}
     with subprocess.Popen(
-        [shutil.which("node"), str(parser), str(compiler)],
+        [shutil.which("node"), str(parser), str(compiler), *(["portable"] if portable else [])],
         cwd=parser.parent,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -183,6 +183,10 @@ def discover(graph, names, read, resolve, *, entry=None):
                 if dest := _resolve(files, name, spec):
                     stack.append(dest)
         rows = {k: v for k, v in rows.items() if k in reachable}
+    if next_project and any("portable" in row for row in rows.values()):
+        from plume._graph_portable import collect
+
+        graph.portable=collect(rows)
     hashes = {name: sha256(files[name].encode()).hexdigest() for name in rows}
     defs, imports, exports = {}, {}, {}
     parents = defaultdict(list)

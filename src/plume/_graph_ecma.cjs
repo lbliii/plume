@@ -14,6 +14,7 @@ function scan(path, text) {
   const line=n=>file.getLineAndCharacterOfPosition(n.getStart(file)).line+1;
   const fn=n=>n && (ts.isFunctionDeclaration(n)||ts.isFunctionExpression(n)||ts.isArrowFunction(n));
   const evidence=require("./_graph_evidence.cjs")(ts,file,line);
+  const portable=process.argv[3]==="portable" ? require("./_graph_portable.cjs")(ts,file,line) : null;
   const policy=require("./_graph_policy.cjs")(ts,file,line);
   const contracts=require("./_graph_contracts.cjs")(ts,file,line);
   function source(n){
@@ -33,6 +34,7 @@ function scan(path, text) {
   }
   function define(name,n,wrapper=null,schema=null){
     if(!n.body)return;
+    portable?.inspect(name,n,wrapper);
     const renders=[],sql=[],calls=[],jsx=[];
     const {orm,action,argumentsByCall,async,localServer}=evidence.inspect(n);
     if(wrapper)calls.push([wrapper,line(n)]);
@@ -158,7 +160,7 @@ function scan(path, text) {
     ts.forEachChild(n,walk);
   }
   walk(file);
-  return {imports,defs,routes,mounts,schema,issues,exports,client,...evidence.data};
+  return {portable:portable?.result,imports,defs,routes,mounts,schema,issues,exports,client,...evidence.data};
 }
 lines.on("line",line=>{
   try {
