@@ -138,6 +138,14 @@ def infer(file, body, wrapper, defs, orm):
         ):
             return None
         team, user, event = [fields[k] for k in log["keys"]]
+        defaults = {}
+        evidence = dict(lookup=location(lf, membership), insert=location(af, log))
+        for entry in log["defaults"]:
+            column = fields.get(entry["key"])
+            if not column or column in (team, user, event) or column in defaults:
+                return None
+            defaults[column] = dict(literal=entry["literal"])
+            evidence.setdefault("defaults", {})[column] = location(af, entry)
         return dict(
             operation="insert",
             table=target,
@@ -152,8 +160,9 @@ def infer(file, body, wrapper, defs, orm):
                 team: "membership." + keys["teamId"],
                 user: "viewer." + columns["id"],
                 event: dict(enum_member=item["event"]),
+                **defaults,
             },
-        ), dict(lookup=location(lf, membership), insert=location(af, log))
+        ), evidence
 
     writes = []
     evidence = []

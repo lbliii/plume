@@ -204,3 +204,47 @@ def test_frozen_policy_is_an_additive_projection():
     assert password["transaction"]["atomicity"] == "unknown"
     assert password["form"]["unknown_fields"] == "strip"
     assert enriched == json.loads((kit / "snapshot.json").read_bytes())
+
+
+def test_insert_defaults_are_limited_to_omitted_parameters(inspect_policy, tmp_path):
+    models = tmp_path / "app" / "models.ts"
+    models.write_text(
+        SCHEMA.replace("c:text('event')", "c:text('event'),info:text('detail')")
+    )
+    action = ACTION.replace("function log(a,b,c)", "function log(a,b,c,extra)").replace(
+        "entry={a,b,c}", "entry={a,b,c,info:extra ?? ''}"
+    )
+    for fallback, expected in [
+        ("''", {"literal": ""}),
+        ("null", {"literal": None}),
+        ("'DO_NOT_EXPORT'", None),
+    ]:
+        policy, evidence = inspect_policy(
+            action.replace("extra ?? ''", "extra ?? " + fallback)
+        )
+        insert = policy["transaction"]["writes"][1]
+        assert insert["values"].get("detail") == expected
+        if expected:
+            assert (
+                evidence["transaction"]["writes"][1]["defaults"]["detail"]["file"]
+                == "app/action.ts"
+            )
+    for changed in (
+        action.replace("Kind.CHANGE)", "Kind.CHANGE, next)"),
+        action.replace("c,extra)", "c,extra='DO_NOT_EXPORT')"),
+    ):
+        policy, _ = inspect_policy(changed)
+        assert policy["transaction"] is None
+
+
+def test_insert_default_is_the_only_snapshot_change():
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "docs" / "experiments" / "saas"
+    current = json.loads((root / "rebuild" / "snapshot.json").read_bytes())
+    for name in ("server_action:updatePassword", "server_action:updateAccount"):
+        writes = current["behavior"]["actions"][name]["policy"]["transaction"]["writes"]
+        assert writes[1]["values"].pop("ip_address") == {"literal": ""}
+        sources = current["evidence"][name]["policy"]["transaction"]["writes"]
+        assert sources[1].pop("defaults")["ip_address"]["line"] > 0
+    assert current == json.loads((root / "policy-snapshot.json").read_bytes())

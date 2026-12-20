@@ -1,0 +1,63 @@
+@plume 1
+title = "Account security"
+route = "/dashboard/security"
+@data
+[result]
+type = "str"
+input = true
+[message]
+type = "str"
+input = true
+[team]
+type = "str"
+input = true
+[types.Field]
+name = "str"
+label = "str"
+autocomplete = "str"
+[fields]
+type = "list[Field]"
+value = [
+  { name = "currentPassword", label = "Current password", autocomplete = "current-password" },
+  { name = "newPassword", label = "New password", autocomplete = "new-password" },
+  { name = "confirmPassword", label = "Confirm new password", autocomplete = "new-password" }
+]
+@layout
+<style>
+  body { margin:0; background:#f7f8fa; color:#182436; font:1rem/1.5 system-ui,sans-serif }
+  main { max-width:30rem; margin:7vh auto; padding:1rem }
+  header { color:#59677b; overflow-wrap:anywhere }
+  h1 { margin:.2rem 0 1.5rem; letter-spacing:-.04em }
+  section { background:white; border:1px solid #dee3ea; padding:1.5rem; border-radius:1rem }
+  h2 { display:flex; align-items:center; gap:.6rem; margin:0; font-size:1.2rem }
+  label, button { font-weight:600; font-size:.92rem }
+  input, button { box-sizing:border-box; padding:.7rem; font:inherit; border-radius:.45rem }
+  input { display:block; width:100%; border:1px solid #9faab8; margin:.25rem 0 1rem }
+  button { color:white; background:#194fc0; border:0; cursor:pointer; padding-inline:1rem }
+  :focus-visible { outline:3px solid #5179d1; outline-offset:3px }
+  [role=alert] { color:#a12c1a }
+  [role=status] { color:#08633b }
+</style>
+<main>
+  <header>Dashboard{% if team %} / {{ team }}{% end %}</header>
+  <h1>Security</h1>
+  <section>
+    <h2><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+      <rect x="3" y="8" width="14" height="10" rx="2"/><path d="M6 8V6a4 4 0 0 1 8 0v2M10 12v2"/>
+    </svg>Change password</h2>
+    {% if message %}
+      <p role="{% if result == 'updated' %}status{% else %}alert{% end %}">{{ message }}</p>
+    {% end %}
+    {% if result != 'unauthorized' %}
+      <p id="limits">Use 8–100 characters and choose a different password.</p>
+      <form method="post" action="/dashboard/security" enctype="multipart/form-data">
+        {% for field in fields %}
+          <label for="{{ field.name }}">{{ field.label }}</label>
+          <input type="password" name="{{ field.name }}" id="{{ field.name }}" required
+            minlength="8" maxlength="100" autocomplete="{{ field.autocomplete }}" aria-describedby="limits">
+        {% end %}
+        <button type="submit">Update password</button>
+      </form>
+    {% end %}
+  </section>
+</main>

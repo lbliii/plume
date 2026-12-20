@@ -1,0 +1,31 @@
+{
+  "sha256": {
+    "rebuild/snapshot.json": "ca158ec6852c3cca33e4e18f0b8225280261b88175f45e17f30cde959e729743",
+    "rebuild/workflow.py": "8b344ccffed9b58ac4844149f232153fb8e1c47ab690d6547e5b65ff3bd83e1a",
+    "rebuild/security.plume": "c884d83e5e33feaa9beaa513df6d256dc6f1ef00f7af5207dde590aa0b5727a4"
+  },
+  "replay": {
+    "scenarios": 8,
+    "decisions_targets_and_events": 8,
+    "including_audit_ip": 8,
+    "updates": 2,
+    "audits": 1,
+    "misses": {},
+    "differences": []
+  },
+  "matrix": {
+    "scenarios": 112,
+    "decisions_targets_and_events": 112,
+    "including_audit_ip": 112,
+    "updates": 20,
+    "audits": 10,
+    "misses": {},
+    "differences": []
+  },
+  "local": {
+    "reject_unknown_expired_deleted": true,
+    "rollback_on_audit_failure": true,
+    "session_after_change": "still_valid",
+    "audit_ip": "empty string"
+  }
+}
