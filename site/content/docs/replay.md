@@ -142,6 +142,8 @@ Seven proposals reached timing. Two snapshot changes looked promising independen
 
 The surprise was how easily an apparent win could disappear. Replaying both implementations on the same graphs showed just 1.75% savings for the combination. Plume now requires this additional comparison before a snapshot change can advance. The run used its full budget without establishing a plateau.
 
+The gate can also reject a useful change. In a separate replay, the earlier optimization saved 41.26% on the same graphs but missed the construction time limit by 0.02 percentage points. The evaluator kept the original.
+
 [Read the round-by-round results and replay the decisions](https://github.com/lbliii/plume/blob/master/docs/experiments/rounds.md).
 
 ## How much work did reuse save?

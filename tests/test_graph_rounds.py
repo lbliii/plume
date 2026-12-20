@@ -255,7 +255,7 @@ def test_replay_campaign_and_snapshot_controls():
     import json
 
     data = json.loads((gate.ROOT / "docs/experiments/rounds.json").read_text())
-    for trial in [*data["attempts"], data["confirmation"]]:
+    for trial in [*data["attempts"], data["confirmation"], data["control"]]:
         if trial["decision"] == "abstain":
             assert "pairs" not in trial
             continue
@@ -263,6 +263,9 @@ def test_replay_campaign_and_snapshot_controls():
         _, errors = gate.compare(trial["pairs"], trial["target"])
         assert trial["decision"] == ("reject" if errors else "retain")
     assert data["confirmation"]["decision"] == "reject"
+    _, reasons = gate.compare(data["control"]["pairs"], "snapshot")
+    assert reasons == ["build/corpus slowed down"]
+    assert not gate.matched_stats(data["control"]["matched"])[1]
     for sample in [data["first_diagnostic"], *(r["samples"] for r in data["matched"])]:
         assert gate.matched_stats(sample)[1]
 

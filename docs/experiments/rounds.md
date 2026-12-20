@@ -39,6 +39,12 @@ Codex reported 310,336 input tokens, including 121,728 cached input tokens, and 
 python -m pytest -q tests/test_graph_rounds.py -k replay_campaign
 ```
 
+### Could this reject a useful change?
+
+We also ran a separate positive control. A local executable returned the already reviewed [first snapshot optimization](self-improvement.md) on its original Plume baseline using the current downstream inputs. This replay needed no model calls. Export took 35.57% less time across six pairs and won all six. Construction took 5.02% longer at the median and lost five pairs, narrowly crossing the existing 5% regression limit. Plume rejected the proposal before the same-graph check.
+
+We ran that check independently on the same control inputs. The earlier optimization saved 41.26% and won all 24 comparisons. This confirms that the export check can recognize a substantial gain. It also shows the risk of rejecting useful changes when a separate metric varies. We did not override the decision or relax any threshold. Repeated runs on a quieter host would help distinguish timing variation from an actual construction regression.
+
 ## Run a campaign
 
 Start from a clean Plume development checkout. Use the [same prerequisites and four external inputs](self-improvement.md#run-one-round) as the single-round study. The evaluator archives the current commit once and keeps that copy as the fifth application. It ignores uncommitted Plume changes.
