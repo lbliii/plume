@@ -116,7 +116,11 @@ module.exports = function portable(ts,file,line) {
       }
       collect(condition);
       const related=Object.fromEntries([...refs].map(key=>[key,comparisons.get(key)]));
+      let parent=node.parent;
+      while(parent && parent!==fn && !(ts.isJsxElement(parent)&&id(parent.openingElement.tagName)==="form"))
+        parent=parent.parent;
       disabled.push({tag,line:line(attr),condition,
+        ...(parent && parent!==fn ? {form_line:line(parent)} : {}),
         ...(/^[a-zA-Z_]\w{0,63}$/.test(field||"")?{field}:{}),
         ...(refs.size?{local_comparisons:related}:{})});
     }
@@ -131,10 +135,26 @@ module.exports = function portable(ts,file,line) {
         labels.push(text);seen.add(text);
       }
     }
+    // Only a direct, awaited top-level write can precede a later rejection
+    // in the same handler. Nested callbacks and deferred builders are unknown.
+    function directWrite(x) {
+      let awaited=false;
+      for(let p=x.parent;p;p=p.parent){
+        if(ts.isAwaitExpression(p))awaited=true;
+        else if(ts.isCallExpression(p)&&!member(p.expression))return false;
+        else if(p.parent===fn.body)return awaited &&
+          (ts.isVariableStatement(p)||ts.isExpressionStatement(p));
+        else if(!ts.isCallExpression(p)&&!member(p)&&!ts.isVariableDeclaration(p)&&
+          !ts.isVariableDeclarationList(p)&&!ts.isParenthesizedExpression(p))return false;
+      }
+      return false;
+    }
     function walk(x,when) {
       if(ts.isIfStatement(x)){
         walk(x.expression,when);
         const test=fact(x.expression);
+        if(x.thenStatement && JSON.stringify(test).includes(".role"))
+          add(x,"role_condition",{predicate:test},when);
         walk(x.thenStatement,when.concat([test]));
         if(x.elseStatement)walk(x.elseStatement,when.concat([{otherwise:test}]));
         return;
@@ -184,13 +204,16 @@ module.exports = function portable(ts,file,line) {
           if(["price","trialDays"].includes(attr)&&ts.isNumericLiteral(v.right))offer[attr]=Number(v.right.text);
           if(["interval","name"].includes(attr)&&/^[a-zA-Z ]{1,24}$/.test(lit(v.right)||""))offer[attr]=lit(v.right);
         }
-        if(offer.price && offer.name)offers.push(offer);
+        if(offer.price && offer.name && id(x.tagName))
+          offers.push({...offer,component:id(x.tagName),line:line(x)});
       }
       if(ts.isBinaryExpression(x) && x.operatorToken.kind===K.EqualsToken && id(x.left) &&
           (path(x.right) || safe.has(lit(x.right))))
         add(x,"assign",{field:id(x.left),value:fact(x.right)},when);
       if(ts.isReturnStatement(x)){
-        const keys=fields(x.expression).map(p=>id(p.name));
+        let scope=x.parent;
+        while(scope && scope!==fn && !ts.isFunctionLike(scope))scope=scope.parent;
+        const keys=scope===fn ? fields(x.expression).map(p=>id(p.name)) : [];
         if(keys.includes("error"))add(x,"reject",{},when);
         if(keys.includes("success"))add(x,"success",{},when);
         if(x.expression?.kind===K.NullKeyword)add(x,"return_null",{},when);
@@ -199,13 +222,23 @@ module.exports = function portable(ts,file,line) {
       if(call(x)){
         const target=path(x.expression), key=method(x), first=x.arguments[0];
         const pairs={};
-        if(key==="where")add(x,"filter",{predicate:fact(first)},when);
+        if(key==="where"){
+          let q=x.expression.expression;
+          while(["leftJoin","innerJoin","rightJoin"].includes(method(q)))q=q.expression.expression;
+          const lookup=method(q)==="from" && method(q.expression.expression)==="select";
+          let declaration=x.parent;
+          while(declaration && (ts.isAwaitExpression(declaration)||member(declaration)||call(declaration)))
+            declaration=declaration.parent;
+          const result=lookup && declaration && ts.isVariableDeclaration(declaration) && declaration.name;
+          const binding=result && (id(result)||(ts.isArrayBindingPattern(result) && id(result.elements[0]?.name)));
+          add(x,"filter",{predicate:fact(first),...(binding?{lookup:binding}:{})},when);
+        }
         if(key==="limit" && first && ts.isNumericLiteral(first))add(x,"limit",{count:Number(first.text)},when);
         if(key==="orderBy" && named(first)==="desc")add(x,"newest_first",{by:path(first.arguments[0])},when);
         if(key==="set"||key==="values"){
           const base=x.expression.expression;
           if(["update","insert"].includes(method(base)))
-            add(x,method(base),{table:id(base.arguments[0]),values:args(first)},when);
+            add(x,method(base),{table:id(base.arguments[0]),values:args(first),...(directWrite(x)?{direct:true}:{})},when);
         }
         if(key==="delete" && id(first))add(x,"delete",{table:id(first)},when);
         if(key==="delete" && lit(first)==="session")add(x,"clear_session",{},when);

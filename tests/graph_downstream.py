@@ -464,6 +464,7 @@ def measure(app, root, python=None, sqlite_python=None):
         result = {
             "source": source,
             "graph_ms": round(1000 * elapsed, 1),
+            "consistency": graph.snapshot()["consistency"],
             "counts": counts,
             "gaps": len(graph.gaps),
             "diagnostics": dict(Counter(d["code"] for d in graph.diagnostics)),

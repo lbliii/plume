@@ -170,10 +170,78 @@ class _Links(HTMLParser):
         self.owner = owner
         self.source_offset = offset
         self.prefix = prefix
+        self.form = None
+
+    def handle_data(self, data):
+        if self.form and re.search(
+            r"{%[- ]*?(?:include|call|slot|import)\b|{{[^}]*\(", data
+        ):
+            self.form["partial"] = True
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            if self.form:
+                self.form["closed"] = True
+            self.form = None
+
+    def _bind(self, line, matches):
+        for key in matches:
+            self.graph.route_forms.setdefault((self.owner, line, key), []).append(
+                self.form
+            )
+        if len(matches) != 1:
+            self.form["partial"] = True
+
+    def _own_post(self, line):
+        # An actionless POST in a Chirp page goes back to that page.
+        graph = self.graph
+        routes = {
+            route
+            for _, rel, handler, *_ in graph.outgoing[self.owner]
+            if rel == "sibling"
+            for _, edge, route, *_ in graph.outgoing[handler]
+            if edge == "handles" and graph.nodes[route]["name"].startswith("POST ")
+        }
+        if len(routes) == 1:
+            target = next(iter(routes))
+            graph.edge(
+                self.owner, "submits_to", target, line, "inferred", reference=True
+            )
+            self._bind(line, routes)
 
     def handle_starttag(self, tag, attrs):
         fields = dict(attrs)
         line = self.getpos()[0] + self.source_offset
+        if tag == "form":
+            self.form = {
+                "controls": [],
+                "closed": False,
+                "partial": False,
+                "dispatch": set(),
+            }
+            if (
+                not fields.get("action")
+                and (fields.get("method") or "").lower() == "post"
+                and "hx-post" not in fields
+            ):
+                self._own_post(line)
+        elif self.form and tag in {"input", "select", "textarea", "button"}:
+            from plume._graph_inputs import control
+
+            if (
+                "form" in fields
+                or "formaction" in fields
+                or "{{" in (fields.get("name") or "")
+            ):
+                self.form["partial"] = True
+            if item := control(tag, fields, line):
+                self.form["controls"].append(item)
+                if item["name"] == "_action" and fields.get("value"):
+                    if any(
+                        self.graph.nodes[k]["kind"] == "form_action"
+                        for k in self.graph.symbols.get(fields["value"], ())
+                    ):
+                        self.form["dispatch"].add(fields["value"])
         for attr, value in attrs:
             if not value:
                 continue
@@ -204,6 +272,8 @@ class _Links(HTMLParser):
                 continue
             path = self.prefix + path if path != "/" else self.prefix or "/"
             matches = self.graph.targets(method, path, self.graph.scopes(self.owner))
+            if tag == "form" and attr == "action" and matches:
+                self._bind(line, matches)
             for key in matches:
                 self.graph.edge(
                     self.owner,

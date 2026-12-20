@@ -149,6 +149,11 @@ def _render(graph, owner, call, kind, resolve, literal, expr):
 def _body(
     graph, owner, fn, resolve, queries, aliases, constants, calls, *, defer_sql=False
 ):
+    if graph.nodes[owner]["kind"] in {"handler", "form_action"}:
+        from plume._graph_inputs import inputs
+
+        if fields := inputs(fn, graph.nodes[owner]["kind"]):
+            graph.request_fields[owner] = fields
     database = []
     for call in calls:
         name = _name(call.func)
@@ -613,6 +618,11 @@ def module(
         shadowed.update(
             a.arg for a in (*fn.args.posonlyargs, *fn.args.args, *fn.args.kwonlyargs)
         )
+        if "FormContract" in aliases.values() and fn.decorator_list:
+            from plume._graph_inputs import declaration
+
+            if model := declaration(fn, source, aliases):
+                graph.form_models[owner] = model
         calls = list(_calls(fn))
         for call in calls:
             targets = [(call.func, "called_by")]

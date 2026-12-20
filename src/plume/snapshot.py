@@ -126,7 +126,9 @@ def snapshot(graph):
                 name=node["name"], effects=_effects(graph, key), validation=None
             )
             if key in graph.policies:
-                actions[identity]["policy"], evidence[identity]["policy"] = graph.policies[key]
+                actions[identity]["policy"], evidence[identity]["policy"] = (
+                    graph.policies[key]
+                )
             if validation:
                 actions[identity]["validation"] = dict(
                     transport="form-data",
@@ -152,13 +154,6 @@ def snapshot(graph):
                 evidence[identity]["validation"]["lines"] = {
                     f["name"]: f["line"] for f in validation["fields"]
                 }
-    for owner, rel, target, line, _ in sorted(
-        {r for rows in graph.references.values() for r in rows}
-    ):
-        if rel == "submits_to" and ids[owner] in views and ids[target] in routes:
-            forms.append(
-                dict(view=ids[owner], route=ids[target], line=line, controls=[])
-            )
     for (owner, line, target), controls in sorted(graph.form_controls.items()):
         form = dict(view=ids[owner], action=ids[target], line=line, controls=controls)
         forms.append(form)
@@ -166,6 +161,9 @@ def snapshot(graph):
         if validation:
             for issue in _review(validation["fields"], controls):
                 checks.append(dict(view=ids[owner], action=ids[target], **issue))
+    from plume._graph_consistency import assess
+
+    consistency = assess(graph, ids, forms, requests, actions, checks, evidence)
     return deepcopy(
         {
             "format": "plume.application",
@@ -176,6 +174,7 @@ def snapshot(graph):
             "presentation": {"views": views, "forms": forms},
             "evidence": evidence,
             "review": checks,
+            "consistency": consistency,
             "gaps": [
                 dict(node=ids.get(k, k), reason=msg) for k, msg in sorted(graph.gaps)
             ],

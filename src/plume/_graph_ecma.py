@@ -54,7 +54,7 @@ def parser_session(*,portable=False):
     ) as child:
         lock = Lock()
 
-        def parse(project, files):
+        def parse(project, files, *, next_project=False):
             if compiler.is_relative_to(project.resolve()):
                 raise ValueError(
                     "Use a compiler installed outside the inspected application"
@@ -62,7 +62,7 @@ def parser_session(*,portable=False):
             with lock:
                 if child.poll() is not None:
                     raise ValueError("Script parser stopped")
-                child.stdin.write(json.dumps(list(files.items())) + "\n")
+                child.stdin.write(json.dumps([(name, text, next_project) for name, text in files.items()]) + "\n")
                 child.stdin.flush()
                 line = child.stdout.readline()
             rows = json.loads(line)
@@ -167,10 +167,10 @@ def discover(graph, names, read, resolve, *, entry=None):
     if compiler.is_relative_to(graph.root.resolve()):
         raise ValueError("Select a trusted compiler outside the inspected app")
     if parse := _current.get():
-        rows = parse(graph.root, files)
+        rows = parse(graph.root, files, next_project=next_project)
     else:
         with parser_session() as parse:
-            rows = parse(graph.root, files)
+            rows = parse(graph.root, files, next_project=next_project)
     if entry:
         reachable = set()
         stack = [entry]

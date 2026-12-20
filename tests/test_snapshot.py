@@ -179,3 +179,39 @@ def test_comparisons_from_callback(tmp_path, scripts, capsys):
     path.write_text(json.dumps(snapshot))
     assert main(args) == 1
     assert "Invalid" in capsys.readouterr().err
+
+
+def test_linked_trial_and_portable_agreement(tmp_path, scripts):
+    from plume._graph_portable import export
+
+    folder = tmp_path / "app"
+    folder.mkdir()
+    (folder / "actions.ts").write_text("""'use server'
+    import {start} from './provider'
+    export async function purchase(data){await start(data)}
+    export async function unrelated(data){return null}
+    """)
+    (folder / "provider.ts").write_text("""export async function start(data){
+        await stripe.checkout.sessions.create({subscription_data:{trial_period_days:14}})
+    }""")
+    source = """import {purchase,unrelated} from './actions'
+    function Card(){return <form action={purchase}><button>Buy</button></form>}
+    export default function Page(){
+      return <Card name={plan.name || 'Base'} price={plan.price || 42} trialDays={plan.days || 7}/>
+    }"""
+
+    def inspect(text):
+        (folder / "page.tsx").write_text(text)
+        s = build(tmp_path).snapshot()
+        assert "view_hints" not in s["presentation"]
+        assert export(tmp_path)["review"] == s["review"]
+        return s["review"]
+
+    (issue,) = inspect(source)
+    assert (issue["reason"], issue["fallback_days"], issue["checkout_days"]) == (
+        "trial-duration",
+        7,
+        14,
+    )
+    assert not inspect(source.replace("|| 7", "|| 14"))
+    assert not inspect(source.replace("action={purchase}", "action={unrelated}"))
