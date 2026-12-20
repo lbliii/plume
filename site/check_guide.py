@@ -22,6 +22,25 @@ class SiteHandler(SimpleHTTPRequestHandler):
         return super().translate_path(path.removeprefix("/plume"))
 
 
+def check_home_navigation(page, base):
+    # A broken partial swap still changes the URL and title. Exercise the
+    # standalone page as well, including after a docs-to-docs navigation.
+    for width, selector in ((1280, ".fura-breadcrumbs__link"), (375, ".fura-navbar__brand")):
+        page.set_viewport_size({"width": width, "height": 850})
+        page.goto(base)
+        page.locator(".docs-content").get_by_role("link", name="Make a page", exact=True).click()
+        page.wait_for_url(base + "get-started/**")
+        page.locator("main #write-a-field-log").wait_for()
+        home = page.locator(f'a{selector}[href="/plume/"]').first
+        home.click()
+        page.wait_for_url(base.removesuffix("docs/"))
+        page.locator("main #study").wait_for()
+        page.get_by_role("button", name="Site header", exact=True).click()
+        assert page.inner_text("#count") == "2 of 2"
+        page.go_back()
+        page.locator("main #write-a-field-log").wait_for()
+
+
 def check(root):
     handler = partial(SiteHandler, directory=str(root))
     with PreviewServer(("127.0.0.1", 0), handler) as server:
@@ -99,6 +118,7 @@ def check(root):
                 page.go_back()
                 page.wait_for_selector('main h1:has-text("Review two edits")')
                 assert urlsplit(page.url).path == "/plume/docs/review/"
+                check_home_navigation(page, base)
                 page.set_viewport_size({"width": 375, "height": 850})
                 page.goto(base)
                 page.get_by_role("button", name="Toggle navigation sidebar").click()
@@ -110,6 +130,10 @@ def check(root):
                 for index in sorted((root / "docs").rglob("index.html")):
                     route = index.parent.relative_to(root / "docs")
                     page.goto(base if not route.parts else base + route.as_posix() + "/")
+                    intercepted = page.locator(
+                        'a[href="/plume/"]:not([hx-boost="false"]), a[href="/plume/"][hx-preload]'
+                    )
+                    assert intercepted.count() == 0, route
                     for width in (1440, 375):
                         page.set_viewport_size({"width": width, "height": 850})
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), (route, width)
