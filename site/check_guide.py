@@ -55,10 +55,11 @@ def check(root):
                 page.on("pageerror", lambda err: errors.append(str(err)))
                 page.goto(base)
                 page.locator("main h2#use-cases").wait_for()
+                review_title = "See which pages change after a template edit with Plume"
                 product_topics = {
                     "Pages": ("pages", "Pages"),
                     "Sites and routes": ("sites", "Sites and routes"),
-                    "Reviewing changes": ("review", "Review two edits"),
+                    "Reviewing changes": ("review", review_title),
                     "Running pages": ("running", "Running pages"),
                     "Publishing and delivery": ("publishing", "Publishing and delivery"),
                 }
@@ -111,12 +112,12 @@ def check(root):
                 page.fill("#search-modal input", "masthead")
                 page.click('#search-modal-results a[href*="/docs/review/"]')
                 page.wait_for_url(base + "review/**")
-                page.wait_for_selector('main h1:has-text("Review two edits")')
+                page.wait_for_selector(f'main h1:has-text("{review_title}")')
                 page.get_by_role("link", name="trace the chart stylesheet", exact=True).click()
                 page.wait_for_url(base + "delivery/**")
                 page.wait_for_selector('main h1:has-text("Delivery and builds")')
                 page.go_back()
-                page.wait_for_selector('main h1:has-text("Review two edits")')
+                page.wait_for_selector(f'main h1:has-text("{review_title}")')
                 assert urlsplit(page.url).path == "/plume/docs/review/"
                 check_home_navigation(page, base)
                 page.set_viewport_size({"width": 375, "height": 850})
