@@ -166,3 +166,33 @@ def test_policy_floor_is_permission_specific(meta, read, author):
     assert result["minimum_roles"]["author"] == author
     assert requirements(tables, {"access": {"roles": ["unknown"]}}) is None
     assert requirements(None, {}) is None
+
+
+def test_inline_catalog_matches_legacy_even_with_stale_file(tmp_path):
+    catalog(tmp_path)
+    legacy = tmp_path / "app/mounts.yaml"
+    config = tmp_path / "app/docs.yaml"
+    original = config.read_text()
+    expected = catalog_facts(build(tmp_path))
+    assert expected["documents"] and expected["patterns"]
+    config.write_text(original + "mounts: mounts.yaml\n")
+    assert catalog_facts(build(tmp_path)) == expected
+    config.write_text(original + legacy.read_text())
+    legacy.write_text("mounts: []\n")
+    for stale in (True, False):
+        if not stale:
+            legacy.unlink()
+        graph = build(tmp_path)
+        assert catalog_facts(graph) == expected
+        assert any(r == "mounts" for _, r, *_ in graph.outgoing["file:app/docs.yaml"])
+
+
+@pytest.mark.parametrize("value", ["[]", "{}", "../other.yaml", "[broken"])
+def test_inline_mounts_never_revive_stale_routes(tmp_path, value):
+    catalog(tmp_path)
+    config = tmp_path / "app/docs.yaml"
+    config.write_text(config.read_text() + f"mounts: {value}\n")
+    graph = build(tmp_path)
+    assert not catalog_facts(graph)["documents"]
+    if value != "[]":
+        assert any("invalid catalog mounts" in msg for _, msg in graph.gaps)

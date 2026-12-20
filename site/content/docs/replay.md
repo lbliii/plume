@@ -130,6 +130,8 @@ The remaining proposal cut **snapshot export time by 40.65%** across Plume, the 
 
 The gain matters most when reusing a graph. For a fresh build and one export, the estimated saving was under 1%. Comparing against the same starting point also preserves existing gaps. The evaluator packages qualifying changes for review. Changing what Plume understands takes a separate correctness check.
 
+A separate check exposed one of those gaps. Furatena moved its catalog settings, so Plume had lost sight of 36 route patterns. A follow-up change recovered them and 81 document policies. We compared the result with Furatena’s own request and permission logic before keeping the change.
+
 [Read the experiment and replay the timing decisions](https://github.com/lbliii/plume/blob/master/docs/experiments/self-improvement.md).
 
 ## How much work did reuse save?

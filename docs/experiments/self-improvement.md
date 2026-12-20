@@ -64,3 +64,16 @@ Inspect `report.json` for completion and the reason behind each decision. A reje
 This experiment rewards speed while preserving observed behavior. It disallows a changed interpretation of the graph, even a better one. A correctness change needs independently reviewed expected outputs first. We encountered this while establishing the baseline. Multiple calls to the same SQL helper could produce different source lines across processes. We made the first source line deterministic and added an independent check before benchmarking either optimization.
 
 The comparison protects the existing downstream evidence. It cannot certify that all historical expectations are met. Two historical checks were already failing in the frozen baseline. The current Sunwell input had 219 asset uses against a minimum of 284. Furatena had moved the catalog mount list into its main configuration, and the scan found 71 routes against a minimum of 105. Both results were identical after optimization. Neither expectation was lowered. Fixing either gap requires a separate correctness comparison.
+
+## A separate coverage improvement
+
+The historical Furatena failure led to a different kind of agent brief. Furatena now puts its mount list inside `docs.yaml`. The original reader only looked for a sibling `mounts.yaml`. Before integrating the proposed reader we tested the same catalog in both formats. The first proposal dropped catalogs that explicitly referenced the older file. We corrected it and added checks for stale files, malformed declarations and paths outside the supported format.
+
+On the same Furatena sources, discovery went from 71 to 107 routes. It recovered 36 catalog patterns and 81 documents with their policies. We checked the inferred catalog against Furatena's own loader, registration, permission and request logic, including 4,800 request cases. There were no differences. This required a separate review and an independent reference because it changes graph output. The original speed measurements still describe the frozen inputs and behavior above.
+
+To repeat the comparison, use a clean Furatena 0.8.0 development checkout with its matching dependencies and editable installation. This opt-in verification executes the trusted application locally. It includes the existing historical coverage checks.
+
+```sh
+python tests/graph_downstream.py --only furatena --furatena "$FURATENA" \
+  --verify-furatena "$FURATENA/.venv/bin/python" --check
+```
