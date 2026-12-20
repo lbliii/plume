@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -10,6 +11,25 @@ output = Path(os.environ.get("FURA_OUTPUT_ROOT", site)).resolve()
 public = output / "pages"
 prefix = "/plume/"
 origin = "https://lbliii.github.io" + prefix
+
+
+# Pages uses the standalone gallery at /plume/ in place of Furatena's home.
+# The gallery has no #page-root for the docs shell to swap into #main.
+_anchor = re.compile(r'<a\s[^>]*>')
+_home = re.compile(r'\shref="' + re.escape(prefix) + r'(?:index\.html)?(?:[?#][^"]*)?"')
+_shell_attrs = re.compile(r'\shx-(?:boost|target|swap|select|sync|preload)="[^"]*"')
+
+
+def home_navigation(html: str) -> str:
+    """Opt out of the inherited docs boost on all generated home links."""
+
+    def replace(match: re.Match[str]) -> str:
+        tag = match.group()
+        if not _home.search(tag):
+            return tag
+        return _shell_attrs.sub("", tag[:-1]) + ' hx-boost="false">'
+
+    return _anchor.sub(replace, html)
 
 
 def stage() -> None:
@@ -22,6 +42,11 @@ def stage() -> None:
             "__pycache__", "*.py", "*.pyc", "AGENTS.md", "export.manifest.json"
         ),
     )
+    for path in public.rglob("*.html"):
+        html = path.read_text()
+        updated = home_navigation(html)
+        if updated != html:
+            path.write_text(updated)
     root = site.parent.as_posix() + "/"
     for metadata in public.rglob("*.json"):
         text = metadata.read_text()
