@@ -1,10 +1,12 @@
 ---
 title: Delivery and builds
-description: Trace the chart stylesheet, compare delivery estimates and export static files.
+description: Trace the journal’s elevation chart to its stylesheet and check whether the home page still downloads it.
 weight: 50
 ---
 
-Already [built the two-route journal](/docs/routes/#build-and-open-the-site)? The full Field Notes example adds a chart on just one route. Start in the Plume checkout to see which styles can stay with the chart.
+The [journal you built by hand](/docs/routes/#build-and-open-the-site) has two pages. The full Field notes example adds a chart to the entry. It also adds two kinds of CSS. The paper background belongs on both pages, but the chart styles are useful only on `/field`.
+
+Run these examples from the root of a Plume checkout. Use fresh output directories so you can compare the results side by side.
 
 ## Find the owner
 
@@ -14,9 +16,9 @@ plume owners site/fieldnotes --out suggested
 plume analyze suggested --html > delivery.html
 ```
 
-Open `owners.html`. The elevation selector belongs to the chart in `_components/elevation.plume`. Only `/field` calls it. The shared paper styles stay on both pages. The suggested folder holds a new manifest and editable sources. The original stays in place.
+Open `owners.html` and find the elevation selector. Plume traced it to `_components/elevation.plume`, which only the entry calls. The paper styles stay shared.
 
-Look for ambiguous selectors and client-side class changes before accepting a suggestion. Script ownership requires an explicit `--include-scripts` review.
+The second command writes editable sources and a proposed asset manifest into `suggested/`. Open `delivery.html` to see what that proposal would mean for each route. Check selectors that match several components and classes that JavaScript adds after load. If you can’t tell which pages need a file, keep it shared. To review scripts too, request `--include-scripts` explicitly.
 
 ## Compare two builds
 
@@ -26,15 +28,17 @@ plume build suggested optimized --optimize
 python -m http.server 8000 --bind 127.0.0.1 --directory optimized
 ```
 
-Open the local server at port 8000. Visit both pages directly and use the journal links. Check that the chart appears, the button works and the home page loads without the chart stylesheet. Stop the server with Ctrl+C.
+Visit `http://127.0.0.1:8000/` with the browser’s network panel open. Reload with caching disabled and look for the chart stylesheet. You should find it on `/field/` and be able to open the elevation profile there. The home page should still show the paper background without requesting the chart styles.
+
+Follow the links in both directions. If the chart looks different, stop the server with Ctrl+C and repeat the server command with `--directory plain`. That gives you a comparison with the same sources and the optimization turned off.
 
 ## Measure delivery
+
+Save a report before your next edit. After making the edit, run the second command with the same Plume environment.
 
 ```sh
 plume analyze suggested --json > before.json
 plume analyze suggested --compare before.json --json
 ```
 
-Repeat the second command after an edit using the same toolchain. Build bytes count generated files. Encoded totals estimate compressed sizes. Use the browser network panel for real transfers and cache hits.
-
-[Delivery budgets](https://github.com/lbliii/plume/blob/master/docs/analysis.md) explain how to enforce a limit. For server-side actions, use [Chirp hosting](/docs/hosting/).
+A larger build and a slower page are different observations. Build bytes count files on disk. Encoded totals estimate their compressed sizes. A returning visitor may already have the largest file in the browser cache. Use the network panel to check that visit and [delivery budgets](https://github.com/lbliii/plume/blob/master/docs/analysis.md) to catch growth in the files you generate.

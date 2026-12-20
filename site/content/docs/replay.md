@@ -1,80 +1,84 @@
 ---
 title: Can a Python rewrite keep the rules of a Next.js app?
-description: A password change looked successful in two apps. Comparing their writes caught a missing activity entry.
+description: Two password forms showed the same success message. Following the database writes revealed what one of them had left out.
 weight: 112
 ---
 
-Imagine changing your password, seeing the success message, then opening your team’s activity log. The change is missing. A test that checks the message alone would accept this rewrite.
+We removed one line from a Python version of a password form. You could still change your password. You could sign in with the new one. The first person likely to notice the missing line was a teammate looking for the change in the activity log.
 
-We deliberately removed the audit event from a Python example. The result still said the password changed. A comparison with the original Next.js handler caught the missing operation. It also caught a write targeting another user and a write after a rejection.
+We’d removed the audit event on purpose. We wanted to find out whether a test built from the original Next.js application could tell the difference. Comparing the operations the two handlers requested caught the missing event. It also caught two other deliberate mistakes, an update aimed at the wrong user and a write after a rejection.
 
 ## Try the example without the original app
 
-The [example directory](https://github.com/lbliii/plume/tree/master/docs/experiments/saas) contains a snapshot, generated tests, small Python validators and recorded observations. From a current Plume checkout with pytest installed, run the following.
+The [example directory](https://github.com/lbliii/plume/tree/master/docs/experiments/saas) contains a saved description of the application, small Python validators, generated tests and recorded observations. From a current Plume checkout with pytest installed, run both test modules.
 
 ```sh
 python -m pytest -q docs/experiments/saas/test_replacement.py docs/experiments/saas/test_relationships.py
 ```
 
-In a scratch copy of the directory, remove the confirmation check in `conftest.py`. Run pytest again. The failing example changes only the confirmation. The current and new passwords still differ and every field meets its length requirement.
+To see what one test protects, make a scratch copy of that directory. Remove the password confirmation check in the copy’s `conftest.py`, then run the tests against the copy. Look for the case where only the confirmation differs. Every field meets its length limit and the new password differs from the current one. The failing case isolates the missing rule.
 
 ## What Plume extracted
 
-We used a [fixed revision of the Next.js SaaS starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361). Plume read its source without starting the app. The snapshot groups related evidence under three headings.
+We pinned [one revision of the Next.js SaaS starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361). Plume read the source without starting the app. The resulting file, which we call a snapshot, gives three ways to look at the same form.
 
-| Question | Evidence in the snapshot |
+| Question | Where to look |
 | --- | --- |
-| Where does this action belong? | Structure connects routes, views and actions. |
-| Which rules govern the input? | Behavior records validation, comparisons and database dependencies. |
-| What does the user submit? | Presentation describes form bindings and control attributes. |
+| Which page calls this action? | Structure connects routes, views and actions. |
+| Which values does the handler accept? | Behavior records validation, comparisons and database dependencies. |
+| What does the browser actually submit? | Presentation describes the controls and their bindings. |
 
-Plume found seven validation schemas and generated 47 input examples. Three additional examples isolate the two password comparisons. We checked the decisions against the original validation wrappers and password callback in a separate, opt-in replay. Three other actions lacked a supported validation boundary. The snapshot lists those uncertainties for review.
+The distinction mattered for team removal. The form submitted a membership ID as text. The validator expected a number and rejected the numeric text in our replay. A rewrite has to choose whether to preserve the rejection or convert the ID and make the form work. We needed to know about the difference before making that choice.
 
-The graph also raised a migration question. The team removal form submits a member ID as text. Its validator expects a number. The original wrapper rejected the numeric text in our replay. A faithful port can preserve that rejection. A product owner can instead decide that removal needs to work with this input and change the contract.
+Plume found seven validation schemas and generated 47 input examples. Three more cases isolated the two password comparisons. We checked their outcomes by running the original validation wrappers and password callback in a separate replay. For three other actions the scanner couldn’t identify a supported validation boundary. It left those cases open for review.
 
 ## Which operations happened?
 
-We wrote eight scenarios around the original password handler and supplied simulated users, password checks and database operations. The handler checked the viewer before validating the form. A signed-out viewer with missing fields received an authentication failure. A signed-in viewer submitting the same form received an input error.
+We wrote eight scenarios for the original password handler and supplied simulated users, password checks and database operations. Submit the same incomplete form twice and you can see the order of the checks. A signed-out visitor gets an authentication failure. A signed-in visitor gets an input error.
 
-For a successful request, the handler targeted the current viewer and requested an activity entry when a team existed. Without a team it still requested the update. The Python example reproduced these decisions and call traces. The harness checks arguments at the database boundary. A real database transaction, a browser session and a full account migration remain untested.
+On success the handler asked to update the current viewer. If the viewer belonged to a team, it also requested an activity entry. The Python example reproduced those decisions and the arguments passed to the database. At this stage we knew which operations the code requested. Whether a real database committed them was still an open question.
 
 ## From recorded calls to a running account page
 
-We then built [a runnable Plume, Chirp and Kida example](https://github.com/lbliii/plume/tree/master/docs/experiments/saas/password) using the saved snapshot as its only input from the original application. The snapshot supplied the form, field rules, comparisons and database columns. We supplied the missing policy by hand, including the viewer check, row selection and conditions for recording a team event. We already knew the earlier replay results.
+Our [first working account page](https://github.com/lbliii/plume/tree/master/docs/experiments/saas/password) used Plume, Chirp, Kida and SQLite. The saved snapshot supplied the form, field rules, comparisons and database columns. We filled in the viewer check, row selection and the conditions for a team event by hand. We already knew the results of the original replay.
 
-Across the same eight scenarios, the decisions and affected rows agreed with the original handler’s requested operations. The reconstruction used local SQLite. A successful change updated only the signed-in viewer and invalidated that viewer’s sessions. With a team it also inserted one activity entry. Rejections left both tables unchanged.
+In the same eight scenarios the decisions and affected rows agreed with the original handler’s requested operations. A successful change updated only the signed-in viewer, invalidated that viewer’s sessions and added an activity entry when a team existed. Rejected forms left both tables unchanged.
 
-Two questions went beyond matching the original. Could a rejected form avoid returning submitted passwords? Both comparison failures in the original returned submitted values in the handler state. The new page returned empty fields. Could an audit failure leave a password changed? We forced the SQLite insert to fail and verified that the password and sessions stayed intact. The original replay recorded an update request before the simulated failure. Its database stand-in cannot establish whether a real write committed.
+We also made two choices that deserve separate review.
+
+- **What comes back after a rejection?** Both comparison failures in the original returned submitted passwords in the handler state. The local page returned empty fields.
+- **What happens if logging fails?** We forced the SQLite insert to fail. The local password and sessions stayed intact. In the original replay we saw an update request before the simulated failure. A database stand-in couldn’t tell us whether a real transaction would have committed.
 
 ### Where the two implementations diverged
 
-We then tried 28 form shapes in each of four viewer states. All **104 scenarios using declared fields** matched on the decision and requested effects. These included a password with four emoji that together occupy eight UTF-16 units, errors in two fields at once and strings that look alike but use different Unicode sequences.
+We tried 28 forms in each of four viewer states. All 104 submissions using only declared fields matched on the decision and requested effects. These cases included simultaneous errors in two fields, visually similar strings with different Unicode sequences and a password with four emoji occupying eight UTF-16 units.
 
-Eight more submissions included an unexpected viewer ID or an unrelated field. Both implementations turned away the anonymous requests. On the other six, the original ignored the extra field and continued. The local version rejected the request. The original still targeted the signed-in viewer. The stricter policy also rejects harmless metadata, a compatibility cost to consider before adopting it.
+The remaining eight submissions included an unexpected viewer ID or an unrelated field. Both applications turned away the anonymous requests. For the other six, the original ignored the extra field and proceeded with the signed-in viewer. Our version rejected the request. That stricter choice also turned away harmless metadata.
+
 ## Could a fresh agent recover the policy?
 
-We gave a new builder a directory containing only an application snapshot. The brief asked for a local password change workflow using Plume, Chirp, Kida and SQLite. It provided no field names, business rules, previous implementation or expected results. We froze the build before scoring it.
+We wanted to separate what the snapshot said from what we remembered. We gave a new builder a directory containing just the snapshot and asked for a local password workflow. The brief named the Python stack but supplied no field names, business rules, earlier code or expected answers. We froze the result before scoring it.
 
-This time Plume had followed the viewer from a verified session through the account lookup and into the update predicate. It also recorded the order of the checks, how the replacement credential was derived and when the team activity entry was required.
+By then Plume could follow the viewer from a verified session through the account lookup to the row selected for update. It also recorded the order of the checks, how the replacement credential was derived and when logging was required.
 
-The first build got every decision and write target right. But its ten team entries used a null IP address. The original helper supplied an empty string when the caller omitted that argument. We taught the scanner to recognize this kind of default, then gave a second fresh builder the revised snapshot and the same brief.
+The first build got every decision and write target right. But all ten team entries used a null IP address. The original helper supplied an empty string when the caller omitted that argument. We taught the scanner to recognize this kind of default and gave a second builder the revised snapshot.
 
 | Across the same 112 requests | First builder | Second builder |
 | --- | ---: | ---: |
 | Decisions, credential changes and audit targets | 112 | 112 |
 | Also matching the audit IP field | 102 | 112 |
 
-The second build also agreed on the eight earlier scenarios. These are overlapping samples. Different agents wrote the two implementations, so the results alone cannot tell us how much the new field helped.
+The second build also matched the earlier eight scenarios. Those samples overlap. Different agents wrote the two implementations, so we can’t attribute the improvement to the extra field alone.
 
-Both builders rolled back a password change when logging failed. The scanner saw two writes scheduled together with no explicit transaction boundary. It left rollback unknown. Both builders made the same choice in that gap. Only a real transaction comparison could establish whether the original behaves that way too.
+Both builders rolled back a password change when logging failed. The scanner saw two writes scheduled together and no explicit transaction boundary. It left rollback unknown. The builders had independently made the same decision about a gap in the evidence.
 
-[Inspect the builder brief, snapshots, frozen submissions and measurements](https://github.com/lbliii/plume/blob/master/docs/experiments/saas/independent-study.md).
+[Inspect the brief, snapshots, frozen submissions and measurements](https://github.com/lbliii/plume/blob/master/docs/experiments/saas/independent-study.md).
 
 ## Could the whole starter travel?
 
-Two fresh agents each received the same 158 KB snapshot and built a complete local app independently. Neither received the Next.js source, screenshots, previous password ports or scoring cases. Both chose the name Orbit. They also made the same five behavior changes.
+We gave two fresh agents the same 158 KB snapshot of the entire application. Neither received the original code, screenshots, earlier ports or scoring cases. Both named their application Orbit. More interestingly, they made the same five changes to its behavior.
 
-Each build used Plume for the landing and pricing pages, Chirp for requests and Kida for the application shell and forms. Both reproduced the names of all 35 columns across the five application tables in SQLite. A browser could create an account, change the profile and password, sign back in, start a simulated trial and invite another person.
+Each used Plume for the landing and pricing pages, Chirp for requests and Kida for the application layout and forms. Both reproduced all 35 column names across five tables in SQLite. In a browser we could create an account, edit the profile, change the password, sign in again, start a simulated trial and invite someone.
 
 | What we compared | Cedar | Alder |
 | --- | ---: | ---: |
@@ -84,77 +88,55 @@ Each build used Plume for the landing and pricing pages, Chirp for requests and 
 | Same actions, also requiring matching writes, activity and session effects | 52/57 | 52/57 |
 | Screens with every selected heading and named field | 7/8 | 6/8 |
 
-**Each matched 84 of 89 observations** when we counted access, APIs and the stricter action comparison once each. The screen review is separate. So is the earlier password grid, where both matched all 112 decisions, credential-change flags and audit-presence flags.
+Each build matched **84 of 89 observations**. We counted access, API results and the stricter action score once each. We scored the screens and the earlier password grid separately. Both builds matched all 112 password decisions, credential-change flags and audit-presence flags.
 
-Two invalid invitations produced the same rejection everywhere. The original handler had already inserted a user. Both Python builds left the database unchanged. Three removal requests differed because a browser sends the membership ID as text and the original validator requires a number. Both builders converted the text. A removal outside the team still affected no membership, but the builds reported success and logged the attempt.
+Two invalid invitations produced the same rejection everywhere. By the time it rejected them, the original handler had inserted a user. Both Python builds left the database unchanged. The other three differences involved the membership ID. Both builders converted the browser’s text to a number. A removal outside the team still affected no membership, but the builds reported success and logged the attempt.
 
-One important difference was invisible to the handler score. The original dashboard disables the invitation form for ordinary members. Its server action accepts a member’s request. Both agents followed the handler and enabled the button. **A disabled control and a permission check are distinct facts.** Plume now records the control condition and nearby role comparison separately from server behavior. We left the builds and scores frozen.
+A separate difference escaped the handler score altogether. The original dashboard disables the invitation form for ordinary members, while its server action accepts a member’s request. Both builders followed the handler and enabled the button. Plume now records the condition on the control separately from the role check it can find on the server. We left the original builds and their scores untouched.
 
-This compares a selected set of requests with the pinned TypeScript handlers and middleware under controlled dependencies. The original database and Stripe were simulated. We did not compare pixels, production sessions or real payments. Treat the two apps as local experiments with synthetic data.
-
-[Explore the snapshot, both builds and the replay](https://github.com/lbliii/plume/tree/master/docs/experiments/starter).
+We compared selected requests with the pinned handlers and middleware. The original database and Stripe were simulated. The results tell us little about real payments, production sessions or visual similarity. [Explore the snapshot, both builds and the replay](https://github.com/lbliii/plume/tree/master/docs/experiments/starter).
 
 ## Can Plume find disagreements before a rewrite?
 
-Every new application snapshot now compares the evidence it can join. The checks run during both a normal export and a portable export. They use the static graph without running the application. The original blind inputs above remain frozen.
+The development checkout now checks for disagreements while exporting both ordinary and portable snapshots. Run the commands below against your application directory. Review the output before sharing it because it can contain project names, paths and business rules.
 
 ```sh
 python -m plume snapshot path/to/app > snapshot.json
 python -c 'import json; s=json.load(open("snapshot.json")); print(s["consistency"]); print(*s["review"], sep="\n")'
 ```
 
-The pinned starter produced evidence for all four issues we looked for. We developed the rules with these examples in mind, so this is a regression benchmark. It cannot estimate accuracy on an unfamiliar app.
+These checks read the static graph. We developed them with four issues in the pinned starter in mind. They found evidence for all four. The table describes what they established and what still needed investigation.
 
-| What disagrees | What the snapshot can establish |
+| Area | What the evidence says |
 | --- | --- |
-| Membership ID | An HTML form sends text to a strict number validator. |
-| Signup | An awaited user insert comes before a lookup whose missing result rejects signup. Whether a transaction rolls back needs runtime evidence. |
-| Invitations | The controls check for an owner. Plume found a viewer gate on the write and could not establish an equivalent owner check. A separate policy layer can change this conclusion. |
-| Trial duration | Both price cards fall back to seven days. Their checkout action reaches a helper that requests fourteen. Live price metadata can replace the fallback. |
+| Membership ID | The form sends text to a strict number validator. |
+| Signup | An awaited user insert precedes a lookup that can reject the request. Rollback needs runtime evidence. |
+| Invitations | The controls check for an owner. The scanner found a viewer check on the write but couldn’t establish an equivalent owner check. Another policy layer could supply it. |
+| Trial duration | Both price cards fall back to seven days. The checkout helper requests fourteen. Live price metadata can replace the fallback. |
 
-There was another discrepancy. The login form limits email to 50 characters while validation allows 255. A stricter UI can be deliberate.
+Another finding concerned login. The form limited email to 50 characters and validation allowed 255. An editor might choose that narrower limit deliberately. Each item in `review` includes source locations, a reason, confidence and a suggested follow-up so you can make that judgment.
 
-Each entry in `review` gives a reason, source locations, a confidence label and a follow-up. The `consistency.coverage` section records how much evidence the checker could join. A form counts as compared when at least one name matches a handler or declared model, or a required input is missing from a statically readable form. Other checks have their own counts. Read zero findings alongside those counts and the snapshot gaps.
+Read `consistency.coverage` alongside the findings. A form counts as compared when at least one name matches a handler or declared model, or a required input is missing from a form Plume can read. Zero findings mean little if the scanner couldn’t connect the relevant controls to their handlers.
 
-On Chirp projects, Plume follows literal Kida and Plume form targets, file-based page submissions, named actions, direct request reads and local dataclass-backed form declarations. It separates submit buttons that select an action from fields in the payload. It can also spot equal-looking limits that count differently. In Chromium, an emoji at the end of an otherwise full text input can exceed the browser limit when Python's `len` still fits.
+For Chirp, Plume follows literal form targets in Kida and Plume, file-based submissions, named actions, direct request reads and local dataclass-backed declarations. It distinguishes submit buttons that choose an action from fields in the payload. It can also flag length limits that look equal but count differently. An emoji can push a text input past a Chromium limit while Python’s `len` still fits.
 
-The rule families vary by adapter. The Next.js comparisons use a trusted TypeScript compiler, resolved actions and supported Drizzle, Zod and Stripe patterns. Dynamic templates, indirect validation, external policy and transaction boundaries can remain unresolved. [Read the comparison guide](https://github.com/lbliii/plume/tree/master/docs/experiments/starter#automatic-consistency-review).
-
-## Can Plume improve its own graph?
-
-We pointed Plume at its own repository. Two agents used its performance profile to suggest changes. One proposal combined three walks of the Python syntax tree. The other reused data while exporting a snapshot. We also tried a deliberately broken export that shared a mutable diagnostics list.
-
-The evaluator rejected the broken export when editing a snapshot changed the next one. It dropped the combined walk too. That version helped Furatena but won only two of six comparisons across the five projects.
-
-The remaining proposal cut **snapshot export time by 40.65%** across Plume, the starter and three downstream apps. It won all six paired comparisons on free-threaded CPython 3.14.8. All five graph reports and snapshots matched their references. On Plume itself, the number of deep copy calls fell from 24,711 to 4,319.
-
-The gain matters most when reusing a graph. For a fresh build and one export, the estimated saving was under 1%. Comparing against the same starting point also preserves existing gaps. The evaluator packages qualifying changes for review. Changing what Plume understands takes a separate correctness check.
-
-A separate check exposed one of those gaps. Furatena moved its catalog settings, so Plume had lost sight of 36 route patterns. A follow-up change recovered them and 81 document policies. We compared the result with Furatena’s own request and permission logic before keeping the change.
-
-[Read the experiment and replay the timing decisions](https://github.com/lbliii/plume/blob/master/docs/experiments/self-improvement.md).
-
-## Can Plume run the next round itself?
-
-We let Plume launch two Codex agents at a time for five rounds. Each received the current source for its assigned files, a performance profile and the results of its previous attempts. We reviewed the proposed edits before running them. Plume chose which changes advanced.
-
-Seven proposals reached timing. Two snapshot changes looked promising independently, saving 8.24% and 10.13% against their respective starting points. Together they took 0.22% more time than the original. **Plume withheld both changes.**
-
-The surprise was how easily an apparent win could disappear. Replaying both implementations on the same graphs showed just 1.75% savings for the combination. Plume now requires this additional comparison before a snapshot change can advance. The run used its full budget without establishing a plateau.
-
-The gate can also reject a useful change. In a separate replay, the earlier optimization saved 41.26% on the same graphs but missed the construction time limit by 0.02 percentage points. The evaluator kept the original.
-
-[Read the round-by-round results and replay the decisions](https://github.com/lbliii/plume/blob/master/docs/experiments/rounds.md).
+The Next.js checks require a trusted TypeScript compiler and recognize specific Drizzle, Zod and Stripe patterns. Dynamic templates, indirect validation, external policy and transactions can remain unresolved. Finding the four cases we designed for gives us a regression check. It doesn’t measure accuracy on an unfamiliar project. [Read the comparison guide](https://github.com/lbliii/plume/tree/master/docs/experiments/starter#automatic-consistency-review).
 
 ## How much work did reuse save?
 
-We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.
+We generated the two Python test modules from the source, then generated them again from the saved snapshot. The files matched byte for byte. Each timed run used fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.
 
 | Work | Rescan | Reuse snapshot |
 | --- | ---: | ---: |
 | Generate both modules | 415 ms | 174 ms |
 | Generate and run with pytest | 609 ms | 369 ms |
 
-Reusing an unchanged snapshot saved about **39% of elapsed time** through pytest. These times exclude the original action replay, building the Python port and model inference. Refresh the snapshot after changing the source.
+Loading an unchanged snapshot saved about **39% of elapsed time** through pytest. Once the source changes, take a new snapshot. These times exclude the original action replay, building the port and model inference. The [reproduction guide](https://github.com/lbliii/plume/blob/master/docs/experiments/saas/README.md) separates the generated inputs from the scenarios we wrote by hand.
 
-The [reproduction guide and measurements](https://github.com/lbliii/plume/blob/master/docs/experiments/saas/README.md) distinguish the generated inputs from the handwritten scenarios. The snapshot and contract commands in this experiment require the development checkout of Plume.
+## Can Plume improve its own graph?
+
+Reusing a saved snapshot led us to look at the exporter itself. We found that it was copying lists it had just built. [See what happened when we removed those copies](/docs/optimization/#can-plume-improve-its-own-graph) and checked that callers could still edit each snapshot independently.
+
+## Can Plume run the next round itself?
+
+Plume then dispatched two agents at a time for five rounds. [Follow the two apparent wins that disappeared on retest](/docs/optimization/#can-plume-run-the-next-round-itself) and see why we changed how the evaluator measures performance.

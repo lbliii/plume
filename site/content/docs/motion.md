@@ -1,14 +1,16 @@
 ---
 title: Motion Studio
-description: Try reversible transitions and explore the source that drives each scene.
+description: Make a panel reverse while it’s still opening and check the same control with reduced motion enabled.
 weight: 95
 ---
 
-[Open Motion Studio](https://lbliii.github.io/plume/motion.html) to try a print inspector, an editorial spread or an optical bench. Play, pause and reverse the timeline, then look at the markup. These examples run in the browser; they do not require Chirp.
+The most revealing moment in a transition is often the second click. If a reader opens a panel by mistake and closes it immediately, does the panel jump, finish opening, or turn around where it is?
+
+[Open Motion Studio](https://lbliii.github.io/plume/motion.html) to try reversing a scene in the browser. You can also build a small example with the elevation profile.
 
 ## Give a disclosure motion
 
-Plume Motion works with [local bindings](/docs/interactions/) and plain HTML. Use the same boolean for the button and the panel. Replace the layout in the profile example with this markup.
+Start with [the profile button](/docs/interactions/#try-a-toggle). Keep its data and click handler. Replace only the contents of `@layout` with the following markup.
 
 ```html
 <button id="profile" type="button" aria-controls="elevation"
@@ -21,7 +23,15 @@ Plume Motion works with [local bindings](/docs/interactions/) and plain HTML. Us
 </aside>
 ```
 
-Open and immediately close the panel. The slide reverses while the accessible state changes at once. Turn on reduced motion and repeat. The same controls work with no slide or stagger. An island can use a motion recipe alongside `plume-show` instead. Alpine owns visibility on that path.
+Run `plume render --document profile.plume > profile.html` again and open the result. Press the button twice in quick succession. The panel reverses from its current position. The button’s `aria-expanded` state follows your decision immediately, even while the panel is moving.
+
+Turn on reduced motion in your system settings and repeat the exercise. You can still read both elevations. The slide and stagger disappear. For an island using `plume-show`, leave visibility to Alpine and apply the motion recipe to that element.
+
+## Try a larger scene
+
+In the studio, choose **Strata**, **Atelier** or **Orbit 50**. Pause halfway, reverse the playhead and watch which objects move together. [Shared layouts](https://github.com/lbliii/plume/blob/master/docs/motion.md#automatic-shared-layouts) track a keyed object between positions. [Nested clips](https://github.com/lbliii/plume/blob/master/docs/motion.md#compose-clips) let several effects follow the same playhead.
+
+To inspect the source locally, run these commands from a trusted Plume checkout with [Chirp installed](/docs/hosting/). Stop each server with Ctrl+C before starting the next one.
 
 ```sh
 plume check --strict examples/motion
@@ -30,6 +40,4 @@ plume serve examples/choreography
 plume render --document examples/motion-study/page.plume > bloom.html
 ```
 
-For a complete scene, open [Motion Studio](https://lbliii.github.io/plume/motion.html) and choose Strata, Atelier or Orbit 50. Select a study in Field notes, proof a print or switch to the optical bench. [Shared layouts](https://github.com/lbliii/plume/blob/master/docs/motion.md#automatic-shared-layouts) follow keyed objects between positions. [Nested clips](https://github.com/lbliii/plume/blob/master/docs/motion.md#compose-clips) share one reversible playhead. The [choreography guide](https://github.com/lbliii/plume/blob/master/docs/motion.md#choreograph-a-scene) includes a working two-track example.
-
-The gallery connects the same print across routes. Bloom is a standalone scene with a draggable illustration and keyboard controls. See the [motion guide and diagrams](https://github.com/lbliii/plume/blob/master/docs/motion.md) for the recipes, integration points and limits.
+Open `bloom.html` directly and try dragging the illustration, then use the keyboard controls. The [motion guide](https://github.com/lbliii/plume/blob/master/docs/motion.md) explains the available recipes and includes [a two-track scene](https://github.com/lbliii/plume/blob/master/docs/motion.md#choreograph-a-scene).

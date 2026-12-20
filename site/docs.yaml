@@ -5,7 +5,7 @@ brand: true
 site:
   name: Plume
   tagline: Build Python pages and review edits by route
-  description: Write typed pages and see which routes an edit changes before staging it.
+  description: Build a field journal in Python and see which pages change when you edit its navigation.
   mark: P
   home:
     cta_primary:
@@ -22,7 +22,7 @@ site:
         href: /docs/
         kicker: Plume
         title: Documentation
-        blurb: Start with a page, build a site, and see which routes an edit changes.
+        blurb: Follow a journal entry from a single file to a published site.
       links:
       - href: /docs/pages/
         label: Pages
@@ -34,7 +34,7 @@ site:
         icon: code
       - href: /docs/review/
         label: Reviewing changes
-        blurb: Review affected routes and stage a candidate.
+        blurb: See which pages change before saving a copy.
         icon: code
       - href: /docs/running/
         label: Running pages
@@ -42,6 +42,6 @@ site:
         icon: code
       - href: /docs/publishing/
         label: Publishing and delivery
-        blurb: Build static output and inspect what ships.
+        blurb: Find out what each page downloads.
         icon: code
 mounts: mounts.yaml

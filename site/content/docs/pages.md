@@ -1,18 +1,25 @@
 ---
 title: Pages
-description: Declare what a page reads and shows, check it, and render HTML.
+description: See how the title, data and layout of a Plume page fit together, and decide what to check before you share it.
 weight: 5
 ---
 
-A page is one `.plume` file. Its header names the page, `@data` declares the values its layout can read, and `@layout` renders HTML with Kida. A file can declare interactions too, but a plain heading or link does not need a browser runtime or a Python server.
+In a field journal, an elevation belongs to a particular entry. The word “Elevation” and the choice to show metres belong to the layout. Keeping those decisions separate lets you change the reading without hunting through the HTML.
 
 ## Render one page
 
-[Write and render a Field log](/docs/get-started/) with the installed package. Then give the integer field a string and run the check again. This shows what the checker catches before you render.
+[Write and render a Field log](/docs/get-started/) to see the three parts of a `.plume` file at work.
+
+| Part | In the field log | Where it appears |
+| --- | --- | --- |
+| Header | `title = "Field log"` | The layout reads `page.title` for its heading. |
+| Data | `altitude` is an integer with the value `3240`. | Plume checks the value against the declared type. |
+| Layout | `Elevation {{ altitude }} m` | Kida fills in the number when it renders HTML. |
+
+The checker can tell you that `"3240"` is a string where the page expects an integer. It will happily accept `324`. You still need to compare the rendered reading with your notes.
 
 ## Look up a page rule
 
-- [Page format](/docs/format/): section order, data sources, and named blocks.
-- [Checks and diagnostics](/docs/cli/#validate-inputs): strict mode, JSON reports, exit status, and recovery hints.
+The [page format](/docs/format/) explains how to supply a value from a JSON file, a URL or a Python function. The [command guide](/docs/cli/#validate-inputs) explains the errors you’ll see if a value is missing or has the wrong type.
 
-A structural check does not prove that a browser action or a hosted form works. See [Running pages](/docs/running/) when you add behavior. When more than one page needs the same layout, go to [Sites and routes](/docs/sites/).
+When you find yourself copying navigation into a second file, [give the pages a shared layout](/docs/sites/). If you want readers to show and hide the elevation profile, [add a local interaction](/docs/interactions/).

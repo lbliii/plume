@@ -46,7 +46,7 @@ def verify() -> None:
     indexed = {entry["url"] for entry in search["entries"]}
     guides = {"docs/", "docs/get-started/", "docs/review/", "docs/routes/", "docs/format/",
               "docs/interactions/", "docs/hosting/", "docs/live/", "docs/delivery/", "docs/cli/", "docs/preview/",
-              "docs/pressroom/", "docs/replay/", "docs/motion/", "docs/research/", "docs/pages/", "docs/sites/",
+              "docs/pressroom/", "docs/replay/", "docs/optimization/", "docs/graph/", "docs/motion/", "docs/research/", "docs/pages/", "docs/sites/",
               "docs/running/", "docs/publishing/"}
     for route in sorted(guides | {""}):
         if route and origin + route not in indexed:

@@ -1,27 +1,27 @@
 ---
 title: Research
-description: Experiments on what a page graph can tell us about edits, rebuilds and documentation.
+description: Read the experiments behind Plume’s graph, from a print queue sorted the wrong way to an optimization that disappeared on retest.
 weight: 105
 ---
 
-Plume can already show which source files and rendered routes an edit changes for known inputs. Research asks a different question: how much of an application’s behavior can we check from that structure and from observations of the running app?
+When you [review an edit](/docs/review/), Plume can show you that the HTML changed on two routes. What if you replace every line of the application and still expect the reader to see the same result?
 
-## Pressroom: what survives an app rewrite?
+We tried that with a print desk and a subscription app. The most revealing checks were small enough to try yourself.
 
-A print queue looked correctly sorted in the reference screenshots. Three rebuilds matched the visible order in the sample but followed the wrong sorting rule. Changing the sample data made the difference visible.
+## Which print job comes first?
 
-[Read the Pressroom study](/docs/pressroom/) for the rebuilds, the checks and their limits. The team wrote the rules and runtime probes by hand. The prototype linked selected documentation claims to that evidence; it did not verify the whole manual. This checker is not part of the published Plume CLI.
+Three independent agents rebuilt the same print desk. The jobs looked right in the sample queue. Then we renamed a job. All three implementations put it in the wrong place, exactly as our instructions had told them to.
 
-[Inspect the measurements and checked statements](https://github.com/lbliii/plume/blob/master/docs/experiments/pressroom.json).
+[Read the Pressroom study](/docs/pressroom/) to see how we traced the error back to the brief, and which sentences in the manual we could check after a rewrite. You can [inspect the statements and measurements](https://github.com/lbliii/plume/blob/master/docs/experiments/pressroom.json). The claim checker was a research prototype.
 
 ## Can a Python rewrite keep the rules of a Next.js app?
 
-A password change can look successful even when a team’s activity log is missing the event. [Replay the password change study](/docs/replay/) to see how generated form inputs and recorded operations caught different mistakes. You can run the Python example without the original application.
+A password can change successfully while the team’s activity log stays empty. [Try the password example](/docs/replay/) to see what the forms, application graph and database calls each told us. You can run the first comparison without installing the original application.
 
-## The graph you can use today
+For a larger test, we gave two independent builders a [snapshot of the whole starter](/docs/replay/#could-the-whole-starter-travel). They reproduced the same five differences. Some would be reasonable product decisions if made deliberately.
 
-[Review two edits](/docs/review/) in Field notes. A page heading changes one route; the shared masthead changes both. The review identifies the owning source and compares rendered output for the supplied inputs. It does not establish what happens for every input or prove browser and host behavior.
+## Can Plume improve itself?
 
-## Next question
+An earlier change made [snapshot export much faster](/docs/optimization/#can-plume-improve-its-own-graph). We then let Plume [dispatch agents for five rounds](/docs/optimization/#can-plume-run-the-next-round-itself). Two proposals looked fast enough to keep. Measuring them together changed the decision. The [experiment log](https://github.com/lbliii/plume/blob/master/docs/experiments/rounds.md) includes the raw timings and an offline replay.
 
-Can the graph help pick which checks to rerun? The next experiment would compare graph-selected checks with a complete fresh run and count any stale claims the smaller run misses. It has not been run as part of this study.
+The research scripts live in the development checkout. To try a change with the published package, [edit the Field notes masthead](/docs/review/#change-the-masthead) and see which pages would change.
