@@ -51,7 +51,10 @@ jobs:
         run: |
           uv build --wheel
           uv venv --python 3.14t
-          uv pip install dist/*.whl "${{ matrix.kida }}" "bengal-chirp[forms,sessions]==0.15.3" bengal-pounce==0.11.1 "patitas[syntax]==0.7.0" "rosettes==0.2.1" itsdangerous httpx pytest hypothesis "pyyaml>=6" playwright==1.66.0
+          # A stack release can follow an upstream upload before uv's cache expires.
+          uv pip install --refresh-package bengal-chirp --refresh-package bengal-pounce \
+            --refresh-package kida-templates --refresh-package patitas --refresh-package rosettes \
+            dist/*.whl "${{ matrix.kida }}" "bengal-chirp[forms,sessions]==0.15.3" bengal-pounce==0.11.1 "patitas[syntax]==0.7.0" "rosettes==0.2.1" itsdangerous httpx pytest hypothesis "pyyaml>=6" playwright==1.66.0
           uv pip check
           .venv/bin/playwright install --with-deps chromium
       - name: Install trusted syntax parser outside the inspected projects
@@ -79,7 +82,7 @@ jobs:
         if: matrix.job == 'wheel-kida-015'
         run: |
           uv venv --python 3.14t "$RUNNER_TEMP/publisher"
-          uv pip install --refresh-package furatena --python "$RUNNER_TEMP/publisher/bin/python" -r site/publisher.txt
+          uv pip install --refresh --python "$RUNNER_TEMP/publisher/bin/python" -r site/publisher.txt
           uv pip check --python "$RUNNER_TEMP/publisher/bin/python"
 
       - name: Build and check the guide alongside the gallery
