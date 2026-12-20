@@ -1,0 +1,19 @@
+{
+  "broken-fragment": [
+    "docs.html -> gallery.html#fieldnotes",
+    "docs/routes/index.html -> https://lbliii.github.io/plume/gallery.html#fieldnotes",
+    "how.html -> gallery.html#fieldnotes/owners",
+    "motion.html -> #bloom",
+    "motion.html -> #entrances",
+    "motion.html -> #feedback",
+    "motion.html -> #lists",
+    "motion.html -> #navigation",
+    "motion.html -> #panels",
+    "motion.html -> #scroll",
+    "motion.html -> gallery.html#motion-study",
+    "motion.html -> gallery.html#motion/source",
+    "preview/choreography/index.html -> ./../../gallery.html#choreography/source",
+    "preview/choreography/product/index.html -> ../../../gallery.html#choreography/source",
+    "preview/choreography/workspace/index.html -> ../../../gallery.html#choreography/source"
+  ]
+}
