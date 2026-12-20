@@ -90,7 +90,36 @@ module.exports = function portable(ts,file,line) {
   }
   function inspect(name,fn,wrapper) {
     objects.clear();
-    const events=[],labels=[],links=[],offers=[];
+    const events=[],labels=[],links=[],offers=[],disabled=[];
+    // Keep presentation conditions separate from server-side authorization.
+    // A nearby const is evidence only. Do not substitute it through nested scopes.
+    const comparisons=new Map();
+    for(const statement of fn.body.statements||[]){
+      if(!ts.isVariableStatement(statement)||!(statement.declarationList.flags & ts.NodeFlags.Const))continue;
+      for(const d of statement.declarationList.declarations){
+        if(!id(d.name)||!d.initializer||!ts.isBinaryExpression(d.initializer))continue;
+        const predicate=fact(d.initializer);
+        if(predicate.equals||predicate.differs)comparisons.set(id(d.name),predicate);
+      }
+    }
+    function control(node,props){
+      const attr=props.find(p=>p.name.text==="disabled");
+      const tag=id(node.tagName);
+      if(!attr||!tag||disabled.length>=50)return;
+      const field=lit(props.find(p=>p.name.text==="name")?.initializer);
+      const expr=attr.initializer?.expression;
+      const condition=attr.initializer ? fact(expr) : true;
+      const refs=new Set();
+      function collect(value){
+        if(typeof value==="string" && comparisons.has(value))refs.add(value);
+        if(value && typeof value==="object")for(const v of Object.values(value))collect(v);
+      }
+      collect(condition);
+      const related=Object.fromEntries([...refs].map(key=>[key,comparisons.get(key)]));
+      disabled.push({tag,line:line(attr),condition,
+        ...(/^[a-zA-Z_]\w{0,63}$/.test(field||"")?{field}:{}),
+        ...(refs.size?{local_comparisons:related}:{})});
+    }
     const seen=new Set();
     function add(x,op,details,when) {
       if(events.length>=256)return;
@@ -133,10 +162,19 @@ module.exports = function portable(ts,file,line) {
       if(ts.isJsxElement(x)){
         const tag=id(x.openingElement.tagName);
         if(/^(h[1-4]|CardTitle|Label|Button|button|a|Link|DropdownMenuItem)$/.test(tag))
-          for(const c of x.children)if(ts.isJsxText(c))label(c.text);
+          for(const c of x.children){
+            if(ts.isJsxText(c))label(c.text);
+            if(ts.isJsxElement(c)&&id(c.openingElement.tagName)==="span")
+              for(const part of c.children)if(ts.isJsxText(part))label(part.text);
+            if(ts.isJsxExpression(c)&&c.expression&&ts.isConditionalExpression(c.expression)){
+              label(lit(c.expression.whenTrue));
+              label(lit(c.expression.whenFalse));
+            }
+          }
       }
       if(ts.isJsxOpeningElement(x)||ts.isJsxSelfClosingElement(x)){
         const props=x.attributes.properties.filter(p=>ts.isJsxAttribute(p));
+        control(x,props);
         const href=props.find(p=>p.name.text==="href");
         if(clean(lit(href?.initializer))) links.push(lit(href.initializer));
         const offer={};
@@ -195,8 +233,8 @@ module.exports = function portable(ts,file,line) {
     }
     function named(x){return call(x)&&id(x.expression);}
     walk(fn.body,[]);
-    if(links.length||labels.length||offers.length)
-      result.views.push({name,labels,links:[...new Set(links)],offers});
+    if(links.length||labels.length||offers.length||disabled.length)
+      result.views.push({name,labels,links:[...new Set(links)],offers,...(disabled.length?{disabled}:{})});
     if(events.length)result.flows.push({name,wrapper,events});
   }
   return {inspect,result};

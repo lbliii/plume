@@ -1,0 +1,26 @@
+@plume 1
+title = "Pricing"
+@data
+[offers]
+type = "list[dict[str, any]]"
+value = [
+  { name = "Base", id = "price_base", amount = 8, trial = 7, summary = "For your first project.", features = ["Team accounts", "Activity history", "Subscription management"] },
+  { name = "Plus", id = "price_plus", amount = 12, trial = 7, summary = "For a growing team.", features = ["Everything in Base", "Priority support", "Early access to new tools"] }
+]
+@layout
+<div class="center"><p class="eyebrow">Monthly plans</p><h1>Pricing</h1></div>
+<div class="offers">
+  {% for offer in offers %}
+  <section class="card plan">
+    <h2>{{ offer.name }}</h2><p>{{ offer.summary }}</p>
+    <p><strong class="amount">${{ offer.amount }}</strong> / month</p>
+    <b>{{ offer.trial }}-day free trial</b>
+    <ul>{% for feature in offer.features %}<li>{{ feature }}</li>{% end %}</ul>
+    <form action="/actions/checkoutAction" method="post">
+      <input type="hidden" name="priceId" value="{{ offer.id }}">
+      <button>Get started <span>→</span></button>
+    </form>
+  </section>
+  {% end %}
+</div>
+<p class="center">Demo only. No payment is collected. Sign in or create an account before checkout.</p>

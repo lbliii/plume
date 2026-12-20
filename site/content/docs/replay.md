@@ -70,6 +70,30 @@ Both builders rolled back a password change when logging failed. The scanner saw
 
 [Inspect the builder brief, snapshots, frozen submissions and measurements](https://github.com/lbliii/plume/blob/master/docs/experiments/saas/independent-study.md).
 
+## Could the whole starter travel?
+
+Two fresh agents each received the same 158 KB snapshot and built a complete local app independently. Neither received the Next.js source, screenshots, previous password ports or scoring cases. Both chose the name Orbit. They also made the same five behavior changes.
+
+Each build used Plume for the landing and pricing pages, Chirp for requests and Kida for the application shell and forms. Both reproduced the names of all 35 columns across the five application tables in SQLite. A browser could create an account, change the profile and password, sign back in, start a simulated trial and invite another person.
+
+| What we compared | Cedar | Alder |
+| --- | ---: | ---: |
+| Page access for guests and signed-in viewers | 16/16 | 16/16 |
+| API outcomes and selected effects | 16/16 | 16/16 |
+| Server action outcomes | 54/57 | 54/57 |
+| Same actions, also requiring matching writes, activity and session effects | 52/57 | 52/57 |
+| Screens with every selected heading and named field | 7/8 | 6/8 |
+
+**Each matched 84 of 89 observations** when we counted access, APIs and the stricter action comparison once each. The screen review is separate. So is the earlier password grid, where both matched all 112 decisions, credential-change flags and audit-presence flags.
+
+Two invalid invitations produced the same rejection everywhere. The original handler had already inserted a user. Both Python builds left the database unchanged. Three removal requests differed because a browser sends the membership ID as text and the original validator requires a number. Both builders converted the text. A removal outside the team still affected no membership, but the builds reported success and logged the attempt.
+
+One important difference was invisible to the handler score. The original dashboard disables the invitation form for ordinary members. Its server action accepts a member’s request. Both agents followed the handler and enabled the button. **A disabled control and a permission check are distinct facts.** Plume now records the control condition and nearby role comparison separately from server behavior. We left the builds and scores frozen.
+
+This compares a selected set of requests with the pinned TypeScript handlers and middleware under controlled dependencies. The original database and Stripe were simulated. We did not compare pixels, production sessions or real payments. Treat the two apps as local experiments with synthetic data.
+
+[Explore the snapshot, both builds and the replay](https://github.com/lbliii/plume/tree/master/docs/experiments/starter).
+
 ## How much work did reuse save?
 
 We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.
