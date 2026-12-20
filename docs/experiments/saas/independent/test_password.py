@@ -3,7 +3,11 @@ from functools import wraps
 from unittest import TestCase
 
 from chirp.testing import TestClient
-from password import Demo, PATH, FIELDS, verify
+
+if __package__:
+    from .password import Demo, PATH, FIELDS, verify
+else:
+    from password import Demo, PATH, FIELDS, verify
 
 
 def fields(current="old-demo", new="new-demo", confirm=None):

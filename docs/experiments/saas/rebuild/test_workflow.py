@@ -3,7 +3,11 @@ import unittest
 
 from chirp.testing import TestClient
 
-from workflow import FIELDS, PATH, Workflow, verify_password
+
+if __package__:
+    from .workflow import FIELDS, PATH, Workflow, verify_password
+else:
+    from workflow import FIELDS, PATH, Workflow, verify_password
 
 OLD = "start123"
 NEW = "next 123"
