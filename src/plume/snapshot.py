@@ -18,6 +18,7 @@ _VIEWS = {
 }
 _DATA = {"table", "sql_column", "field", "record", "column", "shape", "data"}
 _ACTIONS = {"server_action", "post", "action", "mutation"}
+_INCLUDED = _VIEWS | _DATA | _ACTIONS | {"route"}
 
 
 def _identity(graph):
@@ -29,12 +30,12 @@ def _identity(graph):
     }
 
 
-def _effects(graph, key):
-    ops = [
-        op
-        for node in _reach([key], graph.reverse)
-        for op in graph.database_operations.get(node, ())
-    ]
+def _effects(graph, key, reachable=None):
+    if not graph.database_operations:
+        return None
+    if reachable is None:
+        reachable = _reach([key], graph.reverse)
+    ops = [op for node in reachable for op in graph.database_operations.get(node, ())]
     if not ops:
         return None
     return {
@@ -85,12 +86,15 @@ def snapshot(graph):
     forms = []
     checks = []
     evidence = {}
+    memo = {}
     for key, node in sorted(graph.nodes.items()):
         kind = node["kind"]
         identity = ids[key]
-        if kind not in _VIEWS | _DATA | _ACTIONS | {"route"}:
+        if kind not in _INCLUDED:
             continue
-        evidence[identity] = {k: node[k] for k in ("file", "line") if k in node}
+        evidence[identity] = {
+            k: deepcopy(node[k], memo) for k in ("file", "line") if k in node
+        }
         if kind in _DATA:
             data[identity] = dict(kind=kind, name=node["name"])
         if kind in _VIEWS:
@@ -104,11 +108,12 @@ def snapshot(graph):
                 ),
             )
         if kind == "route":
+            reachable = _reach([key], graph.reverse)
             routes[identity] = dict(
                 route=node["name"],
                 views=sorted(
                     ids[x]
-                    for x in _reach([key], graph.reverse)
+                    for x in reachable
                     if graph.nodes[x]["kind"] in _VIEWS
                 ),
                 actions=sorted(
@@ -119,7 +124,7 @@ def snapshot(graph):
                     }
                 ),
             )
-            requests[identity] = dict(effects=_effects(graph, key))
+            requests[identity] = dict(effects=_effects(graph, key, reachable))
         if kind in _ACTIONS:
             validation = graph.validation.get(key)
             actions[identity] = dict(
@@ -164,20 +169,30 @@ def snapshot(graph):
     from plume._graph_consistency import assess
 
     consistency = assess(graph, ids, forms, requests, actions, checks, evidence)
-    return deepcopy(
-        {
-            "format": "plume.application",
-            "version": 1,
-            "mode": graph.mode,
-            "structure": {"routes": routes, "data": data},
-            "behavior": {"actions": actions, "requests": requests},
-            "presentation": {"views": views, "forms": forms},
-            "evidence": evidence,
-            "review": checks,
-            "consistency": consistency,
-            "gaps": [
-                dict(node=ids.get(k, k), reason=msg) for k, msg in sorted(graph.gaps)
-            ],
-            "diagnostics": graph.diagnostics,
-        }
-    )
+    # Structure, views and effects are fresh projections of scalar facts. Detach
+    # borrowed payloads after assess adds native forms, inputs and review sites.
+    # Share one memo so the same evidence stays linked within this snapshot.
+    for key, action in actions.items():
+        if action["validation"] or "policy" in action:
+            actions[key] = deepcopy(action, memo)
+            evidence[key] = deepcopy(evidence[key], memo)
+    for request in requests.values():
+        for name in request:
+            if name != "effects":
+                request[name] = deepcopy(request[name], memo)
+
+    return {
+        "format": "plume.application",
+        "version": 1,
+        "mode": deepcopy(graph.mode, memo),
+        "structure": {"routes": routes, "data": data},
+        "behavior": {"actions": actions, "requests": requests},
+        "presentation": {"views": views, "forms": deepcopy(forms, memo)},
+        "evidence": evidence,
+        "review": deepcopy(checks, memo),
+        "consistency": consistency,
+        "gaps": [
+            dict(node=ids.get(k, k), reason=msg) for k, msg in sorted(graph.gaps)
+        ],
+        "diagnostics": deepcopy(graph.diagnostics, memo),
+    }
