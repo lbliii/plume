@@ -33,8 +33,8 @@ default = "index"
   <div class="veil" aria-hidden="true"></div>
   <div class="opening">
     <div class="kicker"><i></i> Plume 0.3 &nbsp; / &nbsp; Python 3.14+</div>
-    <h1>Build pages in Python.<br><em>See what an edit changes.</em></h1>
-    <p>Start with typed data, a layout and interactions in one file. When your site grows, review which files and rendered routes an edit changes before you stage it.</p>
+    <h1>Which pages will<br><em>this edit change?</em></h1>
+    <p>Plume turns typed pages into HTML with Python. Try renaming a journal entry, then change a link in the shared header. See which pages change each time.</p>
     <div class="actions"><a class="btn" href="#study">Replay two edits &nbsp; →</a><a href="https://lbliii.github.io/plume/docs/get-started/">Render your first page ↗</a></div>
   </div>
   <div class="study" id="study" tabindex="-1">
@@ -48,37 +48,37 @@ default = "index"
   </div>
 </section>
 <section class="band">
-  <div class="kicker">The workflow</div>
-  <h2>From one page to a site you can review.</h2>
+  <div class="kicker">Inside Field notes</div>
+  <h2>How the journal fits together</h2>
   <div class="steps">
-    <article><code>01 / build</code><h3>Start with one file</h3><p>Check typed data, render HTML, and move repeated pieces into shared components as your site grows.</p><a href="https://lbliii.github.io/plume/docs/get-started/">Render a page →</a></article>
-    <article><code>02 / review</code><h3>See where an edit lands</h3><p>Assemble the site into an editable draft. Compare rendered routes, then stage only the files and routes you approve.</p><a href="docs.html#start">Offline workshop →</a></article>
-    <article><code>03 / verify</code><h3>Check what a reader sees</h3><p>Review rendered HTML and run bounded journey checks against known inputs. Test other states and host behavior separately.</p><a href="https://lbliii.github.io/plume/docs/cli/">Explore checks and diagnostics →</a></article>
+    <article><code>01 / build</code><h3>Write an entry</h3><p>Put the elevation and its unit in a page. Plume checks that the reading is a number before it renders the HTML.</p><a href="https://lbliii.github.io/plume/docs/get-started/">Render a page →</a></article>
+    <article><code>02 / review</code><h3>Rename the journal</h3><p>One component draws the header on both pages. A draft lets you try the new name and see both changes before saving a copy.</p><a href="docs.html#start">Offline workshop →</a></article>
+    <article><code>03 / verify</code><h3>Follow the link</h3><p>Can a reader get from the home page to the entry in one click? Ask Plume to follow the links in the rendered journal.</p><a href="https://lbliii.github.io/plume/docs/cli/">Explore checks and diagnostics →</a></article>
   </div>
 </section>
 <section class="band">
-  <div class="kicker">Examples by use case</div><h2>Find a starting point.</h2>
+  <div class="kicker">From the gallery</div><h2>Open a working example</h2>
   <div class="cards" id="picks"></div><a href="gallery.html">Browse all use cases →</a>
 </section>
 <section class="band">
   <div class="kicker">Research / Pressroom</div>
-  <h2>The screenshots matched. <em>The app was still wrong.</em></h2>
-  <p>The original print queue and the rebuilds could show the same order in a screenshot, even when their sorting rules differed. A prototype paired documentation claims with executable checks to find what screenshots missed. This is a case study, not a feature in the Plume package.</p>
+  <h2>The print queue looked right. <em>Then we renamed a job.</em></h2>
+  <p>Three agents rebuilt a print desk from our brief. All three sorted the jobs the wrong way. A sentence in the manual helped us find the mistake we’d made in the brief.</p>
   <a href="https://lbliii.github.io/plume/docs/pressroom/">Read the Pressroom case study →</a>
 </section>
 {% elif screen == "motion" %}
 <!-- motion studio -->
 {% elif screen == "gallery" %}
 <div id="collection">
-  <section class="lead"><div class="kicker">Plume / Gallery</div><h1>Find your <em>use case.</em></h1>
-    <p>Try a rendered example, inspect its source, or follow a guide. Each card says what runs in the gallery and what needs a host.</p>
+  <section class="lead"><div class="kicker">Plume / Gallery</div><h1>What would you <em>like to build?</em></h1>
+    <p>Open a preview, then switch to its source to see how it works. The label on each card tells you whether the example uses static files or simulates a server in your browser.</p>
     <a class="studio-link" href="motion.html">Try Motion Studio →</a>
   </section>
   <div class="cards" id="picks"></div>
   <section id="library" class="band">
     <div class="kicker">Regression library</div>
-    <h2>All original examples</h2>
-    <p>Some studies demonstrate layout only. Forms that depend on host code stay offline.</p>
+    <h2>The full collection</h2>
+    <p>You can explore the layouts offline. Forms that need a Python handler can’t submit from this gallery.</p>
     <input type="search" id="filter" aria-label="Filter examples" placeholder="Filter by name or folder">
     <div id="list"></div>
   </section>
@@ -100,27 +100,27 @@ default = "index"
   <div id="delivery" hidden></div>
 </section>
 {% elif screen == "how" %}
-<section class="lead"><div class="kicker">How Plume works</div><h1>From sketch to <em>source.</em></h1>
-<p>Work on a whole experience while your project keeps its route files, shared templates and data.</p></section>
+<section class="lead"><div class="kicker">How Plume works</div><h1>How many files <em>does a page need?</em></h1>
+<p>A prototype might fit in a single file. A site might share one menu across a dozen pages. Plume lets you edit either as a single draft and trace each change back to its file.</p></section>
 <section class="guide">
-  <h2>Start from either side</h2>
+  <h2>Choose what you want to change</h2>
   <h3>Have a prototype?</h3>
-  <p>Map a trusted Plume page to find named views, definitions and landmarks. Split it to keep a reversible page. To give each view a real URL, inspect the migration plan and resolve links, assets and route names.</p>
+  <p>Run <code>plume map</code> to find the views and components in your page. If you just want smaller files, split the page into components you can fold back together. If you want bookmarkable URLs, plan the routes and decide which links and assets belong to each one.</p>
   <pre>plume map tests/fixtures/gilded/website.plume
 plume migrate tests/fixtures/gilded/website.plume</pre>
   <h3>Already have routes?</h3>
-  <p>Assemble a route tree and edit the resulting document. Keep its source markers intact. Review renders the known inputs again and compares markup, including details such as an accessible label.</p>
+  <p>Run <code>plume assemble</code> and edit the text between the source markers. Review renders the same inputs before and after the edit. Even a change to a button’s accessible name can show up in the report.</p>
   <a href="docs.html#start">Try the two-edit guide →</a>
   <h2 id="case">Gilded, a worked example</h2>
   <p>The Gilded prototype combines product stories, use cases and documentation. A reviewed route policy and a custom adapter supply its artwork, navigation and search behavior.</p>
   <div id="case-study"></div>
-  <p>These comparisons cover rendered HTML for a development fixture. They cannot establish visual parity or predict what a host will do with new data. Test the actual interactions separately.</p>
-  <h2>Inspect delivery</h2><p>Plume can trace an entire stylesheet to the components that use it. If the usage is ambiguous, it stays shared. Review the proposed owners and compare the optimized build before adopting it.</p>
+  <p>We compared the HTML for the supplied sample data. Open the pages in a browser to compare the artwork, try the search and check the menu with a keyboard.</p>
+  <h2>Inspect delivery</h2><p>Field notes has an elevation chart on just one page. Plume can trace its stylesheet to the chart component and keep the home page lighter. Styles with uncertain ownership stay shared.</p>
   <a href="gallery.html#fieldnotes/owners">See a chart stylesheet traced to one component →</a>
 </section>
 {% else %}
 <section class="lead"><div class="kicker">Offline workshop / Plume 0.3</div><h1>Make your <em>first edit.</em></h1>
-<p>Try a page change and a shared change on a two-route journal. Both start from the same source.</p>
+<p>Which change will also show up on the home page, renaming an entry or changing its navigation? You’ll try both on a copy of Field notes.</p>
 <p>The <a href="https://lbliii.github.io/plume/docs/">searchable documentation</a> is the main guide. This workshop ships with the downloadable gallery.</p></section>
 <section class="guide" id="start">
   <h2>01 &nbsp; Set up</h2>
@@ -133,18 +133,18 @@ uv run plume assemble site/fieldnotes shared.plume-edit</pre>
   <h2>02 &nbsp; Change one page</h2>
   <p>Replace <code>First light.</code> with <code>Daybreak.</code> in <code>local.plume-edit</code>. Leave the markers and typed declarations intact.</p>
   <pre>uv run plume review site/fieldnotes local.plume-edit</pre>
-  <p>The source is <code>field/page.plume</code>. Only <code>/field</code> changes.</p>
+  <p>Look under <code>owners</code> for <code>field/page.plume</code>. Under <code>views</code> you’ll find only <code>/field</code>. The home page still looks the same.</p>
   <h2>03 &nbsp; Change the masthead</h2>
   <p>In <code>shared.plume-edit</code>, replace only the link text <code>&gt;Ridge journal&lt;</code> with <code>&gt;Trail journal&lt;</code>. Keep the page title unchanged.</p>
   <pre>uv run plume review site/fieldnotes shared.plume-edit</pre>
-  <p>The source is <code>_components/masthead.plume</code>. Both <code>/</code> and <code>/field</code> change. If that matches your intent, stage the edit in an unused folder.</p>
+  <p>The link belongs to <code>_components/masthead.plume</code>. Both <code>/</code> and <code>/field</code> use it. Approve both routes to write the renamed journal to a fresh folder called <code>candidate</code>.</p>
   <pre>uv run plume review site/fieldnotes shared.plume-edit --owner _components/masthead.plume --view / --view /field --out candidate
 uv run plume check candidate</pre>
   <h2>04 &nbsp; Compare delivery</h2>
   <pre>uv run plume owners candidate --out suggested
 uv run plume analyze suggested --html &gt; report.html
 uv run plume build suggested public --optimize</pre>
-  <p>The chart uses <code>elevation.css</code> on <code>/field</code>. The paper style stays shared. Review the report and inspect the candidate diff before integrating. Host code and private files stay outside this projection.</p>
+  <p>Open <code>report.html</code> and find <code>elevation.css</code>. Only the chart on <code>/field</code> needs it. Both pages still use the paper background. Compare the candidate files with your originals before copying any changes back.</p>
   <a href="gallery.html#fieldnotes">Explore the journal →</a>
   <h2>Reference guides</h2>
   <p>Download the Markdown guides for <a href="guides/roundtrip.md">editing</a>, <a href="guides/migration.md">migration</a>, <a href="guides/local.md">local state</a>, <a href="guides/ownership.md">ownership</a> and <a href="guides/analysis.md">delivery analysis</a>.</p>

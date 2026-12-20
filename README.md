@@ -1,28 +1,20 @@
-# [![Plume — Python page format](https://raw.githubusercontent.com/lbliii/plume/master/site/brand/assets/readme.webp)](https://lbliii.github.io/plume/)
+# [![Plume — Python pages](https://raw.githubusercontent.com/lbliii/plume/master/site/brand/assets/readme.webp)](https://lbliii.github.io/plume/)
 
-**Build pages in Python. See what an edit changes before you stage it.**
+Plume is a Python library and command-line tool for building web pages. A `.plume` file describes the data a page needs, the [Kida](https://github.com/lbliii/kida) template that turns it into HTML and any interactions the reader can use.
 
-Plume is a single-file page format for Python. Put typed data, a
-[Kida](https://github.com/lbliii/kida) layout and interactions in a
-`.plume` file. Render it to HTML, then extract shared components as the
-site grows. Plume can assemble those pieces into one editable draft and
-trace each edit back to its source and affected routes.
+One of the most useful questions you can ask Plume is **“If I change this line, which pages will my readers see change?”** In a small journal, renaming an entry changes one page. Renaming the link at the top of that same entry changes the entire site. Plume renders the before and after versions and traces the difference back to the shared header.
 
-**Try it:** change a heading and only one route changes. Edit the shared
-masthead and both routes change. The [interactive demo](https://lbliii.github.io/plume/)
-replays the two real reviews and shows the source file for each.
-
-[Start with the docs](https://lbliii.github.io/plume/docs/) · [Browse use cases](https://lbliii.github.io/plume/gallery.html) · [Take the offline workshop](https://lbliii.github.io/plume/docs.html#start) · [File format](SPEC.md) · [PyPI](https://pypi.org/project/plume-pages/)
+[Try both edits in the browser](https://lbliii.github.io/plume/#study) or [browse the examples](https://lbliii.github.io/plume/gallery.html). The [guide](https://lbliii.github.io/plume/docs/) takes you from the entry below to a working site.
 
 ## Render your first page
 
-Install on Python 3.14 or later.
+Install [plume-pages](https://pypi.org/project/plume-pages/) in a Python 3.14 or later environment.
 
 ```sh
 python -m pip install plume-pages
 ```
 
-Save this as `ridge.plume`.
+Save the following as `ridge.plume`. The entry records a reading in metres. You can change the reading without touching the markup that displays its unit.
 
 ```text
 @plume 1
@@ -46,81 +38,51 @@ plume render ridge.plume
 plume render --document ridge.plume > ridge.html
 ```
 
-Open `ridge.html` to see **Field log** and **Elevation 3240 m**. Now change
-`3240` to `"3240"` and run the check again. Plume flags the string where the
-page expects an integer.
+Open `ridge.html`. You’ll see **Field log** and **Elevation 3240 m**. The plain render command prints the HTML fragment. The `--document` option gives you a complete page you can open locally.
 
-## Trace a field before editing
-
-```sh
-plume graph examples/live/runs --focus Run.status --brief
-```
-
-Run `plume graph` at an app root to trace [application dependencies](docs/design/application-graph.md) without importing Python or running a server. It discovers Plume pages, Chirp decorators and file-based routes, Kida templates, [hosted theme overrides](docs/design/application-graph.md#hosted-themes-in-furatena), forms, data access and candidate tests. Burrow is optional. Loaded pages and route trees expose a lazy `.graph` and `plume describe` includes a graph summary.
-
-## When to use Plume
-
-| You’re building | Start with |
-| --- | --- |
-| A page with typed inputs, local interactions or a reviewable set of edits | Plume. Render to static HTML or serve it with Chirp. |
-| An application that already owns the data model and templates | [Kida](https://github.com/lbliii/kida) directly. Keep your existing Python routes. |
-| A form that writes to a database or a live dashboard | [Chirp](https://github.com/lbliii/chirp) for the Python handlers. Plume can describe what the page displays. |
-
-With a plain HTML file or a Jinja template, you can review the lines that
-changed. Plume also renders the affected routes with known inputs and shows
-which pages a reader will see change.
+Try putting quotes around `3240` in the source and run the check again. A reader would see the same four digits, but your code would receive a string where it expects an integer. Plume flags the mistake before you build the page. Remove the quotes before [adding a home page](https://lbliii.github.io/plume/docs/routes/).
 
 ## Review a change across a site
 
-From a [source checkout](https://github.com/lbliii/plume), assemble the
-[Field notes example](site/fieldnotes) into one editable draft.
+The [Field notes project](https://github.com/lbliii/plume/tree/master/site/fieldnotes) has an entry, a home page and a shared masthead. From the root of a [source checkout](https://github.com/lbliii/plume), collect the editable parts into one draft.
 
 ```sh
 uv run plume assemble site/fieldnotes draft.plume-edit
 ```
 
-Open `draft.plume-edit` and replace **First light.** with **Daybreak.**
-Keep the source markers intact. Run `uv run plume review site/fieldnotes draft.plume-edit`
-to see which file owns the text and which routes change.
+Open `draft.plume-edit`. Change **First light.** to **Daybreak.** and leave the source markers in place. Save the file, then run `uv run plume review site/fieldnotes draft.plume-edit`.
 
-| Edit | Source | Affected routes |
+The report tells you which file owns the change and where it appears. Compare that result with the second edit in the [walkthrough](https://lbliii.github.io/plume/docs/review/).
+
+| Edit | Source file | Affected routes |
 | --- | --- | --- |
-| Change **First light.** to **Daybreak.** | `field/page.plume` | `/field` |
-| Rename the **Ridge journal** link in the masthead | `_components/masthead.plume` | `/` and `/field` |
+| Rename the entry | `field/page.plume` | `/field` |
+| Rename the **Ridge journal** link | `_components/masthead.plume` | `/` and `/field` |
 
-For the first edit, allow exactly one file and one route. Plume writes a separate candidate and leaves the original in place.
+For the entry edit, approve one file and one route. Plume writes the result into a fresh directory called `candidate`. If the edit also changes the home page, this command refuses to stage it.
 
 ```sh
 uv run plume review site/fieldnotes draft.plume-edit --owner field/page.plume --view /field --out candidate
 uv run plume check candidate
 ```
 
-Review compares rendered HTML and named blocks for known inputs. Test other states, visual changes and interactions in a browser. Drafts contain real data, so share them only with trusted reviewers.
+Compare the candidate with the original before applying its changes. Review covers HTML and independently rendered blocks for the inputs you supplied. Check conditional states, appearance and actions in a browser too. Keep drafts private when they contain real project data.
 
-[Walk through both edits](https://lbliii.github.io/plume/docs/review/) · [Try the interactive demo](https://lbliii.github.io/plume/)
+## What can you build?
 
-## Find your use case
-
-| I want to… | Start here |
+| If you want to… | Try |
 | --- | --- |
-| Build a static site with shared layouts | [Routes and components](https://lbliii.github.io/plume/docs/routes/) |
-| Turn a prototype into real URLs | [Gilded migration walkthrough](https://lbliii.github.io/plume/how.html#case) |
-| See the impact of my edit or a coding agent’s | [Review two edits](https://lbliii.github.io/plume/docs/review/) |
-| Connect forms, dashboards or a live feed | [Chirp hosting](https://lbliii.github.io/plume/docs/hosting/) and [live updates](https://lbliii.github.io/plume/docs/live/) |
-| Add motion that can reverse mid-transition | [Motion Studio](https://lbliii.github.io/plume/motion.html) |
-| Trace CSS, check links or inspect delivery | [Delivery and builds](https://lbliii.github.io/plume/docs/delivery/) and [journey checks](https://lbliii.github.io/plume/docs/cli/) |
+| Publish pages with shared layouts and data | [Build the two-route journal](https://lbliii.github.io/plume/docs/routes/) |
+| Give an existing prototype real URLs | [Follow the Gilded migration](https://lbliii.github.io/plume/how.html#case) |
+| Show a panel that reverses direction on a second click | [Motion Studio](https://lbliii.github.io/plume/motion.html) |
+| Find out why a page loads a stylesheet | [Trace a chart through a build](https://lbliii.github.io/plume/docs/delivery/) |
+| Check how many clicks it takes to reach a page | [Trace a journey](https://lbliii.github.io/plume/docs/cli/#trace-a-journey) |
 
-Host code owns authorization, writes and persistent state. Gallery previews
-use static builds or browser adapters; they do not connect to a production host.
-
-**Research:** [The screenshots matched. The app was still wrong.](https://lbliii.github.io/plume/docs/pressroom/)
-Pressroom tests whether selected documentation claims hold after a rebuild.
-The case study uses custom checks. It is not a feature of the Plume package.
+Plume can export a static site. When a request needs a permission check, a database write or a live connection, use a Python host such as [Chirp](https://github.com/lbliii/chirp). If your application already handles its routes and data and you only need a template engine, you can use Kida directly.
 
 ### Serve live pages with Chirp
 
-Install `python -m pip install "bengal-chirp[forms,sessions]>=0.15,<0.16"`.
-From the project root, connect the [runs dashboard](examples/live/runs) to a live event hub.
+Install `python -m pip install "bengal-chirp[forms,sessions]>=0.15,<0.16"`. From the repository root, try connecting the [runs dashboard](https://github.com/lbliii/plume/tree/master/examples/live/runs) to an in-memory event hub.
 
 ```python
 from plume.chirp_plugin import route_app
@@ -130,31 +92,23 @@ hub = LiveHub()
 app = route_app("examples/live/runs", live=hub, managed_assets="bundle")
 ```
 
-Use a single worker with `LiveHub`. For multiple workers on one machine, configure [SQLite replay](https://lbliii.github.io/plume/docs/live/). The host owns authorization, handlers and persistent state.
+Use one worker with this hub. For multiple workers on one machine, see [SQLite replay](https://lbliii.github.io/plume/docs/live/#use-several-workers-on-one-machine). The host decides who can see a run and keeps the durable record. [Python loaders](https://lbliii.github.io/plume/docs/preview/) execute application code, so use `plume check --trust-loaders demos/monitor` only in a checkout you trust.
 
-For SQLite lists, [bind an existing live block to Burrow](site/content/docs/live.md#watch-a-sqlite-list-with-burrow). Plume can share changed-row renders across authorized viewers without a publish call.
+## Trace a field before editing
 
-[Python loaders](docs/design/python-data-loaders.md) run application code.
-Use `plume check --trust-loaders demos/monitor` only in a trusted checkout.
-See [interactive islands](docs/design/alpine-islands.md) for client-side behavior.
-
-## Contributing
-
-Use Kida 0.16 for new projects; Plume is tested against 0.14, 0.15 and 0.16. On 0.14 a filtered top-level `let` can fail in a block or layout slot. Move the computation into typed data or upgrade.
+**Development checkout required.** The graph commands and the experimental Burrow adapter were added after the 0.3.2 release. From the repository root, install the checkout with `python -m pip install -e .` and run this query.
 
 ```sh
-uv sync --extra dev --extra stack-test
-.venv/bin/python -m playwright install chromium
-.venv/bin/python -m pytest -q
+plume graph examples/live/runs --focus Run.status --brief
 ```
 
-[Architecture](https://github.com/lbliii/plume/blob/master/docs/architecture-guide.md) · [Build the site](https://github.com/lbliii/plume/blob/master/site/README.md) · [MIT license](https://github.com/lbliii/plume/blob/master/LICENSE)
+The [application graph](https://github.com/lbliii/plume/blob/master/docs/design/application-graph.md) follows the status field to the block that displays it, the event that can update it and the route that serves it. A directory scan reads source without importing application Python. Loaded pages and route trees also expose `.graph` on demand.
+
+For a SQLite list, [Burrow](https://lbliii.github.io/plume/docs/live/#watch-a-sqlite-list-with-burrow) can share the work of rendering a changed row across viewers authorized for the same data. The graph works without Burrow.
 
 ## Check a rendered page
 
-Install the browser extra from this checkout with `python -m pip install '.[browser]'`
-and install Chromium with `python -m playwright install chromium`. Use the sync
-Playwright API on the fully rendered page, including any site styles.
+Install `python -m pip install '.[browser]'` from the checkout and run `python -m playwright install chromium`. The following helper expects a Playwright page with the site styles loaded and a visible link named **Guide**.
 
 ```python
 from plume.browser import check_contrast, check_in_view, check_viewport, click_stable
@@ -169,15 +123,22 @@ def open_guide(page):
     expect(page.get_by_role("heading", name="Guide")).to_be_visible()
 ```
 
-Use `check_stacked(path, title, section)` when labels need separate rows.
-`check_in_view` checks the element box without scrolling. `click_stable` checks
-that the same top-level control receives the pointer after focus changes.
-Check the destination independently. `check_contrast` measures solid text and
-background colors, raising `BrowserCheckError` for unverified cases such as
-gradients. Call it on the element that paints the text.
+The position check looks at the element before scrolling. The click check verifies that the same control receives the pointer after focus changes. The final assertion checks that you actually reached the guide.
 
-## Verify changes with a coding agent
+Use `check_stacked(path, title, section)` for labels that need separate rows. Call `check_contrast` on the element that paints the text. It measures solid colors and raises `BrowserCheckError` when it can’t verify the result, for example over a gradient.
 
-[Plume Verify](plugins/plume-verify/) adds an opt-in check to Claude Code and
-Codex. It checks page contracts and, when you provide a draft, previews
-which source files and routes the edit affects. It does not stage changes.
+## Contributing
+
+Use Kida 0.16 for new projects. Plume also tests 0.14 and 0.15. On 0.14, a filtered top-level `let` can fail inside a block or layout slot. Move the computation into typed data or upgrade.
+
+```sh
+uv sync --extra dev --extra stack-test
+.venv/bin/python -m playwright install chromium
+.venv/bin/python -m pytest -q
+```
+
+Read [how Plume works](https://github.com/lbliii/plume/blob/master/docs/architecture-guide.md), [look up a format rule](https://github.com/lbliii/plume/blob/master/SPEC.md) or [build the website](https://github.com/lbliii/plume/blob/master/site/README.md). [Plume Verify](https://github.com/lbliii/plume/tree/master/plugins/plume-verify) can check a page or preview a draft in Claude Code and Codex. It leaves staging to you.
+
+The [research notes](https://lbliii.github.io/plume/docs/research/) include the source material and measurements behind our experiments with application rewrites and automated optimization.
+
+[MIT license](https://github.com/lbliii/plume/blob/master/LICENSE)

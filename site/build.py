@@ -37,32 +37,32 @@ class Pick(NamedTuple):
 PICKS = {
     "fieldnotes": Pick(
         "Field notes", "Review an edit before staging",
-        "Compare a heading edit on one route with a masthead edit on both. Inspect where the chart stylesheet lands.",
+        "Rename an entry, then rename the journal. See why only one edit changes the home page.",
         "/field", DOCS + "review/",
     ),
     "routes/docs": Pick(
         "Documentation", "Build a site with shared layouts",
-        "Navigate a nested handbook from section to article, then inspect which layouts each route uses.",
+        "Follow a handbook link into an article. Find the layout that keeps the section navigation in view.",
         "/", DOCS + "routes/",
     ),
     "gilded": Pick(
         "Gilded", "Give a prototype real URLs",
-        "See the result of mapping a single prototype into routes using a reviewed route policy and adapter.",
+        "Follow links from the product pages into the docs. They all began as views in a single prototype.",
         "/", "how.html#case",
     ),
     "stress/dashboard": Pick(
         "Atlas analytics", "Prototype an internal dashboard",
-        "Switch date ranges and segments across nine pre-rendered report variants. No live data is queried.",
+        "Change a date range or audience segment. The gallery has nine saved reports to choose from.",
         "/", DOCS + "hosting/",
     ),
     "live/runs": Pick(
         "Live collaboration", "Design a live feed",
-        "Publish a simulated run update and see a second reader follow it. This preview does not use a live host.",
+        "Send a status update and watch the second reader’s screen. Both readers run locally in this preview.",
         "/runs/r1", DOCS + "live/",
     ),
     "desktop/chat": Pick(
         "Messages", "Prototype a desktop workspace",
-        "Search a thread and send a local message. The browser adapter does not persist server data.",
+        "Search a thread, then send a reply. Messages in this preview stay in the browser.",
         "/", DOCS + "hosting/",
     ),
     "choreography": Pick(

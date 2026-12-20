@@ -1,43 +1,43 @@
 ---
 title: Page format
-description: Look up section order, typed data sources, named blocks and route-only features.
+description: Read a Plume file from top to bottom and choose how each field gets its value.
 weight: 80
 ---
 
-Version 1 files start with `@plume 1`. Write each section header on its own line. Use TOML for declarations and Kida for the layout.
+The first line of a version 1 page is `@plume 1`. Put each section heading on a line of its own. Write declarations in TOML and the layout in Kida. The smallest page has a title and a layout. You can add the other sections as you need them, in the order below.
 
-| Section in order | Purpose |
+| Section | What belongs here |
 | --- | --- |
-| `@plume 1` | Set the required title and optional route or description |
-| `@data` | Declare types, values, inputs and local state |
-| `@layout` | Write HTML, template expressions, components and blocks |
-| `@interactions` | Connect controls to actions |
-| `@islands` | Declare a bounded interactive region in [Plume 0.3](/docs/preview/) |
-| `@live` | Subscribe a hosted route to events |
-| `@keep` | Retain fields or elements across partial navigation |
-
-A minimal file needs only the header and layout. [Render a page](/docs/get-started/) shows a complete file.
+| `@plume 1` | The required title, plus an optional route or description |
+| `@data` | Field names and types, where their values come from and which ones can change in the browser |
+| `@layout` | HTML, template expressions, components and named blocks |
+| `@interactions` | The controls that trigger actions and the state or host endpoint they use |
+| `@islands` | [Interactive regions](/docs/preview/#add-a-bounded-counter) with their own fields and handlers |
+| `@live` | [Subscriptions](/docs/live/) that update a block while the page is open |
+| `@keep` | Fields or elements to retain across partial navigation |
 
 ## Pick one data source
 
-| Declaration | Source |
-| --- | --- |
-| `value = 3240` | Literal in the page |
-| `file = "products.json"` | JSON alongside the page |
-| `input = true` | Host input or route parameter |
-| `load = "run"` | Python loader in Plume 0.3 |
-| `shared = "authors"` | Route tree’s `_data/authors.json` |
+Start with the question “Who knows this value?” If the answer is the author, you can put it in the page. If it’s the person following a link, declare an input. Each field takes one source.
 
-Use `type = "str?"` for optional text. Define records under `[types.Product]` and declare a collection with `type = "list[Product]"`. A state field needs `state = true` and an initial value.
+| Declaration | When it fits |
+| --- | --- |
+| `value = 3240` | The reading belongs to [one entry](/docs/get-started/). |
+| `file = "products.json"` | The page has a collection in a nearby JSON file. |
+| `input = true` | A host or [route parameter](/docs/routes/#add-a-route-parameter) supplies the value. |
+| `load = "run"` | A trusted [Python loader](/docs/preview/#read-fresh-data) fetches it at render time. |
+| `shared = "authors"` | Several routes read `_data/authors.json` under the same route root. |
+
+The type describes the value after Plume obtains it. Use `str?` for optional text. Give a record a name such as `[types.Product]` and use `type = "list[Product]"` for a collection of those records. For [local state](/docs/interactions/), set `state = true` and supply an initial value.
 
 ## Render only a block
 
-From the repository, supply a string to the signup page and request its status fragment.
+After a signup, you may want to replace a status message while leaving the form in place. The [signup example](https://github.com/lbliii/plume/blob/master/examples/signup.plume) gives that message a block called `status`. Run this command from a source checkout.
 
 ```sh
 plume render examples/signup.plume --block status --input message=Thanks
 ```
 
-The result contains the status paragraph. The form stays outside the block. During a [review](/docs/review/), Plume also checks independently rendered blocks. Keep explicit extraction boundaries clear of named blocks.
+Look for the status paragraph in the output. The rest of the form lives outside the block. A [review](/docs/review/) checks these independently rendered fragments too. If you mark parts of the page for extraction, keep those boundaries clear of named blocks.
 
-[Full specification](https://github.com/lbliii/plume/blob/master/SPEC.md) · [Local bindings](/docs/interactions/)
+See the [format specification](https://github.com/lbliii/plume/blob/master/SPEC.md) for the complete rules.

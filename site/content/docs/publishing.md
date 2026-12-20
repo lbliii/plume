@@ -1,17 +1,19 @@
 ---
 title: Publishing and delivery
-description: Build static output, trace assets to their users, and measure what a build actually writes.
+description: Choose what to ship and check which files a visitor will receive on each route.
 weight: 65
 ---
 
-Publishing starts with a choice: build HTML and public assets, or serve pages through a Python host. Static output does not run server handlers. If your page needs requests, write access, or a live connection, start with [Running pages](/docs/running/).
+For a journal entry that changes only when you edit it, you can build the HTML once and serve it as a file. The reader can still follow links and open the elevation chart. If readers can submit corrections or see private notes, you’ll need [a host that can handle those requests](/docs/running/#with-a-host).
 
 ## Build, then inspect
 
-For a first build, [publish the reviewed journal to a local folder](/docs/routes/#build-and-open-the-site). Then [compare builds of the full Field Notes example](/docs/delivery/). The elevation chart uses a stylesheet on one route. Follow the asset to its source, inspect the proposed ownership, and keep ambiguous usage shared.
+First, [publish the reviewed journal to a local folder](/docs/routes/#build-and-open-the-site). Open an entry directly as well as through the home page. A visitor with a bookmark skips your navigation, so a broken direct URL can be easy to miss.
 
-- [Find an asset’s owner](/docs/delivery/#find-the-owner).
-- [Compare two builds](/docs/delivery/#compare-two-builds).
-- [Measure file sizes and footprint](/docs/delivery/#measure-delivery). Output bytes are not browser transfer or latency measurements.
+Before uploading the folder, look through the generated HTML. Values that a loader returned at build time can become part of the files you publish. Use public data for a public build, and keep drafts and reports outside the output directory.
 
-Only publish the content you mean to expose. Keep private data and draft projections out of a static export.
+## What does each route cost?
+
+The full Field notes example has an elevation chart on the entry page. A visitor who only opens the home page has no use for the chart’s stylesheet.
+
+[Find which component uses the stylesheet](/docs/delivery/#find-the-owner), then [compare the two builds](/docs/delivery/#compare-two-builds). Plume can [measure generated files](/docs/delivery/#measure-delivery) before you deploy. Once you have a server, use a browser’s network panel to check what a visitor actually downloads.
