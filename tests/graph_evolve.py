@@ -216,6 +216,53 @@ def race(tree, challenger, inputs, target, record, expected):
         raise Reject(", ".join(reasons))
 
 
+def matched_stats(samples):
+    """Apply the same thresholds over 24 interleaved calls per side."""
+    errors = []
+    scores = {}
+    for key in ("corpus", *samples):
+        values = (
+            [
+                (sum(row[0] for row in group), sum(row[1] for row in group))
+                for group in zip(*samples.values(), strict=True)
+            ]
+            if key == "corpus"
+            else samples[key]
+        )
+        if len(values) != 24:
+            raise Reject("Incomplete matched pairs")
+        gains = [100 * (1 - after / before) for before, after in values]
+        gain = median(gains)
+        wins = sum(x > 0 for x in gains)
+        scores[key] = dict(gain_pct=round(gain, 2), wins=wins)
+        if key == "corpus" and (gain < 5 or wins < 20):
+            errors.append("Snapshot gain not confirmed on identical graphs")
+        if gain < -10 and sum(x < 0 for x in gains) >= 20:
+            errors.append(f"Matched snapshot/{key} slowed down")
+    return scores, errors
+
+
+def confirm_snapshot(tree, challenger, inputs, record, expected):
+    reference = challenger.parent / "reference.json"
+    reference.write_text(json.dumps(expected, sort_keys=True))
+    data = json.loads(
+        run(
+            challenger,
+            PROBE.with_name("graph_snapshot_pair.py"),
+            inputs,
+            tree / "src/plume/snapshot.py",
+            reference,
+        )
+    )
+    if not data or data.keys() != expected.keys():
+        raise Reject("Incomplete matched applications")
+    record["matched_samples"] = data
+    record["matched_metrics"], errors = matched_stats(data)
+    if errors:
+        record["timing_passed"] = False
+        raise Reject(", ".join(errors))
+
+
 def briefs(profile):
     for target, files in SCOPES.items():
         sites = (
@@ -231,7 +278,7 @@ def briefs(profile):
         )
 
 
-def evaluate(args, folder, report):
+def evaluate(args, folder, report, agent=None):
     inputs = folder / "inputs"
     base = folder / "base"
     extract(ROOT, report["base"], base)
@@ -247,18 +294,21 @@ def evaluate(args, folder, report):
     expected = signature(probe(base, inputs))
     report["reference"] = expected
     print("Checking frozen baseline", flush=True)
+    save(args.output, report)
     checks = fixed_checks(base, folder / "base.xml")
     report["example_totals"] = checks["examples"]["totals"]
     report["suite"] = sha256(json.dumps(checks["tests"]).encode()).hexdigest()
     selected = base
     accepted = set()
-    for i, (target, path) in enumerate(args.candidate):
-        label = Path(path).name
-        print("Evaluating", label, target, flush=True)
-        record = dict(name=label, target=target, decision="reject")
+    tried = set()
+
+    def compete(target, path, record):
+        nonlocal selected
+        i = len(report["candidates"])
+        print("Evaluating", record["name"], target, flush=True)
         report["candidates"].append(record)
         try:
-            if target in accepted:
+            if target in accepted and not agent:
                 raise Reject("Scope already improved in this round")
             changes = proposal(Path(path), target)
             challenger = folder / f"proposal-{i}"
@@ -275,7 +325,15 @@ def evaluate(args, folder, report):
             if not change:
                 raise Reject("No change")
             record["sha256"] = sha256(change.encode()).hexdigest()
+            if record["sha256"] in tried:
+                raise Reject("Repeated change")
+            tried.add(record["sha256"])
+            if agent:
+                agent.review(record, change)
             race(selected, challenger, inputs, target, record, expected)
+            record["timing_passed"] = True
+            if agent and target == "snapshot":
+                confirm_snapshot(selected, challenger, inputs, record, expected)
             print("  checking rendered examples and test suite", flush=True)
             if fixed_checks(challenger, folder / f"{i}.xml") != checks:
                 raise Reject("Changed example measurements or test inventory")
@@ -290,7 +348,35 @@ def evaluate(args, folder, report):
             record["reason"] = str(error)
         print(record["decision"], record.get("reason", ""), flush=True)
         save(args.output, report)
+
+    if agent:
+        agent.run(report, lambda: selected, compete)
+    else:
+        for target, path in args.candidate:
+            record = dict(name=Path(path).name, target=target, decision="reject")
+            compete(target, path, record)
     if selected != base:
+        if agent:
+            # Small collateral slowdowns can compound across rounds.
+            print(
+                "Confirming cumulative gains against the original baseline", flush=True
+            )
+            final = report["confirmation"] = {}
+            targets = sorted(accepted)
+            try:
+                race(base, selected, inputs, targets[0], final, expected)
+                for target in targets[1:]:
+                    _, reasons = compare(final["samples"], target)
+                    if reasons:
+                        raise Reject(", ".join(reasons))
+            except Reject as error:
+                if "metrics" not in final:
+                    raise
+                final.update(decision="reject", reason=str(error))
+                print("Withholding patch:", error, flush=True)
+                report["complete"] = True
+                return
+            final["decision"] = "retain"
         bundle = patch(base, selected)
         report["patch_sha256"] = sha256(bundle.encode()).hexdigest()
         (args.output / "accepted.patch").write_text(bundle)
@@ -321,16 +407,18 @@ def main():
     parser.add_argument(
         "--candidate", nargs=2, action="append", metavar=("METRIC", "DIRECTORY")
     )
+    from graph_rounds import Campaign
+
+    Campaign.options(parser)
     args = parser.parse_args()
+    agent = Campaign.create(args, parser, SCOPES)
     if sys.flags.optimize or sys.version_info[:2] != (3, 14) or sys._is_gil_enabled():
         parser.error("Use unoptimized free-threaded Python 3.14 with the GIL disabled")
     if not args.profile and (
-        not args.candidate
+        not (args.candidate or agent)
         or not all((args.sunwell, args.elbysodic, args.furatena, args.starter))
     ):
-        parser.error(
-            "Provide the four corpus paths and at least one reviewed candidate"
-        )
+        parser.error("Provide the four corpus paths and reviewed candidates or --agent")
     if any(metric not in SCOPES for metric, _ in args.candidate or ()):
         parser.error("Metrics are build or snapshot")
     if args.output.resolve().is_relative_to(ROOT):
@@ -345,8 +433,8 @@ def main():
     )
     try:
         with TemporaryDirectory() as tmp:
-            evaluate(args, Path(tmp).resolve(), report)
-    except (Reject, subprocess.TimeoutExpired) as error:
+            evaluate(args, Path(tmp).resolve(), report, agent)
+    except (Reject, subprocess.TimeoutExpired, RuntimeError, OSError) as error:
         report["error"] = str(error)
         raise
     finally:

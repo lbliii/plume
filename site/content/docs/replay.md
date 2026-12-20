@@ -134,6 +134,18 @@ A separate check exposed one of those gaps. Furatena moved its catalog settings,
 
 [Read the experiment and replay the timing decisions](https://github.com/lbliii/plume/blob/master/docs/experiments/self-improvement.md).
 
+## Can Plume run the next round itself?
+
+We let Plume launch two Codex agents at a time for five rounds. Each received the current source for its assigned files, a performance profile and the results of its previous attempts. We reviewed the proposed edits before running them. Plume chose which changes advanced.
+
+Seven proposals reached timing. Two snapshot changes looked promising independently, saving 8.24% and 10.13% against their respective starting points. Together they took 0.22% more time than the original. **Plume withheld both changes.**
+
+The surprise was how easily an apparent win could disappear. Replaying both implementations on the same graphs showed just 1.75% savings for the combination. Plume now requires this additional comparison before a snapshot change can advance. The run used its full budget without establishing a plateau.
+
+The gate can also reject a useful change. In a separate replay, the earlier optimization saved 41.26% on the same graphs but missed the construction time limit by 0.02 percentage points. The evaluator kept the original.
+
+[Read the round-by-round results and replay the decisions](https://github.com/lbliii/plume/blob/master/docs/experiments/rounds.md).
+
 ## How much work did reuse save?
 
 We generated both Python test modules from a fresh scan, then compared that path with loading the saved snapshot. Both paths produced byte-identical modules. Each timed run started fresh CLI processes. We alternated the order, discarded a warm-up pair and took medians over 12 pairs on free-threaded CPython 3.14.8 with the GIL disabled.

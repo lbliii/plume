@@ -1,0 +1,824 @@
+{
+  "base": "8462918e963e1fc2cfdc7b450e0ccc7db302ce7f",
+  "python": "3.14.8",
+  "gil": false,
+  "unit": "ms",
+  "stop": "budget",
+  "attempts": [
+    {
+      "name": "round-1-build",
+      "target": "build",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":0,"input_tokens":31015,"output_tokens":397,"reasoning_output_tokens":107},
+      "decision": "reject",
+      "pairs": [
+        [{"elbysodic":{"build":464.2075,"snapshot":8.0005},"furatena":{"build":1032.963542,"snapshot":4.33275},"self":{"build":775.566917,"snapshot":1.856666},"starter":{"build":127.005292,"snapshot":0.571},"sunwell":{"build":1129.126459,"snapshot":21.376}},{"elbysodic":{"build":470.062042,"snapshot":7.016084},"furatena":{"build":1107.973625,"snapshot":4.705292},"self":{"build":744.284833,"snapshot":1.862709},"starter":{"build":131.643834,"snapshot":0.55925},"sunwell":{"build":1201.2385,"snapshot":22.502209}}],
+        [{"elbysodic":{"build":462.788,"snapshot":7.784042},"furatena":{"build":1111.923875,"snapshot":4.936042},"self":{"build":800.7675,"snapshot":2.035375},"starter":{"build":143.056125,"snapshot":0.6335},"sunwell":{"build":1304.576125,"snapshot":20.78275}},{"elbysodic":{"build":458.935875,"snapshot":8.352},"furatena":{"build":1041.739,"snapshot":5.010625},"self":{"build":757.382125,"snapshot":1.921417},"starter":{"build":125.540625,"snapshot":0.666709},"sunwell":{"build":1101.665334,"snapshot":19.980834}}],
+        [{"elbysodic":{"build":481.486291,"snapshot":7.185},"furatena":{"build":1166.695042,"snapshot":4.528333},"self":{"build":799.38325,"snapshot":1.864208},"starter":{"build":136.24825,"snapshot":0.590916},"sunwell":{"build":1193.751291,"snapshot":20.193459}},{"elbysodic":{"build":462.747542,"snapshot":7.097083},"furatena":{"build":1078.87775,"snapshot":4.854167},"self":{"build":789.208666,"snapshot":1.902958},"starter":{"build":126.167541,"snapshot":0.5685},"sunwell":{"build":1139.055875,"snapshot":22.595083}}],
+        [{"elbysodic":{"build":471.976417,"snapshot":7.212958},"furatena":{"build":1076.0395,"snapshot":4.920834},"self":{"build":808.250708,"snapshot":1.831916},"starter":{"build":136.371584,"snapshot":0.634792},"sunwell":{"build":1158.975333,"snapshot":20.479833}},{"elbysodic":{"build":485.019458,"snapshot":7.336166},"furatena":{"build":1059.16775,"snapshot":4.488667},"self":{"build":784.784875,"snapshot":1.847625},"starter":{"build":135.256208,"snapshot":0.561083},"sunwell":{"build":1103.532625,"snapshot":22.187583}}],
+        [{"elbysodic":{"build":462.383541,"snapshot":7.123417},"furatena":{"build":1066.521334,"snapshot":5.395167},"self":{"build":878.972875,"snapshot":1.898583},"starter":{"build":138.137584,"snapshot":0.6875},"sunwell":{"build":1167.822042,"snapshot":20.10975}},{"elbysodic":{"build":581.727,"snapshot":9.359709},"furatena":{"build":1214.4305,"snapshot":5.798625},"self":{"build":776.367625,"snapshot":1.8995},"starter":{"build":138.803708,"snapshot":0.663917},"sunwell":{"build":1156.690333,"snapshot":21.51975}}],
+        [{"elbysodic":{"build":517.512209,"snapshot":10.537583},"furatena":{"build":1068.740334,"snapshot":4.608041},"self":{"build":914.260334,"snapshot":1.826958},"starter":{"build":152.074416,"snapshot":0.57775},"sunwell":{"build":1290.200916,"snapshot":20.163916}},{"elbysodic":{"build":525.404875,"snapshot":7.942958},"furatena":{"build":1196.994959,"snapshot":5.720041},"self":{"build":893.395959,"snapshot":2.432583},"starter":{"build":163.013417,"snapshot":0.815166},"sunwell":{"build":1488.039333,"snapshot":25.377708}}]
+      ]
+    },
+    {
+      "name": "round-1-snapshot",
+      "target": "snapshot",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":0,"input_tokens":29201,"output_tokens":294,"reasoning_output_tokens":185},
+      "decision": "reject",
+      "pairs": [
+        [{"elbysodic":{"build":576.554875,"snapshot":8.950583},"furatena":{"build":1308.262375,"snapshot":5.458209},"self":{"build":978.759667,"snapshot":2.5245},"starter":{"build":164.998958,"snapshot":0.673375},"sunwell":{"build":1370.615834,"snapshot":24.784041}},{"elbysodic":{"build":580.011708,"snapshot":8.837917},"furatena":{"build":1266.926,"snapshot":8.822209},"self":{"build":1025.593416,"snapshot":2.885375},"starter":{"build":192.781209,"snapshot":1.056458},"sunwell":{"build":1389.123167,"snapshot":24.4655}}],
+        [{"elbysodic":{"build":749.38875,"snapshot":10.958083},"furatena":{"build":1413.647084,"snapshot":7.052459},"self":{"build":1057.7835,"snapshot":2.990167},"starter":{"build":187.160833,"snapshot":0.929541},"sunwell":{"build":1454.669125,"snapshot":22.847333}},{"elbysodic":{"build":559.148584,"snapshot":9.510542},"furatena":{"build":1334.474917,"snapshot":5.303375},"self":{"build":928.234833,"snapshot":2.22325},"starter":{"build":153.219875,"snapshot":0.691458},"sunwell":{"build":1421.709417,"snapshot":26.527709}}],
+        [{"elbysodic":{"build":522.81,"snapshot":10.397083},"furatena":{"build":1329.547375,"snapshot":5.536792},"self":{"build":1028.383375,"snapshot":2.560958},"starter":{"build":181.117958,"snapshot":0.721208},"sunwell":{"build":1397.940584,"snapshot":26.649584}},{"elbysodic":{"build":587.056625,"snapshot":10.725042},"furatena":{"build":1222.161625,"snapshot":6.720458},"self":{"build":989.775541,"snapshot":2.733167},"starter":{"build":160.22375,"snapshot":0.624667},"sunwell":{"build":1452.990166,"snapshot":24.560333}}],
+        [{"elbysodic":{"build":495.69075,"snapshot":8.278833},"furatena":{"build":1083.103541,"snapshot":4.606125},"self":{"build":856.303458,"snapshot":1.984375},"starter":{"build":139.688958,"snapshot":0.636791},"sunwell":{"build":1304.336833,"snapshot":20.351208}},{"elbysodic":{"build":486.472708,"snapshot":7.349084},"furatena":{"build":1210.714292,"snapshot":4.717042},"self":{"build":924.434459,"snapshot":2.303458},"starter":{"build":144.086292,"snapshot":0.603916},"sunwell":{"build":1276.710666,"snapshot":21.108417}}],
+        [{"elbysodic":{"build":504.176459,"snapshot":7.425834},"furatena":{"build":1109.200625,"snapshot":5.33975},"self":{"build":900.048334,"snapshot":2.163},"starter":{"build":141.438292,"snapshot":0.617583},"sunwell":{"build":1242.921542,"snapshot":23.281292}},{"elbysodic":{"build":584.873958,"snapshot":8.860125},"furatena":{"build":1280.96375,"snapshot":6.802875},"self":{"build":830.554,"snapshot":1.894},"starter":{"build":138.316792,"snapshot":0.599209},"sunwell":{"build":1229.851333,"snapshot":20.969125}}],
+        [{"elbysodic":{"build":531.684084,"snapshot":9.281417},"furatena":{"build":1260.4565,"snapshot":5.123375},"self":{"build":887.22625,"snapshot":2.166833},"starter":{"build":160.374958,"snapshot":0.645125},"sunwell":{"build":1336.142333,"snapshot":29.509583}},{"elbysodic":{"build":501.695875,"snapshot":8.427417},"furatena":{"build":1308.401375,"snapshot":5.456083},"self":{"build":888.998916,"snapshot":2.712416},"starter":{"build":143.536792,"snapshot":0.571459},"sunwell":{"build":1279.976917,"snapshot":21.456417}}]
+      ]
+    },
+    {
+      "name": "round-2-build",
+      "target": "build",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":12544,"input_tokens":38412,"output_tokens":297,"reasoning_output_tokens":97},
+      "decision": "reject",
+      "pairs": [
+        [{"elbysodic":{"build":467.112583,"snapshot":7.122042},"furatena":{"build":1067.627542,"snapshot":4.595917},"self":{"build":970.627458,"snapshot":2.922375},"starter":{"build":165.523959,"snapshot":0.888125},"sunwell":{"build":1214.120625,"snapshot":20.157}},{"elbysodic":{"build":820.497167,"snapshot":12.847625},"furatena":{"build":1168.331208,"snapshot":6.081791},"self":{"build":819.877625,"snapshot":2.281083},"starter":{"build":149.970667,"snapshot":0.885708},"sunwell":{"build":1332.837375,"snapshot":26.273416}}],
+        [{"elbysodic":{"build":434.202875,"snapshot":6.387458},"furatena":{"build":996.927584,"snapshot":4.276834},"self":{"build":836.500875,"snapshot":2.205708},"starter":{"build":123.496416,"snapshot":0.549459},"sunwell":{"build":1104.197791,"snapshot":20.421583}},{"elbysodic":{"build":641.839709,"snapshot":10.419208},"furatena":{"build":1485.071166,"snapshot":11.197041},"self":{"build":1080.267167,"snapshot":2.761375},"starter":{"build":187.768708,"snapshot":1.478791},"sunwell":{"build":1260.563333,"snapshot":21.076}}],
+        [{"elbysodic":{"build":483.251042,"snapshot":8.927459},"furatena":{"build":1191.822625,"snapshot":5.010291},"self":{"build":748.21275,"snapshot":1.775833},"starter":{"build":121.079,"snapshot":0.629},"sunwell":{"build":1170.476583,"snapshot":21.189416}},{"elbysodic":{"build":707.319958,"snapshot":14.617792},"furatena":{"build":1372.205709,"snapshot":7.45525},"self":{"build":754.520292,"snapshot":1.902959},"starter":{"build":130.795708,"snapshot":0.6025},"sunwell":{"build":1454.43,"snapshot":35.621916}}],
+        [{"elbysodic":{"build":483.393542,"snapshot":7.215625},"furatena":{"build":1052.740917,"snapshot":5.240833},"self":{"build":869.143875,"snapshot":1.827583},"starter":{"build":137.908417,"snapshot":0.645625},"sunwell":{"build":1228.763459,"snapshot":22.269375}},{"elbysodic":{"build":661.334375,"snapshot":11.949875},"furatena":{"build":1253.610708,"snapshot":7.925083},"self":{"build":1027.33975,"snapshot":1.82775},"starter":{"build":144.375792,"snapshot":0.865334},"sunwell":{"build":1304.402375,"snapshot":24.916167}}],
+        [{"elbysodic":{"build":468.341042,"snapshot":7.932375},"furatena":{"build":1074.222834,"snapshot":4.574667},"self":{"build":799.105292,"snapshot":1.880125},"starter":{"build":134.926542,"snapshot":0.572584},"sunwell":{"build":1171.483125,"snapshot":20.757791}},{"elbysodic":{"build":426.926834,"snapshot":6.718},"furatena":{"build":1008.805667,"snapshot":4.835708},"self":{"build":732.949125,"snapshot":1.787167},"starter":{"build":129.881084,"snapshot":0.628875},"sunwell":{"build":1057.085917,"snapshot":40.108875}}],
+        [{"elbysodic":{"build":437.423334,"snapshot":6.733958},"furatena":{"build":1114.043917,"snapshot":4.444667},"self":{"build":720.271542,"snapshot":1.695541},"starter":{"build":124.166625,"snapshot":0.543833},"sunwell":{"build":1065.530792,"snapshot":18.040125}},{"elbysodic":{"build":431.600542,"snapshot":6.760875},"furatena":{"build":982.28275,"snapshot":4.38175},"self":{"build":717.409792,"snapshot":1.776125},"starter":{"build":128.163708,"snapshot":0.558083},"sunwell":{"build":1011.941708,"snapshot":18.058}}]
+      ]
+    },
+    {
+      "name": "round-2-snapshot",
+      "target": "snapshot",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":23296,"input_tokens":29309,"output_tokens":281,"reasoning_output_tokens":57},
+      "decision": "retain",
+      "pairs": [
+        [{"elbysodic":{"build":687.26575,"snapshot":12.516958},"furatena":{"build":1753.272875,"snapshot":7.873417},"self":{"build":1143.213417,"snapshot":2.79},"starter":{"build":189.305792,"snapshot":0.774875},"sunwell":{"build":1841.480709,"snapshot":35.162875}},{"elbysodic":{"build":644.649208,"snapshot":11.451416},"furatena":{"build":1453.582958,"snapshot":7.599083},"self":{"build":1109.555333,"snapshot":2.542083},"starter":{"build":167.1135,"snapshot":0.707375},"sunwell":{"build":1768.829333,"snapshot":28.394333}}],
+        [{"elbysodic":{"build":608.074125,"snapshot":10.483625},"furatena":{"build":1441.460125,"snapshot":7.888542},"self":{"build":1077.83475,"snapshot":2.619542},"starter":{"build":214.01025,"snapshot":1.006417},"sunwell":{"build":1656.191833,"snapshot":33.4375}},{"elbysodic":{"build":661.002333,"snapshot":11.41675},"furatena":{"build":1465.931458,"snapshot":6.608875},"self":{"build":1073.286625,"snapshot":3.210583},"starter":{"build":181.0825,"snapshot":0.884208},"sunwell":{"build":1537.796833,"snapshot":26.857875}}],
+        [{"elbysodic":{"build":618.377583,"snapshot":10.701833},"furatena":{"build":1461.722125,"snapshot":6.346166},"self":{"build":1070.716459,"snapshot":2.48325},"starter":{"build":168.520708,"snapshot":0.862709},"sunwell":{"build":1586.683125,"snapshot":34.351333}},{"elbysodic":{"build":676.007625,"snapshot":13.888375},"furatena":{"build":1513.002,"snapshot":9.541417},"self":{"build":1210.826791,"snapshot":2.668},"starter":{"build":184.467417,"snapshot":0.825292},"sunwell":{"build":1674.802,"snapshot":36.63275}}],
+        [{"elbysodic":{"build":566.528125,"snapshot":9.991},"furatena":{"build":1613.215,"snapshot":7.489667},"self":{"build":1018.857625,"snapshot":2.721166},"starter":{"build":175.037708,"snapshot":0.800084},"sunwell":{"build":1567.985167,"snapshot":35.770375}},{"elbysodic":{"build":630.798584,"snapshot":11.746125},"furatena":{"build":1536.230708,"snapshot":7.845625},"self":{"build":1187.508792,"snapshot":2.706916},"starter":{"build":181.812875,"snapshot":0.696917},"sunwell":{"build":1563.939417,"snapshot":30.734916}}],
+        [{"elbysodic":{"build":546.433208,"snapshot":8.788625},"furatena":{"build":1232.754334,"snapshot":4.8335},"self":{"build":1032.628625,"snapshot":2.853417},"starter":{"build":154.285125,"snapshot":0.938375},"sunwell":{"build":1340.637667,"snapshot":23.461333}},{"elbysodic":{"build":511.221541,"snapshot":7.875625},"furatena":{"build":1238.938,"snapshot":4.910916},"self":{"build":902.071375,"snapshot":2.1995},"starter":{"build":154.797125,"snapshot":0.959375},"sunwell":{"build":1324.389542,"snapshot":23.134167}}],
+        [{"elbysodic":{"build":546.064042,"snapshot":10.111625},"furatena":{"build":1260.114458,"snapshot":6.419042},"self":{"build":1018.239917,"snapshot":2.084667},"starter":{"build":149.887916,"snapshot":0.636542},"sunwell":{"build":1266.617666,"snapshot":25.392167}},{"elbysodic":{"build":539.576042,"snapshot":7.091958},"furatena":{"build":1209.027084,"snapshot":5.582584},"self":{"build":924.331583,"snapshot":2.145375},"starter":{"build":154.258417,"snapshot":0.667083},"sunwell":{"build":1402.412292,"snapshot":24.195167}}]
+      ]
+    },
+    {
+      "name": "round-3-build",
+      "target": "build",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":23296,"input_tokens":38533,"output_tokens":289,"reasoning_output_tokens":152},
+      "decision": "reject",
+      "pairs": [
+        [{"elbysodic":{"build":757.708959,"snapshot":10.943917},"furatena":{"build":1497.113834,"snapshot":6.42025},"self":{"build":1284.161084,"snapshot":2.5495},"starter":{"build":203.535625,"snapshot":0.836084},"sunwell":{"build":1733.390209,"snapshot":24.029333}},{"elbysodic":{"build":524.028292,"snapshot":9.358625},"furatena":{"build":1189.533625,"snapshot":4.816125},"self":{"build":1021.570875,"snapshot":2.471584},"starter":{"build":158.238875,"snapshot":0.692625},"sunwell":{"build":1347.075083,"snapshot":22.043208}}],
+        [{"elbysodic":{"build":526.182708,"snapshot":12.171792},"furatena":{"build":1230.196542,"snapshot":5.739709},"self":{"build":952.552125,"snapshot":2.010041},"starter":{"build":147.856833,"snapshot":0.954292},"sunwell":{"build":1370.749292,"snapshot":25.139917}},{"elbysodic":{"build":590.5265,"snapshot":11.264542},"furatena":{"build":1244.891709,"snapshot":5.103583},"self":{"build":884.981459,"snapshot":2.05475},"starter":{"build":155.776792,"snapshot":0.598667},"sunwell":{"build":1360.313625,"snapshot":23.395708}}],
+        [{"elbysodic":{"build":551.851416,"snapshot":7.643},"furatena":{"build":1203.611625,"snapshot":5.231708},"self":{"build":891.915166,"snapshot":2.163083},"starter":{"build":151.464791,"snapshot":0.835625},"sunwell":{"build":1320.836375,"snapshot":27.888583}},{"elbysodic":{"build":516.564167,"snapshot":9.427833},"furatena":{"build":1241.928583,"snapshot":5.865458},"self":{"build":912.234417,"snapshot":2.003834},"starter":{"build":148.797375,"snapshot":0.811208},"sunwell":{"build":1308.278458,"snapshot":22.631375}}],
+        [{"elbysodic":{"build":514.101625,"snapshot":7.019416},"furatena":{"build":1221.151792,"snapshot":5.368917},"self":{"build":880.515166,"snapshot":2.404834},"starter":{"build":144.403791,"snapshot":0.653125},"sunwell":{"build":1364.884542,"snapshot":21.716292}},{"elbysodic":{"build":645.854,"snapshot":10.166209},"furatena":{"build":1584.481208,"snapshot":7.648708},"self":{"build":925.38175,"snapshot":2.775791},"starter":{"build":177.323583,"snapshot":1.349458},"sunwell":{"build":1677.957541,"snapshot":31.281542}}],
+        [{"elbysodic":{"build":519.034791,"snapshot":8.360084},"furatena":{"build":1163.071208,"snapshot":5.070417},"self":{"build":860.496416,"snapshot":2.036583},"starter":{"build":140.907666,"snapshot":0.700167},"sunwell":{"build":1244.350959,"snapshot":22.7735}},{"elbysodic":{"build":511.305583,"snapshot":7.643875},"furatena":{"build":1148.445209,"snapshot":4.63975},"self":{"build":870.155209,"snapshot":2.051208},"starter":{"build":140.933292,"snapshot":0.569667},"sunwell":{"build":1242.585084,"snapshot":22.507583}}],
+        [{"elbysodic":{"build":497.182875,"snapshot":7.096417},"furatena":{"build":1132.903,"snapshot":6.285583},"self":{"build":869.22275,"snapshot":1.969209},"starter":{"build":143.056708,"snapshot":0.635},"sunwell":{"build":1266.524041,"snapshot":21.531833}},{"elbysodic":{"build":511.802333,"snapshot":7.370417},"furatena":{"build":1190.574291,"snapshot":6.107208},"self":{"build":872.123291,"snapshot":2.33075},"starter":{"build":135.34325,"snapshot":0.555875},"sunwell":{"build":1293.30625,"snapshot":24.601208}}]
+      ]
+    },
+    {
+      "name": "round-3-snapshot",
+      "target": "snapshot",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":23296,"input_tokens":29397,"output_tokens":331,"reasoning_output_tokens":203},
+      "decision": "retain",
+      "pairs": [
+        [{"elbysodic":{"build":708.806625,"snapshot":11.112833},"furatena":{"build":1622.267625,"snapshot":8.491042},"self":{"build":957.88175,"snapshot":1.818917},"starter":{"build":149.294375,"snapshot":0.576042},"sunwell":{"build":1365.864875,"snapshot":32.924458}},{"elbysodic":{"build":521.573833,"snapshot":9.969167},"furatena":{"build":1232.839667,"snapshot":5.501833},"self":{"build":1211.706292,"snapshot":2.851458},"starter":{"build":221.745958,"snapshot":0.888541},"sunwell":{"build":1633.785333,"snapshot":22.614292}}],
+        [{"elbysodic":{"build":513.323042,"snapshot":8.539333},"furatena":{"build":1262.453375,"snapshot":5.780084},"self":{"build":888.447917,"snapshot":1.828625},"starter":{"build":143.517375,"snapshot":0.815292},"sunwell":{"build":1320.960583,"snapshot":24.292792}},{"elbysodic":{"build":525.187458,"snapshot":7.178625},"furatena":{"build":1252.121833,"snapshot":4.570167},"self":{"build":874.643,"snapshot":1.843875},"starter":{"build":155.904584,"snapshot":0.806208},"sunwell":{"build":1252.859833,"snapshot":24.830125}}],
+        [{"elbysodic":{"build":512.84775,"snapshot":6.89125},"furatena":{"build":1150.938083,"snapshot":7.097083},"self":{"build":861.4005,"snapshot":2.428708},"starter":{"build":153.280959,"snapshot":0.582208},"sunwell":{"build":1250.650958,"snapshot":24.3155}},{"elbysodic":{"build":531.21825,"snapshot":8.311542},"furatena":{"build":1162.246417,"snapshot":5.779709},"self":{"build":854.756291,"snapshot":1.934209},"starter":{"build":138.395375,"snapshot":0.760416},"sunwell":{"build":1261.975875,"snapshot":23.436625}}],
+        [{"elbysodic":{"build":529.623167,"snapshot":8.206875},"furatena":{"build":1180.058834,"snapshot":4.712666},"self":{"build":803.563416,"snapshot":1.901167},"starter":{"build":154.531042,"snapshot":0.789459},"sunwell":{"build":1307.895,"snapshot":26.484917}},{"elbysodic":{"build":514.001167,"snapshot":7.417042},"furatena":{"build":1152.196625,"snapshot":4.7245},"self":{"build":853.075875,"snapshot":2.241583},"starter":{"build":137.723042,"snapshot":0.765958},"sunwell":{"build":1223.607792,"snapshot":20.482833}}],
+        [{"elbysodic":{"build":534.453375,"snapshot":9.26975},"furatena":{"build":1177.934667,"snapshot":5.37425},"self":{"build":869.118333,"snapshot":1.9455},"starter":{"build":148.889209,"snapshot":0.713875},"sunwell":{"build":1257.200125,"snapshot":27.548542}},{"elbysodic":{"build":465.987042,"snapshot":6.953042},"furatena":{"build":1122.261667,"snapshot":4.355833},"self":{"build":857.009542,"snapshot":1.933875},"starter":{"build":148.927,"snapshot":0.686458},"sunwell":{"build":1261.494625,"snapshot":20.066625}}],
+        [{"elbysodic":{"build":461.74725,"snapshot":6.822042},"furatena":{"build":1044.122667,"snapshot":4.52},"self":{"build":772.445708,"snapshot":1.839833},"starter":{"build":128.115292,"snapshot":0.555084},"sunwell":{"build":1120.130375,"snapshot":21.149333}},{"elbysodic":{"build":600.1115,"snapshot":7.766292},"furatena":{"build":1057.784,"snapshot":4.528875},"self":{"build":794.344666,"snapshot":1.933958},"starter":{"build":129.522125,"snapshot":0.547708},"sunwell":{"build":1139.304125,"snapshot":19.806334}}]
+      ]
+    },
+    {
+      "name": "round-4-build",
+      "target": "build",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":23296,"input_tokens":38633,"output_tokens":206,"reasoning_output_tokens":141},
+      "decision": "abstain"
+    },
+    {
+      "name": "round-4-snapshot",
+      "target": "snapshot",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":0,"input_tokens":22187,"output_tokens":486,"reasoning_output_tokens":443},
+      "decision": "abstain"
+    },
+    {
+      "name": "round-5-build",
+      "target": "build",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":16000,"input_tokens":31411,"output_tokens":974,"reasoning_output_tokens":688},
+      "decision": "reject",
+      "pairs": [
+        [{"elbysodic":{"build":460.091041,"snapshot":7.126},"furatena":{"build":1027.84225,"snapshot":5.440667},"self":{"build":798.780416,"snapshot":1.794167},"starter":{"build":136.951417,"snapshot":0.624625},"sunwell":{"build":1101.018084,"snapshot":23.398583}},{"elbysodic":{"build":466.096917,"snapshot":7.312833},"furatena":{"build":1065.359542,"snapshot":4.433},"self":{"build":810.090084,"snapshot":1.905625},"starter":{"build":133.065459,"snapshot":0.586666},"sunwell":{"build":1147.997625,"snapshot":19.435125}}],
+        [{"elbysodic":{"build":410.13375,"snapshot":6.423042},"furatena":{"build":963.686292,"snapshot":4.23175},"self":{"build":710.573167,"snapshot":1.756625},"starter":{"build":117.421667,"snapshot":0.539167},"sunwell":{"build":1058.169833,"snapshot":18.002167}},{"elbysodic":{"build":416.470666,"snapshot":6.300417},"furatena":{"build":979.177292,"snapshot":4.449833},"self":{"build":742.598334,"snapshot":1.749334},"starter":{"build":131.699458,"snapshot":0.764584},"sunwell":{"build":1199.843292,"snapshot":21.641958}}],
+        [{"elbysodic":{"build":439.376459,"snapshot":6.9955},"furatena":{"build":1069.769583,"snapshot":4.26475},"self":{"build":717.472083,"snapshot":1.712458},"starter":{"build":124.55125,"snapshot":0.603375},"sunwell":{"build":1052.543917,"snapshot":18.299292}},{"elbysodic":{"build":426.837083,"snapshot":6.153959},"furatena":{"build":1006.056291,"snapshot":4.340125},"self":{"build":722.667417,"snapshot":1.661917},"starter":{"build":126.269916,"snapshot":0.642875},"sunwell":{"build":1053.14075,"snapshot":17.906583}}],
+        [{"elbysodic":{"build":417.162334,"snapshot":6.490875},"furatena":{"build":976.862292,"snapshot":4.321541},"self":{"build":718.238959,"snapshot":1.673125},"starter":{"build":123.772167,"snapshot":0.551},"sunwell":{"build":1051.231167,"snapshot":17.791584}},{"elbysodic":{"build":416.49225,"snapshot":6.600208},"furatena":{"build":954.45375,"snapshot":4.526584},"self":{"build":787.809625,"snapshot":2.416708},"starter":{"build":129.277666,"snapshot":0.606125},"sunwell":{"build":1036.578084,"snapshot":18.090834}}],
+        [{"elbysodic":{"build":416.165292,"snapshot":6.722958},"furatena":{"build":970.047333,"snapshot":4.204791},"self":{"build":742.646666,"snapshot":1.757666},"starter":{"build":116.967875,"snapshot":0.614667},"sunwell":{"build":1149.588541,"snapshot":18.344208}},{"elbysodic":{"build":433.862541,"snapshot":6.617958},"furatena":{"build":991.363417,"snapshot":4.242417},"self":{"build":707.068125,"snapshot":1.76125},"starter":{"build":123.631708,"snapshot":0.577708},"sunwell":{"build":1054.493667,"snapshot":18.4485}}],
+        [{"elbysodic":{"build":411.602625,"snapshot":6.360833},"furatena":{"build":990.285625,"snapshot":4.42575},"self":{"build":723.103625,"snapshot":1.80725},"starter":{"build":121.331458,"snapshot":0.532833},"sunwell":{"build":1105.477708,"snapshot":18.117542}},{"elbysodic":{"build":416.053875,"snapshot":6.634292},"furatena":{"build":960.363292,"snapshot":4.629083},"self":{"build":787.248375,"snapshot":1.891666},"starter":{"build":135.807125,"snapshot":0.687708},"sunwell":{"build":1074.04775,"snapshot":18.543083}}]
+      ]
+    },
+    {
+      "name": "round-5-snapshot",
+      "target": "snapshot",
+      "usage": {"cache_write_input_tokens":0,"cached_input_tokens":0,"input_tokens":22238,"output_tokens":285,"reasoning_output_tokens":240},
+      "decision": "abstain"
+    }
+  ],
+  "confirmation": {
+    "pairs": [
+      [
+        {"elbysodic":{"build":445.433542,"snapshot":6.568792},"furatena":{"build":963.731292,"snapshot":4.333709},"self":{"build":744.487167,"snapshot":1.679416},"starter":{"build":122.748,"snapshot":0.586875},"sunwell":{"build":1044.9025,"snapshot":18.227041}},
+        {"elbysodic":{"build":426.779667,"snapshot":6.557583},"furatena":{"build":951.324333,"snapshot":4.711334},"self":{"build":722.886666,"snapshot":1.825333},"starter":{"build":121.399417,"snapshot":0.529625},"sunwell":{"build":1045.091625,"snapshot":18.239333}}
+      ],
+      [
+        {"elbysodic":{"build":427.816792,"snapshot":7.451541},"furatena":{"build":982.196959,"snapshot":4.629625},"self":{"build":716.7075,"snapshot":1.725458},"starter":{"build":121.656208,"snapshot":0.534834},"sunwell":{"build":1040.119584,"snapshot":19.475459}},
+        {"elbysodic":{"build":413.7175,"snapshot":6.300209},"furatena":{"build":962.216625,"snapshot":4.225041},"self":{"build":710.75575,"snapshot":1.685167},"starter":{"build":122.030875,"snapshot":0.559584},"sunwell":{"build":1039.46225,"snapshot":17.77325}}
+      ],
+      [
+        {"elbysodic":{"build":431.364083,"snapshot":6.587042},"furatena":{"build":978.596875,"snapshot":4.4755},"self":{"build":737.008708,"snapshot":1.720875},"starter":{"build":123.298833,"snapshot":0.606167},"sunwell":{"build":1041.966083,"snapshot":17.7805}},
+        {"elbysodic":{"build":418.883959,"snapshot":6.213375},"furatena":{"build":957.633792,"snapshot":4.304292},"self":{"build":729.656875,"snapshot":1.688166},"starter":{"build":130.451708,"snapshot":0.532541},"sunwell":{"build":1052.582542,"snapshot":19.092542}}
+      ],
+      [
+        {"elbysodic":{"build":428.838416,"snapshot":6.845291},"furatena":{"build":945.34075,"snapshot":4.111959},"self":{"build":749.82675,"snapshot":1.995291},"starter":{"build":129.696416,"snapshot":0.577875},"sunwell":{"build":1087.334166,"snapshot":17.910833}},
+        {"elbysodic":{"build":420.290834,"snapshot":6.551125},"furatena":{"build":963.009542,"snapshot":4.243},"self":{"build":732.083292,"snapshot":1.718125},"starter":{"build":123.60825,"snapshot":0.772667},"sunwell":{"build":1068.549542,"snapshot":17.826541}}
+      ],
+      [
+        {"elbysodic":{"build":432.866125,"snapshot":6.7005},"furatena":{"build":1014.419625,"snapshot":4.482458},"self":{"build":735.315541,"snapshot":1.750084},"starter":{"build":118.689875,"snapshot":0.542083},"sunwell":{"build":1042.441666,"snapshot":17.765333}},
+        {"elbysodic":{"build":437.410667,"snapshot":6.396833},"furatena":{"build":971.324791,"snapshot":13.29},"self":{"build":735.173916,"snapshot":1.869167},"starter":{"build":149.145875,"snapshot":0.70675},"sunwell":{"build":1054.068375,"snapshot":18.875375}}
+      ],
+      [
+        {"elbysodic":{"build":417.709791,"snapshot":6.880042},"furatena":{"build":983.594708,"snapshot":4.167625},"self":{"build":777.232625,"snapshot":1.843458},"starter":{"build":123.6565,"snapshot":0.601958},"sunwell":{"build":1066.227458,"snapshot":18.313084}},
+        {"elbysodic":{"build":428.495375,"snapshot":6.352333},"furatena":{"build":980.368,"snapshot":4.495792},"self":{"build":780.890291,"snapshot":1.793042},"starter":{"build":121.3565,"snapshot":0.554541},"sunwell":{"build":1074.527334,"snapshot":17.713875}}
+      ]
+    ],
+    "target": "snapshot",
+    "decision": "reject"
+  },
+  "matched": [
+    {
+      "name": "round-2-snapshot",
+      "samples": {"elbysodic":[[6.493708,7.074625],[6.66275,6.452375],[6.801375,6.334625],[6.551375,6.61175],[6.471292,6.648833],[7.264625,6.294542],[6.820208,6.317459],[6.643125,6.945875],[6.6295,6.616958],[6.585708,6.343959],[6.760916,6.390792],[6.474,6.69225],[6.339625,6.460541],[6.627333,6.395],[6.580542,7.51825],[6.710875,7.922667],[7.357,8.229417],[7.358708,7.066875],[12.947458,11.050333],[6.647875,7.92075],[6.818125,8.127916],[6.808125,6.544625],[7.546708,7.276959],[7.535541,6.833084]],"furatena":[[4.529834,5.195291],[4.691291,4.356542],[4.451041,4.5455],[4.663625,5.44325],[4.502541,4.543208],[5.625958,4.557625],[4.967542,4.623125],[4.613584,4.958792],[4.923166,4.695],[4.670875,4.564375],[4.496958,4.304625],[4.441208,4.268666],[4.386167,4.32825],[4.525125,4.341792],[4.58425,4.514958],[4.499208,4.491708],[4.624791,4.469708],[4.560875,4.752666],[4.496458,4.347375],[4.713,4.469166],[4.59025,4.938167],[4.581875,4.539125],[4.668625,4.5825],[4.385875,4.35375]],"self":[[1.949916,1.855458],[1.800417,1.873333],[1.778708,1.898584],[1.775583,1.723875],[1.793333,1.771875],[1.762625,1.74575],[1.742042,1.721125],[1.745375,1.739292],[1.754083,1.804],[1.883167,1.855833],[1.785875,1.767375],[1.786583,1.86525],[2.389792,2.408583],[2.793583,2.018875],[1.961833,1.843666],[1.91175,2.602084],[1.967333,1.983667],[2.144583,2.560875],[1.909292,1.963041],[2.075875,1.777792],[1.909542,2.047792],[2.054084,1.818083],[1.970833,1.851917],[1.903291,2.21775]],"starter":[[0.773667,0.758667],[0.757625,0.721625],[0.769708,0.648542],[0.733958,0.990542],[0.681125,0.662708],[0.755083,0.683208],[0.682083,0.809875],[0.822208,0.6905],[0.674584,0.668834],[0.707375,0.724708],[0.64275,0.637417],[0.620916,0.627375],[0.827167,0.704083],[0.775292,0.717459],[0.676958,0.747416],[0.63325,0.6915],[0.67775,0.663416],[0.668709,0.75975],[0.669375,0.605542],[0.634625,0.625625],[0.678666,0.626458],[0.672792,0.677125],[0.599959,0.760458],[0.66825,0.666792]],"sunwell":[[49.982292,23.921833],[18.54,18.532416],[18.274916,17.812375],[17.73225,18.090708],[17.886417,17.780083],[17.544292,17.620334],[17.825667,17.634959],[17.976542,18.0125],[17.550709,17.870959],[18.084083,18.109542],[23.171958,19.479625],[26.572333,20.180334],[27.674667,20.578792],[19.850334,19.621333],[18.135791,18.266916],[18.424791,17.999917],[20.166875,27.200584],[26.615083,26.547125],[28.721375,20.481292],[24.044917,22.398208],[21.795333,23.282041],[23.275083,23.189125],[23.518041,23.381416],[28.314792,25.49325]]}
+    },
+    {
+      "name": "round-3-snapshot",
+      "samples": {"elbysodic":[[6.989208,6.516334],[6.736208,6.325917],[6.3935,7.0215],[6.711916,7.264833],[6.74975,6.744666],[8.279833,6.641334],[8.09525,6.681542],[7.321458,9.62125],[8.919917,9.196708],[7.537083,8.25275],[8.155625,8.1775],[6.91975,7.420084],[9.175084,8.010542],[7.14475,8.388917],[7.074791,7.188041],[6.92325,6.997167],[7.471125,7.106208],[8.10125,7.026625],[7.389875,7.090084],[7.013708,6.692833],[6.875834,7.314584],[7.099375,7.512167],[6.5205,6.624],[6.542541,6.390667]],"furatena":[[4.875833,4.644958],[4.57825,4.909833],[4.423958,4.968958],[5.184209,4.413709],[4.463292,4.535042],[4.376667,5.099208],[5.116333,4.421875],[4.91375,4.514083],[4.428667,5.274792],[4.966209,4.403334],[5.038333,4.782084],[4.5615,5.12025],[4.700625,5.739125],[5.517292,4.8635],[4.881916,4.761291],[7.711542,5.017458],[8.765125,6.268709],[6.758667,5.325167],[7.028041,6.786291],[5.149042,5.512833],[4.932792,5.702375],[4.693125,4.914917],[4.72025,4.451583],[4.25475,5.513666]],"self":[[2.258459,2.538292],[2.217417,2.006292],[2.112375,2.03925],[2.040542,2.066208],[2.090958,1.992375],[2.082792,2.001708],[2.171875,2.243375],[2.501875,2.110833],[2.058208,2.747583],[2.843625,2.108625],[2.287083,2.969708],[2.232292,2.609666],[2.695916,3.10275],[1.9775,2.225333],[2.110625,1.909833],[2.084708,2.096084],[2.874,1.861375],[2.069375,2.281708],[1.913167,1.859166],[1.94025,1.87125],[2.508417,1.812625],[1.8615,2.272125],[1.783084,1.800542],[1.898625,1.87075]],"starter":[[0.772875,0.710416],[0.667541,0.677125],[0.646584,0.661625],[0.610959,0.607584],[0.607167,0.63],[0.7915,1.002666],[0.624125,0.738791],[0.649166,0.728458],[0.637083,0.615416],[0.613584,0.700833],[0.60875,0.707042],[0.655958,0.676333],[0.677833,0.63925],[0.701917,0.70175],[0.647083,0.648208],[0.640375,0.721166],[0.707875,0.6245],[0.590833,0.608959],[0.639375,0.676167],[0.606791,0.69025],[0.600166,0.578292],[0.652125,0.746708],[0.660667,0.688625],[0.639209,0.623291]],"sunwell":[[17.928625,18.389834],[17.9185,18.419042],[18.369083,18.147833],[18.398083,20.010583],[18.048333,18.772],[18.68875,18.146542],[19.123958,18.8445],[19.1715,19.09125],[19.087083,18.078208],[17.777792,17.970084],[17.84075,17.961875],[17.880041,17.926583],[18.156292,18.706375],[19.138334,19.095916],[19.137416,19.611333],[18.203541,18.185791],[18.141792,18.219917],[17.739166,18.202],[18.097375,17.624292],[17.969875,17.995167],[17.985166,17.838959],[17.597375,18.010709],[17.937333,17.832666],[17.564334,18.187166]]}
+    },
+    {
+      "name": "cumulative",
+      "samples": {"elbysodic":[[6.988958,7.037125],[7.158875,6.977834],[6.615959,6.21325],[6.804125,6.788458],[6.381,6.564625],[6.65925,6.309792],[6.654416,6.368333],[6.419375,6.709667],[6.887792,6.30675],[6.325041,6.515291],[6.5415,6.298084],[6.814833,6.677125],[6.340041,6.368209],[6.353,6.456333],[6.457625,6.182125],[6.420125,6.298458],[6.616292,6.398542],[6.468291,6.26225],[6.325875,6.221916],[6.320583,6.305542],[6.601292,6.448709],[6.661334,6.1335],[6.559625,6.612875],[6.64875,6.112417]],"furatena":[[4.522583,4.554583],[4.6875,4.359667],[4.476417,4.291959],[4.520333,4.389833],[4.384875,4.342458],[4.461166,4.38825],[4.36275,4.440291],[4.392791,4.296208],[4.51025,4.41925],[4.645291,4.814375],[4.577,4.669084],[5.4605,6.169833],[4.533084,4.479375],[4.592417,4.487875],[5.420625,4.712875],[4.743959,4.502875],[4.946583,4.817708],[4.775708,4.360375],[4.51175,4.233917],[4.55325,4.287],[4.460166,4.36625],[4.376583,4.289083],[4.578417,4.323542],[4.39975,4.522042]],"self":[[2.086,1.841458],[1.873541,1.737459],[1.772416,1.811625],[1.90125,1.777],[1.909125,1.775458],[1.755459,1.768541],[1.770959,1.690042],[1.835958,1.7715],[1.82125,1.705167],[1.747167,1.6885],[1.802417,1.786667],[1.76025,1.824542],[1.749458,1.900292],[1.860208,1.770125],[1.855375,1.744125],[1.994333,1.704583],[1.7525,1.836125],[1.798417,1.74625],[1.78475,1.9115],[1.824584,1.724709],[1.81,1.755625],[1.792333,1.707375],[1.795041,1.74625],[1.825417,1.731917]],"starter":[[0.761208,0.687458],[0.675584,0.677],[0.631834,0.619625],[0.62025,0.625958],[0.622917,0.679959],[0.614958,0.608875],[0.605875,0.593917],[0.620833,0.622584],[0.633583,0.608083],[0.640125,0.597375],[0.61225,0.608959],[0.585375,0.591417],[0.586,0.568416],[0.666125,0.571166],[0.611375,0.585459],[0.634458,0.580667],[0.617667,0.595417],[0.595333,0.588292],[0.597542,0.583959],[0.716833,0.589375],[0.620792,0.592334],[0.605584,0.576834],[0.610667,0.758833],[0.59675,0.626792]],"sunwell":[[18.639042,19.107167],[19.560833,19.121458],[18.246208,17.998792],[18.266292,18.297625],[18.013583,17.811292],[19.877541,19.22875],[20.524167,20.474666],[24.0115,22.269125],[22.094333,20.706042],[21.567583,22.489041],[19.879875,20.579333],[18.744625,21.222375],[18.163875,17.860958],[18.293666,17.802167],[18.132375,18.189083],[18.285708,18.123291],[18.3975,17.978],[18.304,17.66825],[17.707834,17.878375],[18.295042,18.079708],[17.979458,17.983792],[19.489625,17.952791],[19.180917,18.834458],[18.871375,18.914875]]}
+    }
+  ],
+  "first_diagnostic": {
+    "elbysodic": [
+      [
+        8.922083,
+        8.780333
+      ],
+      [
+        8.605,
+        8.81625
+      ],
+      [
+        8.135834,
+        8.589542
+      ],
+      [
+        8.391833,
+        8.760333
+      ],
+      [
+        8.363,
+        8.374708
+      ],
+      [
+        8.741334,
+        8.93225
+      ],
+      [
+        9.051334,
+        8.437125
+      ],
+      [
+        8.638875,
+        9.062416
+      ],
+      [
+        7.886792,
+        8.669958
+      ],
+      [
+        8.6155,
+        8.213917
+      ],
+      [
+        9.616375,
+        10.062625
+      ],
+      [
+        10.750334,
+        10.748458
+      ],
+      [
+        9.976875,
+        9.917792
+      ],
+      [
+        11.328625,
+        10.660459
+      ],
+      [
+        10.211958,
+        9.924834
+      ],
+      [
+        9.133125,
+        9.2205
+      ],
+      [
+        9.558541,
+        9.18475
+      ],
+      [
+        9.221625,
+        8.956083
+      ],
+      [
+        9.662583,
+        8.592167
+      ],
+      [
+        10.105167,
+        9.199667
+      ],
+      [
+        10.400917,
+        8.961542
+      ],
+      [
+        8.817417,
+        9.56075
+      ],
+      [
+        9.912917,
+        10.596875
+      ],
+      [
+        17.329792,
+        14.171667
+      ]
+    ],
+    "furatena": [
+      [
+        5.719709,
+        5.828583
+      ],
+      [
+        5.752125,
+        5.780083
+      ],
+      [
+        5.720167,
+        6.887791
+      ],
+      [
+        5.588375,
+        6.130916
+      ],
+      [
+        5.907709,
+        5.805
+      ],
+      [
+        6.278042,
+        5.631333
+      ],
+      [
+        6.389208,
+        6.417416
+      ],
+      [
+        5.867959,
+        5.943791
+      ],
+      [
+        5.4225,
+        5.467333
+      ],
+      [
+        6.162,
+        5.659917
+      ],
+      [
+        6.08625,
+        5.990667
+      ],
+      [
+        6.801416,
+        6.413291
+      ],
+      [
+        6.426667,
+        6.865375
+      ],
+      [
+        7.226125,
+        6.467375
+      ],
+      [
+        6.654166,
+        6.379291
+      ],
+      [
+        6.372916,
+        6.776042
+      ],
+      [
+        6.325625,
+        5.926333
+      ],
+      [
+        6.602916,
+        6.33525
+      ],
+      [
+        6.535333,
+        7.361375
+      ],
+      [
+        5.162292,
+        5.704917
+      ],
+      [
+        4.8945,
+        4.982166
+      ],
+      [
+        5.341667,
+        4.954709
+      ],
+      [
+        4.965083,
+        5.410417
+      ],
+      [
+        5.01475,
+        5.521333
+      ]
+    ],
+    "self": [
+      [
+        2.983416,
+        2.661666
+      ],
+      [
+        2.420625,
+        2.575708
+      ],
+      [
+        2.769375,
+        2.607208
+      ],
+      [
+        2.684292,
+        2.668792
+      ],
+      [
+        2.75275,
+        2.620125
+      ],
+      [
+        3.160083,
+        4.031459
+      ],
+      [
+        2.76625,
+        3.256041
+      ],
+      [
+        2.711167,
+        2.406209
+      ],
+      [
+        2.069834,
+        2.884875
+      ],
+      [
+        2.411417,
+        2.395583
+      ],
+      [
+        2.641625,
+        2.4305
+      ],
+      [
+        2.465666,
+        3.18325
+      ],
+      [
+        2.647,
+        2.417333
+      ],
+      [
+        2.777167,
+        2.7115
+      ],
+      [
+        2.705583,
+        2.427708
+      ],
+      [
+        2.762958,
+        3.190583
+      ],
+      [
+        2.710667,
+        3.512459
+      ],
+      [
+        2.647,
+        2.686917
+      ],
+      [
+        2.4355,
+        2.33025
+      ],
+      [
+        2.632792,
+        2.399333
+      ],
+      [
+        2.362834,
+        2.289125
+      ],
+      [
+        3.155958,
+        2.557167
+      ],
+      [
+        3.144625,
+        3.213
+      ],
+      [
+        2.616417,
+        2.59325
+      ]
+    ],
+    "starter": [
+      [
+        0.778334,
+        1.1755
+      ],
+      [
+        1.194583,
+        1.2145
+      ],
+      [
+        1.418417,
+        1.071584
+      ],
+      [
+        1.010417,
+        1.2335
+      ],
+      [
+        1.239958,
+        1.407334
+      ],
+      [
+        1.145167,
+        0.975792
+      ],
+      [
+        1.340916,
+        1.820208
+      ],
+      [
+        1.109917,
+        1.378375
+      ],
+      [
+        1.47275,
+        1.560334
+      ],
+      [
+        0.909125,
+        1.14875
+      ],
+      [
+        1.245,
+        0.795083
+      ],
+      [
+        1.13525,
+        0.833667
+      ],
+      [
+        1.0925,
+        0.76125
+      ],
+      [
+        0.832917,
+        1.223666
+      ],
+      [
+        1.099958,
+        0.885166
+      ],
+      [
+        0.917792,
+        0.738375
+      ],
+      [
+        0.968375,
+        1.024166
+      ],
+      [
+        0.738792,
+        0.855083
+      ],
+      [
+        0.964375,
+        0.73775
+      ],
+      [
+        0.818791,
+        0.812333
+      ],
+      [
+        0.807958,
+        0.746083
+      ],
+      [
+        0.758167,
+        0.653042
+      ],
+      [
+        0.772125,
+        0.8665
+      ],
+      [
+        1.175166,
+        1.022916
+      ]
+    ],
+    "sunwell": [
+      [
+        34.902833,
+        38.239959
+      ],
+      [
+        39.20125,
+        33.538208
+      ],
+      [
+        38.197,
+        34.498916
+      ],
+      [
+        25.331542,
+        33.3125
+      ],
+      [
+        30.566584,
+        30.314541
+      ],
+      [
+        30.911458,
+        33.310667
+      ],
+      [
+        30.100125,
+        33.508417
+      ],
+      [
+        30.073083,
+        36.295458
+      ],
+      [
+        33.250459,
+        25.850666
+      ],
+      [
+        28.776833,
+        29.951416
+      ],
+      [
+        31.728667,
+        27.056916
+      ],
+      [
+        31.042875,
+        31.820959
+      ],
+      [
+        31.16875,
+        38.8365
+      ],
+      [
+        26.57025,
+        28.93625
+      ],
+      [
+        26.193541,
+        23.768208
+      ],
+      [
+        22.436792,
+        23.039875
+      ],
+      [
+        21.431583,
+        21.827375
+      ],
+      [
+        37.912875,
+        26.46775
+      ],
+      [
+        30.152208,
+        28.012083
+      ],
+      [
+        27.179875,
+        27.628584
+      ],
+      [
+        26.358917,
+        29.31925
+      ],
+      [
+        26.133541,
+        29.643667
+      ],
+      [
+        26.35775,
+        30.740208
+      ],
+      [
+        29.678583,
+        29.369167
+      ]
+    ]
+  },
+  "control": {
+    "base": "c2c1d8f6b0aba4fab248cf392fc1481bafc85b95",
+    "target": "snapshot",
+    "decision": "reject",
+    "pairs": [
+      [
+        {"elbysodic":{"build":557.417625,"snapshot":15.649583},"furatena":{"build":1127.815667,"snapshot":6.353166},"self":{"build":931.748417,"snapshot":5.471875},"starter":{"build":149.253834,"snapshot":0.937458},"sunwell":{"build":1393.265292,"snapshot":36.854167}},
+        {"elbysodic":{"build":562.873375,"snapshot":9.524083},"furatena":{"build":1334.139167,"snapshot":4.242583},"self":{"build":962.984792,"snapshot":2.332792},"starter":{"build":155.203125,"snapshot":0.820292},"sunwell":{"build":1442.578917,"snapshot":24.060375}}
+      ],
+      [
+        {"elbysodic":{"build":565.896375,"snapshot":15.913167},"furatena":{"build":1324.675583,"snapshot":7.416917},"self":{"build":997.442375,"snapshot":5.940834},"starter":{"build":171.348125,"snapshot":1.082583},"sunwell":{"build":1438.108209,"snapshot":42.024}},
+        {"elbysodic":{"build":598.702625,"snapshot":10.83525},"furatena":{"build":1363.837542,"snapshot":3.626708},"self":{"build":940.450333,"snapshot":2.530041},"starter":{"build":145.169208,"snapshot":0.646834},"sunwell":{"build":1419.504083,"snapshot":29.1035}}
+      ],
+      [
+        {"elbysodic":{"build":569.915708,"snapshot":18.908084},"furatena":{"build":1320.621,"snapshot":6.970167},"self":{"build":955.002292,"snapshot":5.479459},"starter":{"build":167.520042,"snapshot":1.250417},"sunwell":{"build":1402.444042,"snapshot":42.288}},
+        {"elbysodic":{"build":613.490167,"snapshot":12.470625},"furatena":{"build":1281.594958,"snapshot":3.635917},"self":{"build":980.3055,"snapshot":2.699333},"starter":{"build":216.85125,"snapshot":0.984584},"sunwell":{"build":1577.234042,"snapshot":28.589542}}
+      ],
+      [
+        {"elbysodic":{"build":519.92775,"snapshot":14.645125},"furatena":{"build":1173.098583,"snapshot":6.415042},"self":{"build":1022.382,"snapshot":4.760542},"starter":{"build":161.509833,"snapshot":1.274958},"sunwell":{"build":1296.2315,"snapshot":34.704291}},
+        {"elbysodic":{"build":668.932333,"snapshot":10.846417},"furatena":{"build":1273.426166,"snapshot":3.545875},"self":{"build":964.875,"snapshot":2.258333},"starter":{"build":158.864416,"snapshot":0.643667},"sunwell":{"build":1458.08875,"snapshot":25.073833}}
+      ],
+      [
+        {"elbysodic":{"build":518.421792,"snapshot":16.712291},"furatena":{"build":1175.251416,"snapshot":6.842584},"self":{"build":867.547083,"snapshot":4.857041},"starter":{"build":148.896375,"snapshot":1.211917},"sunwell":{"build":1291.625292,"snapshot":34.437041}},
+        {"elbysodic":{"build":556.02625,"snapshot":9.690208},"furatena":{"build":1197.593375,"snapshot":2.839334},"self":{"build":872.323,"snapshot":2.604833},"starter":{"build":148.041417,"snapshot":0.633209},"sunwell":{"build":1271.537208,"snapshot":20.882584}}
+      ],
+      [
+        {"elbysodic":{"build":494.52175,"snapshot":14.22975},"furatena":{"build":1129.950125,"snapshot":6.014833},"self":{"build":925.132084,"snapshot":4.583},"starter":{"build":162.433333,"snapshot":1.0355},"sunwell":{"build":1363.62325,"snapshot":34.11}},
+        {"elbysodic":{"build":528.476333,"snapshot":8.830084},"furatena":{"build":1218.532292,"snapshot":2.83625},"self":{"build":975.89125,"snapshot":2.711291},"starter":{"build":162.541625,"snapshot":0.865375},"sunwell":{"build":1364.934375,"snapshot":23.311375}}
+      ]
+    ],
+    "matched": {
+      "elbysodic": [
+        [18.701375,6.981416],
+        [15.946208,7.171125],
+        [16.117125,9.101083],
+        [14.827792,8.665708],
+        [15.571792,9.558708],
+        [19.849291,11.298833],
+        [17.849583,12.580125],
+        [20.556458,10.303791],
+        [18.715708,11.963583],
+        [18.595291,11.295333],
+        [17.589375,8.227666],
+        [13.969292,6.737],
+        [16.206417,8.119958],
+        [12.952667,7.712834],
+        [14.50125,8.036208],
+        [13.547375,6.895917],
+        [15.911,9.029042],
+        [13.7755,9.416666],
+        [13.768625,8.966458],
+        [14.617333,13.406167],
+        [15.786166,7.5075],
+        [14.7515,7.391125],
+        [18.619875,9.829666],
+        [14.685042,7.266458]
+      ],
+      "furatena": [
+        [6.849666,3.189708],
+        [5.89925,2.670042],
+        [5.709875,2.689583],
+        [6.002,2.638125],
+        [6.363709,2.510458],
+        [6.065083,3.20575],
+        [5.94325,2.433666],
+        [5.737334,2.58775],
+        [5.766458,2.426583],
+        [5.294875,2.593417],
+        [5.554333,3.347292],
+        [5.232458,2.758334],
+        [5.536042,3.008625],
+        [5.248167,2.907958],
+        [5.685333,2.478916],
+        [5.873709,2.60425],
+        [5.459292,2.718166],
+        [5.617125,2.939],
+        [5.620458,3.245667],
+        [5.952125,2.695583],
+        [5.512083,2.572291],
+        [5.549625,2.736917],
+        [5.384834,2.745625],
+        [5.231917,2.645417]
+      ],
+      "self": [
+        [4.386083,2.394083],
+        [5.15475,1.822375],
+        [4.272708,2.067667],
+        [5.547708,1.887209],
+        [4.440459,1.933375],
+        [5.129083,2.590959],
+        [4.525,1.844084],
+        [5.25975,2.27875],
+        [4.9115,1.853],
+        [5.163875,2.036375],
+        [4.884917,1.817583],
+        [4.294583,2.000916],
+        [4.55875,1.82025],
+        [4.184042,1.827],
+        [4.157083,1.845458],
+        [4.11425,1.819542],
+        [4.1675,1.86125],
+        [4.270625,1.776917],
+        [4.194125,1.831667],
+        [4.149667,1.813708],
+        [4.085208,1.890042],
+        [4.097125,2.065667],
+        [4.22525,1.901917],
+        [4.230292,1.739]
+      ],
+      "starter": [
+        [0.964167,0.662875],
+        [0.982292,0.741709],
+        [0.9445,0.628625],
+        [1.131333,0.620375],
+        [0.926708,0.619625],
+        [0.895917,0.608625],
+        [0.957083,0.660917],
+        [0.981792,0.633625],
+        [0.906041,0.611125],
+        [0.915875,0.6215],
+        [0.907583,0.618792],
+        [0.959417,0.597208],
+        [0.934334,0.622209],
+        [0.892167,0.599375],
+        [0.891542,0.696291],
+        [0.89725,0.599083],
+        [0.922542,0.600792],
+        [0.905208,0.586417],
+        [0.899291,0.60525],
+        [0.889708,0.592292],
+        [1.177459,0.639417],
+        [0.900833,0.601875],
+        [0.902334,0.596834],
+        [0.884416,0.592416]
+      ],
+      "sunwell": [
+        [28.979208,19.474167],
+        [29.473541,19.802459],
+        [32.477666,20.504542],
+        [30.174167,19.907292],
+        [29.68625,19.946],
+        [29.572959,19.10525],
+        [29.492917,21.918209],
+        [29.872291,20.656667],
+        [35.105666,20.953375],
+        [29.616625,19.20125],
+        [29.574875,19.063625],
+        [29.401417,18.882959],
+        [29.241875,19.825583],
+        [29.257042,21.753375],
+        [29.574,19.443209],
+        [28.782583,19.311417],
+        [29.905209,18.935458],
+        [29.358833,19.187125],
+        [29.295167,19.0745],
+        [30.6305,18.702375],
+        [28.6075,19.418875],
+        [33.406375,20.0025],
+        [43.98575,21.307],
+        [29.988667,19.116958]
+      ]
+    }
+  }
+}
