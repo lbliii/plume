@@ -4,7 +4,27 @@ description: Read a Plume file from top to bottom and choose how each field gets
 weight: 80
 ---
 
-The first line of a version 1 page is `@plume 1`. Put each section heading on a line of its own. Write declarations in TOML and the layout in Kida. The smallest page has a title and a layout. You can add the other sections as you need them, in the order below.
+A Plume page needs a title and a layout. Save this as `notes.plume`.
+
+```text
+@plume 1
+title = "Field notes"
+
+@layout
+<h1>Morning walk</h1>
+```
+
+```sh
+plume render --document notes.plume > notes.html
+```
+
+Open `notes.html`. The browser tab says **Field notes** and the page
+says **Morning walk**. To change what readers see on the page, edit the
+heading under `@layout` and render again.
+
+Start a version 1 file with `@plume 1`. Put each section heading on its own
+line. Write declarations in TOML and the layout in Kida. Add the optional
+sections in the order below.
 
 | Section | What belongs here |
 | --- | --- |
