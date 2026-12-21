@@ -1,6 +1,7 @@
 ---
-title: Plume documentation
-description: Build a page with Python or find out which pages a proposed edit would change.
+title: "Plume documentation for Python websites"
+description: "Build your first page, review a shared template edit and find the routes you need to check before publishing."
+nav_title: "Plume documentation"
 ---
 
 Plume turns a file of data and markup into a web page. When several pages share a header, a menu or a chart, Plume can tell you which ones an edit affects.

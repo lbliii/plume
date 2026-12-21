@@ -1,7 +1,8 @@
 ---
-title: Render a page
-description: Write one page, open it in a browser and catch an error you can’t see in the HTML.
+title: "Render a page with Plume and Python"
+description: "Create a field log in a single .plume file, open the HTML in a browser and catch a data type error before publishing."
 weight: 10
+nav_title: "Render a page"
 ---
 
 You’ll make a journal entry that displays **Elevation 3240 m**. Start in an empty folder with Python 3.14 or later. In a virtual environment, install Plume.

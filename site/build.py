@@ -371,10 +371,10 @@ def main(out, gilded=None):
     page = Page.load(HERE / "page.plume")
     for screen, label in {
         "index": "Build a website with Python",
-        "gallery": "Gallery",
-        "motion": "Motion Studio",
-        "how": "How it works",
-        "docs": "Two-edit tutorial",
+        "gallery": "Python website examples with source code",
+        "motion": "Motion Studio for interactive transition demos",
+        "how": "How Plume traces an edit to its source files",
+        "docs": "Try two edits in a sample Python site",
     }.items():
         rendered = page.render_document({"screen": screen, "release": __version__})
         if screen == "index":
