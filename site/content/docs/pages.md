@@ -1,10 +1,11 @@
 ---
-title: Pages
-description: See how a journal entry gets its heading, its elevation and its unit of measure.
+title: "How Plume pages separate data from layout"
+description: "Find the field or template line to edit when the value, title or unit on a rendered page is wrong."
 weight: 5
+nav_title: "Pages"
 ---
 
-A field log says **Elevation 3240 m**. Where do you change the number? Where would you change the unit?
+A field log says **Elevation 3240 m**. Change the reading in `@data` and the unit in `@layout`. If you switch from meters to feet, convert the value too. Plume can check the type, but only you know what you measured.
 
 ## Render one page
 

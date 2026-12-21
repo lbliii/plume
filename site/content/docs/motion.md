@@ -1,7 +1,8 @@
 ---
-title: Motion Studio
-description: Make a panel reverse while it’s still opening and check the same control with reduced motion enabled.
+title: "Reverse a panel transition with Plume Motion Studio"
+description: "Wire a disclosure button to a panel, reverse it midway through opening and check the result with reduced motion enabled."
 weight: 95
+nav_title: "Motion Studio"
 ---
 
 The most revealing moment in a transition is often the second click. If a reader opens a panel by mistake and closes it immediately, does the panel jump, finish opening, or turn around where it is?

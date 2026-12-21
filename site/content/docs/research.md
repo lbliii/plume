@@ -1,7 +1,8 @@
 ---
-title: Research
-description: Read the experiments behind Plume’s graph, from a print queue sorted the wrong way to an optimization that disappeared on retest.
+title: "Plume research on preserving behavior during app rewrites"
+description: "Compare a print queue and a password flow to see which business rules survived a rewrite and which needed a test."
 weight: 105
+nav_title: "Research"
 ---
 
 When you [review an edit](/docs/review/), Plume can show you that the HTML changed on two routes. What if you replace every line of the application and still expect the reader to see the same result?
