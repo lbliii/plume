@@ -11,17 +11,24 @@ You’ve changed a link at the top of a journal entry. Before you publish, do yo
 
 ## Which pages need review?
 
-Both changes start from the same Plume project. The first edit touches a
-shared component. The second changes only the entry.
+Suppose you have permission to change just the entry at `/field`.
+A text diff shows one line changed in each draft. Which one can you ship?
 
-| Draft | File supplying the content | Affected URLs |
-| --- | --- | --- |
-| `header.plume-edit` | `_components/masthead.plume` | `/` and `/field` |
-| `entry.plume-edit` | `field/page.plume` | `/field` |
+| What you check | Edit the shared header | Edit the entry heading |
+|---|---|---|
+| File touched | `_components/masthead.plume` | `field/page.plume` |
+| Pages in the Plume review | `/` and `/field` | `/field` |
+| Approve only `/field` and the correct owner | Stops before writing | Can stage the copy |
 
-Use the URL list as your browser checklist before approving the edit.
-The review command reads a Plume project and its draft. To compare two
-arbitrary deployed websites, use a site comparison tool instead.
+[Switch between the two reviews](https://lbliii.github.io/lbliii/accessible-name-comparison/#compare)
+and check the pages each edit affects. The home page never
+mentions the new words in its source. It gets them from the shared header.
+
+That is where `plume review` earns its place alongside a file diff.
+You can make “only this page may change” a condition for writing a copy.
+For a single self-contained page, reading the diff may already tell you
+everything you need. Neither check tells you how a screen reader will
+announce the link. [Check its name separately](#why-a-screenshot-misses-an-accessible-name-change).
 
 ## Get the journal
 
