@@ -141,3 +141,7 @@ Route enumeration: a parameter route whose values come only from loaders is list
 | 500 | render | the loader raises anything else (`PlumeLoaderError`, logged with the traceback on the server, a short message in the browser) |
 | 500 | render | the returned value does not fit the declared type (`PlumeLoaderError` names the entry and the first mismatch) |
 | BNG-522 | check | any of the render failures above, during `plume check` |
+
+## Related design notes
+
+- [Agent-selected views from existing contracts](agent-selected-views.md) explores using these loaders to select and render an existing view without adding a query language.
