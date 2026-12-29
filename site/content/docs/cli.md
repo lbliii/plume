@@ -205,6 +205,36 @@ device scale of one. Use local assets and deterministic data. Plume restricts br
 to same-origin HTTP reads and blocks service workers and web sockets. Use trusted pages only.
 Keep interaction and accessibility tests alongside pixel comparisons.
 
+### Review changes on a pull request
+
+Use the reusable [Plume visual review workflow](https://github.com/lbliii/plume/blob/master/.github/workflows/theme-review.yml)
+with an app that has a `scripts/theme_preview.py` launcher, the theme table above
+and a frozen uv development environment. Pin the caller to a reviewed Plume
+commit. The workflow uses GitHub.com's [reusable workflow identity](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#example-usage-of-job-context-workflow-identity)
+to install that exact runner separately from both app checkouts.
+
+The comparison records the pull request's base and checks GitHub's proposed merge
+on the same machine. It never commits or restores baseline images. On first adoption,
+the base borrows the launcher and screen configuration only. Once adopted, the base
+uses its own launcher and matrix. The app supplies public fixtures and deterministic data.
+
+1. If screens change, open **Visual approval** in the run summary. Download the
+   linked archive, extract it and open `index.html`. The picker marks every changed
+   screen. Compare both versions and select **Difference** to locate changed pixels.
+2. For a regression, push the fix. For an intentional change, a person with write
+   access can post the exact approval line from the summary as a PR comment and
+   choose **Re-run failed jobs**. The summary also provides a single terminal command.
+3. The approval job checks the comment, author permissions, PR head and immutable
+   artifact ID. A new commit or full recapture needs a fresh decision. Merge through
+   normal review to make the new appearance the next reference.
+
+Only the comparison job runs app code. It has read-only access and no publishing
+credentials. The isolated approval job reads comments without executing app code
+or downloaded artifacts. A failed build, broken fixture, incompatible matrix or
+horizontal overflow requires a fix. Approval covers visual differences only.
+Reports are retained for 14 days. To require this for merges, add the **Visual approval**
+check to the repository ruleset after the first successful run.
+
 ## Trace a journey
 
 ```sh
