@@ -29,6 +29,21 @@ The position check looks at the element before scrolling. The click check verifi
 
 Use `check_stacked(path, title, section)` for labels that need separate rows. Call `check_contrast` on the element that paints the text. It measures solid colors and raises `BrowserCheckError` when it can’t verify the result, for example over a gradient.
 
+## Compare rendered designs
+
+Use `review_design` on a page you already loaded. Run it again after changing the viewport or opening a panel. It leaves focus and the page state alone.
+
+```python
+from plume.browser import review_design
+
+for item in review_design(page):
+    print(item["reason"], item["selector"], item["related"]["selector"])
+```
+
+Each candidate includes the viewport width and computed values for both elements. The probe compares visible headings within content regions. It flags a subheading that is larger than its parent heading or heavier at the same size. For matching siblings it reports padding or gap differences against a majority of at least three peers, disabled and enabled controls with identical measured styles, and named variants that look alike on the measured properties. Use a shared class and `data-variant`, a BEM modifier, or a base and modifier pair such as `btn btn-accent`.
+
+The results are prompts for inspection. Icons, text, pseudo-elements and position can distinguish two elements. A page with only disabled controls needs a separate check after enabling them. Use `plume design --review` to locate missing state rules in source.
+
 ## Check a homepage on wide screens
 
 A wider window can squeeze a column when its padding grows faster than its container.

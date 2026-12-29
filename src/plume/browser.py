@@ -159,3 +159,12 @@ def check_contrast(target: Locator) -> float:
             f"{target} contrast {result['ratio']:.2f} is below {result['minimum']}"
         )
     return result["ratio"]
+
+
+def review_design(page: Page) -> list[dict]:
+    """Compare rendered peers and heading levels in the current viewport and state.
+
+    Returns advisory evidence. Never changes focus, activates controls or edits styles.
+    """
+    probe = files("plume").joinpath("static/design-review.js").read_text(encoding="utf-8")
+    return page.evaluate(probe)

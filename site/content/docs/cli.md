@@ -51,6 +51,160 @@ If Plume recognizes a Burrow watch, the report includes column names, the tenant
 
 For a worked example, [follow the status field through the application](/docs/graph/) and see how to plan two agents’ work from a draft.
 
+## Find a component or style token
+
+With Plume installed from this checkout, run the following commands from the repository root.
+
+```sh
+plume design site/fieldnotes --focus elevation
+plume design site/fieldnotes --json > before.json
+```
+
+The first command shows where `elevation` is defined, which arguments it takes and where the entry page calls it. The second saves a complete inventory. For an app with an `--ink` custom property, use `--focus=--ink` to see its definitions, references and possible page matches. Add `--json` to get a focused answer for an agent.
+
+Plume reads the selected site’s `.plume-site.json` and uses its declared stylesheets. For a hosted app, select the live templates and CSS directories together. For example, run `plume design . --include site --include static/css --json` from an app that keeps prototypes elsewhere. Include the files behind CSS imports. Plume never follows URLs or runs application Python.
+
+For a hosted project, put the source selection in `pyproject.toml` so that `plume design --check` scans the same files on every run. Explicit `--include` arguments replace this list.
+
+```toml
+[tool.plume.design]
+include = ["site", "static/css"]
+```
+
+### Check an edit
+
+After editing Field notes, compare the same sources with the saved inventory.
+
+```sh
+plume design site/fieldnotes --baseline before.json --check
+```
+
+An exit status of 1 flags a new occurrence. Moving a rule down a few lines is fine. Copying it adds another occurrence. Plume matches the file, selector, enclosing conditions, property, finding code and value. Without a baseline, every occurrence counts. A scan or input error returns 2. Save a full report from the same source selection for comparison.
+
+| Finding | What to review |
+| --- | --- |
+| `literal-color` | A named, hex or functional color outside a custom property or fallback. Check whether the app has a semantic token for that role. |
+| Spacing, stroke, radius, shadow, size and minimum | A length in a themeable property. Fixed widths and heights count. Grid tracks, viewport geometry and media queries stay structural. |
+| Type size, family, weight, tracking and leading | A type decision in a longhand or a `font` shorthand. |
+| Duration, easing, opacity and layer | A motion or stacking decision expressed directly in the rule. |
+| `self-reference` | A custom property refers to itself. A declaration such as `--z-10: var(--z-10)` can invalidate the inherited stacking order. |
+| `unresolved-token` | A variable without a fallback or a definition in the selected sources. A host or another theme can supply it at runtime. |
+
+Use `--check-literals` to make only new literal findings fail the check while still reporting unresolved variables. A custom property definition, a fallback inside `var()`, a reset such as zero padding, or a font face descriptor can legitimately contain values. The check leaves these alone. Plume recognizes property names in inline styles such as `--x: {{ position }}%` without evaluating the expression. It cannot see styles constructed by scripts, selectors chosen at runtime or arbitrary template branches.
+
+The full `plume.design/1` JSON contains component parameters, call locations, pages, token definitions and references, media and container queries, findings and parse errors. The analysis follows static calls and includes. For CSS, `candidate_pages` follows token aliases and literal class, ID and data attribute matches. These are places to inspect. A selector may never apply there, and dynamic markup, host bindings and templated styles can hide other uses. Check the rendered state before changing a theme.
+
+### Review design consistency
+
+Run `plume design --review` from the app root. Each comparison points to the declarations or control that prompted it. Check the rendered state before changing a rule. A theme override can be intentional, and a browser can supply its own focus indicator.
+
+| Review | Evidence in the selected sources |
+| --- | --- |
+| `inconsistent-spacing` | Two rules give the same selector different gaps, margins or padding. |
+| `competing-variant` | A class receives conflicting visual styles, or two named variants have matching declarations across multiple visual properties. Plume recognizes both `.btn--quiet` and `.btn[data-variant="quiet"]`. |
+| `one-off-token` | A token used once is close to a reused value for the same purpose. Plume compares spacing, font size, line height, corner radius and motion timing within the same root selector, file and conditions. |
+| `component-override` | Two or more containers restyle the same property of a shared component, such as `.nav .btn` and `.card .btn` changing the padding set by `.btn`. |
+| `missing-state` | A control has pointer styling without matching keyboard focus styling, a focus outline is removed, or a disabled, invalid, pressed, selected, expanded or busy control lacks a matching state rule. |
+| `inverted-hierarchy` | A lower heading level or paragraph has a larger explicit font size than a higher heading in the same selector context. |
+
+For a one-off token, check whether the existing scale works at both narrow and wide widths. The difference must be within 10% of the reused value and at most 1px, 0.0625rem, 0.0625em, 0.05 for unitless line heights or 20ms. Plume keeps units separate except for seconds and milliseconds.
+
+For repeated overrides, start with the base component. If the difference serves a distinct purpose, give it one named variant that works in every container. This check compares simple class selectors across files and skips grouped rules, conditional rules, state classes such as `.is-active`, and explicit modifiers such as `.toolbar--compact`.
+
+Spacing, variant and hierarchy comparisons stay within one file and the same enclosing conditions. They follow unambiguous token aliases. Spacing and appearance checks skip grouped defaults. Type comparisons require matching `px` or `rem` units. State checks look for shared selectors across the selected files. They can miss dynamic markup, complex selectors, theme boundaries and styles applied by scripts.
+
+Full JSON reports keep these candidates in `reviews`. Plain `--check` still checks only `findings`. Add `--review` to make new review candidates fail `--check` too. The comparison uses both sides of a pair and ignores line shifts. Older baselines without `reviews` treat every candidate as new.
+
+```sh
+plume design --json > before.json
+# After an edit
+plume design --review --check --baseline before.json
+```
+
+For computed styles, pass a loaded Playwright page to [`review_design(page)`](https://github.com/lbliii/plume/blob/master/docs/browser.md#compare-rendered-designs). This separate step can reveal spacing outliers, competing variants and heading inversions that depend on the viewport or multiple stylesheets.
+
+## Preview a theme
+
+Install the optional visual tools from the Plume checkout and start your app on loopback.
+Use public or synthetic data. The screenshots in the reports and baseline include visible text.
+
+```sh
+uv venv --python 3.14 .venv-visual
+uv pip install --python .venv-visual/bin/python -e '.[visual]'
+.venv-visual/bin/playwright install chromium
+export PLUME="$PWD/.venv-visual/bin/plume"
+```
+
+In the app’s `pyproject.toml`, choose representative screens and a small experiment.
+The palette in the app’s own stylesheet remains the source of truth.
+
+```toml
+[tool.plume.theme]
+widths = [390, 1280]
+height = 844
+schemes = ["light", "dark"]
+
+[tool.plume.theme.pages]
+home = { path = "/", ready = "main h1" }
+account = { path = "/account", scope = ".app", mask = "[data-clock]" }
+
+[tool.plume.theme.preview]
+"--accent" = "#176653"
+"--space-panel" = "1.25rem"
+```
+
+From the app root, run the experiment and open `.plume-theme/preview/index.html`.
+Compare the two views or select **Difference** to highlight changed pixels.
+Each screen runs in a fresh Chromium context. Plume captures the current page, sets existing
+custom properties in memory, then captures the same page again. Closing the browser discards the changes.
+
+```sh
+"$PLUME" theme preview --url http://127.0.0.1:8000
+"$PLUME" theme preview --url http://127.0.0.1:8000 --set='--accent=#394a92'
+"$PLUME" theme preview --url http://127.0.0.1:8000 --theme trial.toml
+```
+
+A trial file contains just the quoted property assignments from the preview table.
+Explicit inputs replace the sample. Repeated `--set` values take precedence over the file.
+To keep a design, edit the corresponding definitions in the app’s existing token source.
+Avoid shipping the experiment as a second stylesheet.
+
+Each page takes a root-relative `path` and optional selectors. Use `ready` for an element
+attached after rendering, `scope` for the element that defines the properties (default `html`),
+and `mask` for genuinely volatile details. A missing ready or mask target fails the run.
+With `frame`, Plume waits and masks inside the first matching iframe and tries the scope
+in both documents. The report lists tokens outside a screen’s scope. A token missing from
+every screen fails the run. A property can exist without changing any visible pixels.
+
+### Check visual regressions
+
+Record from trusted, reviewed sources. Keep the reference independent of the code under test.
+
+```sh
+"$PLUME" theme record --url http://127.0.0.1:8000 --baseline /tmp/reference
+# Change a token in the app, rebuild if needed and restart the local server.
+"$PLUME" theme check --url http://127.0.0.1:8000 --baseline /tmp/reference --json
+```
+
+The default reference is `.plume-theme/baseline/baseline.json`. Save it as a versioned artifact
+for repeatable checks on the same system, architecture, fonts and Chromium version.
+For CI, restore the reviewed artifact before running `check`. Archive the HTML and JSON
+in `.plume-theme/check/` even on failure. Use `--output DIR` to choose a different report folder.
+After reviewing an intentional change, `record --replace` explicitly replaces the reference.
+Recording rejects overrides. Preview and check never update it.
+
+A comparison fails for any changed pixel by default. Set `channel_tolerance = 1` under
+`[tool.plume.theme]` to ignore one level of RGB rounding or use `--max-pixels N` on
+`check` for a per-screen budget. Horizontal overflow above one CSS pixel always fails.
+Exit codes are 0 for success, 1 for a failed visual check and 2 for setup or capture errors.
+Missing baselines, incompatible matrices, failed page loads and unstable captures fail closed.
+
+This covers the selected viewports and initial states. Model additional states as fixture URLs.
+Chromium uses a fixed locale and timezone, reduced motion, disabled screenshot animations and a
+device scale of one. Use local assets and deterministic data. Plume restricts browser requests
+to same-origin HTTP reads and blocks service workers and web sockets. Use trusted pages only.
+Keep interaction and accessibility tests alongside pixel comparisons.
+
 ## Trace a journey
 
 ```sh

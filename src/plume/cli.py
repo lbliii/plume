@@ -87,6 +87,27 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--samples", type=int, default=1, help="cold samples per build with --browser (1 to 9)")
     an.add_argument("--compare", type=Path, help="prior analysis JSON")
     an.add_argument("--budget", type=Path, help="TOML byte limits")
+    theme = sub.add_parser("theme", help="preview CSS tokens and check rendered pages against approved screenshots")
+    theme.add_argument("action", choices=("preview", "record", "check"))
+    theme.add_argument("--url", required=True, help="local HTTP origin of a trusted app")
+    theme.add_argument("--config", type=Path, default=Path("pyproject.toml"))
+    theme.add_argument("--set", dest="changes", action="append", default=[], metavar="NAME=VALUE", help="override a CSS custom property (repeatable)")
+    theme.add_argument("--theme", type=Path, help="TOML file mapping custom properties to experimental values")
+    theme.add_argument("--baseline", type=Path, default=Path(".plume-theme/baseline"), help="approved snapshot directory")
+    theme.add_argument("--output", type=Path, help="report directory (default .plume-theme/ACTION)")
+    theme.add_argument("--replace", action="store_true", help="explicitly replace an existing recording")
+    theme.add_argument("--max-pixels", type=int, default=0, help="allowed changed pixels per screen for check")
+    theme.add_argument("--json", action="store_true", help="emit a machine-readable summary")
+    design = sub.add_parser("design", help="inventory components, CSS tokens and possible design drift")
+    design.add_argument("path", nargs="?", type=Path, default=Path("."))
+    design.add_argument("--include", action="append", default=[], type=Path, help="source file or folder relative to the project (repeatable)")
+    design.add_argument("--json", action="store_true", help="emit the full inventory, including definitions and consumers")
+    design.add_argument("--baseline", type=Path, help="compare with an earlier design JSON report")
+    design.add_argument("--review", action="store_true", help="show design review candidates and include them in --check")
+    mode = design.add_mutually_exclusive_group()
+    mode.add_argument("--focus", help="look up a component or CSS token by exact name")
+    mode.add_argument("--check", action="store_true", help="exit 1 for new findings")
+    mode.add_argument("--check-literals", action="store_true", help="exit 1 for new hardcoded style values only")
     own = sub.add_parser("owners", help="infer CSS and script owners for a public document app")
     own.add_argument("app", type=Path)
     own.add_argument("--out", type=Path, help="stage an editable projection with inferred owners in a fresh directory")
@@ -229,6 +250,16 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "graph":
         from plume.graph import run
+
+        return run(args)
+
+    if args.cmd == "theme":
+        from plume.theme import run
+
+        return run(args)
+
+    if args.cmd == "design":
+        from plume.design import run
 
         return run(args)
 

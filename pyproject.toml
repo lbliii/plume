@@ -21,6 +21,7 @@ knowledge = ["patitas>=0.7.0,<0.8"]
 catalog = ["pyyaml>=6"]
 burrow = ["bengal-chirp>=0.15.3,<0.16"]
 browser = ["playwright>=1.55,<2"]
+visual = ["playwright>=1.55,<2", "pillow>=11"]
 dev = ["pyyaml>=6", "pytest>=8", "hypothesis>=6.100", "httpx>=0.28,<1"]
 stack-test = [
     "bengal-chirp[forms,sessions]>=0.15.3,<0.16",
@@ -28,6 +29,7 @@ stack-test = [
     "patitas[syntax]>=0.7.0,<0.8",
     "rosettes>=0.2.1,<0.3",
     "playwright>=1.55,<2",
+    "pillow>=11",
 ]
 
 [project.scripts]
@@ -37,7 +39,7 @@ plume = "plume.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-plume = ["py.typed", "_graph_ecma.cjs", "_graph_evidence.cjs", "_graph_contracts.cjs", "_graph_policy.cjs", "_graph_portable.cjs", "journeys.html", "analysis.html", "ownership.html", "keep.js", "runtime/*.js", "runtime/*.css", "static/*.js"]
+plume = ["py.typed", "_graph_ecma.cjs", "_graph_evidence.cjs", "_graph_contracts.cjs", "_graph_policy.cjs", "_graph_portable.cjs", "journeys.html", "analysis.html", "ownership.html", "theme.html", "keep.js", "runtime/*.js", "runtime/*.css", "static/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

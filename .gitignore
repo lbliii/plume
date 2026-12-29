@@ -8,3 +8,6 @@ __pycache__/
 
 # Isolated Furatena environment for documentation
 /.publisher/
+
+.plume-theme/
+.venv-visual/
