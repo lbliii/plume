@@ -7,7 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 
 class PreviewServer(ThreadingHTTPServer):
@@ -110,9 +110,14 @@ def check(root):
                 page.goto(base)
                 page.click("button.nav-search-trigger")
                 page.fill("#search-modal input", "masthead")
-                page.click('#search-modal-results a[href*="/docs/review/"]')
-                page.wait_for_url(base + "review/**")
+                # The empty search panel also has a shortcut to Review.
+                # Use the result a reader sees and verify its heading link.
+                page.locator("#search-modal-results").get_by_role(
+                    "option", name=review_title
+                ).click()
+                page.wait_for_url(base + "review/#change-the-masthead")
                 page.wait_for_selector(f'main h1:has-text("{review_title}")')
+                expect(page.locator("main #change-the-masthead")).to_be_in_viewport()
                 page.get_by_role("link", name="trace the chart stylesheet", exact=True).click()
                 page.wait_for_url(base + "delivery/**")
                 page.wait_for_selector('main h1:has-text("Delivery and builds")')
