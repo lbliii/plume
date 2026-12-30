@@ -90,6 +90,8 @@ Open [Plume Studio](site/content/docs/cli.md#edit-a-theme-in-plume-studio) with 
 
 Use [`plume css`](site/content/docs/cli.md#trace-and-edit-css) to trace token dependencies, inspect responsive rules and compile an isolated CSS edit.
 
+Use [`plume theme stress`](site/content/docs/cli.md#stress-test-a-theme) to exercise alternate type, color, spacing and shape settings. Review redundant tokens with `plume css --sprawl`.
+
 Use [`plume theme preview`](site/content/docs/cli.md#preview-a-theme) to compare token changes on local pages. Record reviewed screenshots and run `plume theme check` to catch visual regressions.
 
 Use [`plume design --review`](site/content/docs/cli.md#review-design-consistency) to spot near-duplicate tokens, repeated component overrides, inconsistent spacing, competing variants, missing interaction states and heading size inversions.

@@ -48,7 +48,7 @@ strong, h1 { font-family: var(--display); letter-spacing: var(--tracking) }
 strong { font-size: var(--wordmark); font-style: italic }
 header span, details, #note { font-size: var(--label); color: var(--muted) }
 #result { margin-left: auto; font-weight: var(--weight); color: var(--accent) }
-#result.fail, #stats.fail { color: var(--fail) }
+#result.fail, #stats.fail, #problems, figcaption .fail { color: var(--fail) }
 section { margin: var(--section) 0 var(--gap); justify-content: space-between }
 h1 { font-size: var(--title); font-weight: inherit; line-height: var(--leading) }
 #stats { font-variant-numeric: tabular-nums; color: var(--muted); margin-top: var(--tight) }
@@ -66,9 +66,12 @@ button:disabled { opacity: var(--disabled); cursor: default }
 select { min-width: 0; text-overflow: ellipsis }
 .pager button { font-size: inherit; min-width: var(--target); padding: 0 }
 main { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--gap) }
+main.profiles { grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: auto auto; row-gap: 0 }
 main.single { grid-template-columns: minmax(0,1fr) }
 figure { min-width: 0; overflow: hidden }
 figcaption { padding: var(--inset) var(--gap); justify-content: space-between }
+.profiles figcaption { display: grid; align-content: start; gap: var(--tight) }
+.profiles figure { display: grid; grid-row: span 2; grid-template-rows: subgrid }
 small, pre { font: var(--code); color: var(--muted) }
 .board { background: var(--board); padding: var(--inset); border-top: var(--stroke) solid var(--line); overflow: auto }
 img { display: block; max-width: 100%; height: auto; margin: auto; box-shadow: var(--shadow) }
@@ -78,7 +81,9 @@ details { min-width: 0; max-width: 100% }
 #note { margin-top: var(--inset) }
 [hidden] { display: none }
 @media (max-width: 760px) {
-  main { grid-template-columns: minmax(0,1fr) }
+  main, main.profiles { grid-template-columns: minmax(0,1fr) }
+  main.profiles { row-gap: var(--gap) }
+  .profiles figure { display: block }
   section { margin: var(--gap) 0 0; gap: var(--tight) }
   header { gap: var(--inset); padding: var(--inset) 0 }
   .pager, .controls { width: 100% }
@@ -92,6 +97,7 @@ details { min-width: 0; max-width: 100% }
 <div><h1></h1><p id="stats" aria-live="polite"></p></div>
 </section>
 <details><summary>Token changes</summary><pre></pre></details>
+<p id="problems" hidden></p>
 <nav aria-label="Comparison">
 <div class="pager">
 <button aria-label="Previous screen" id="prev">←</button>
@@ -108,17 +114,32 @@ details { min-width: 0; max-width: 100% }
 <script>
 const $ = s => document.querySelector(s)
 const data = JSON.parse($('#data').textContent)
+const stress = data.action === 'stress'
+if (stress) {
+  // One menu entry per cell, three adjacent captures. Keep the raw report flat.
+  const groups = []
+  for (let i=0; i<data.screens.length; i+=3) {
+    const variants = data.screens.slice(i,i+3)
+    groups.push({...variants[0], variants, failed:variants.some(v=>v.failed)})
+  }
+  data.screens = groups
+  const warnings = []
+  if (data.missing.length) warnings.push('Missing tokens · '+data.missing.join(', '))
+  if (data.ineffective.length) warnings.push('No rendered effect · '+data.ineffective.join(', '))
+  $('#problems').hidden = !warnings.length
+  $('#problems').textContent = warnings.join(' · ')
+}
 const record = data.action === 'record', preview = data.action === 'preview'
 const failed = data.screens.filter(s=>s.failed).length
 const first = data.screens.findIndex(s=>s.failed)
 let mode = record ? 'after' : 'pair'
-const title = record ? 'Baseline recording' : preview ? 'Theme preview' : 'Visual regression'
+const title = stress ? 'Theme stress review' : record ? 'Baseline recording' : preview ? 'Theme preview' : 'Visual regression'
 document.title = data.project + ' · ' + title + ' · Plume'
 $('h1').textContent = title
 $('#project').textContent = data.project[0].toUpperCase()+data.project.slice(1)
-$('#result').textContent = failed ? failed + ' failed' : record ? 'Recorded' : preview ? 'Preview only' : 'Matched'
+$('#result').textContent = failed ? failed + ' failed' : stress ? (data.ok?'Passed':'Check roles') : record ? 'Recorded' : preview ? 'Preview only' : 'Matched'
 $('#result').classList.toggle('fail', !data.ok)
-const props = Object.entries(data.tokens)
+const props = Object.entries(data.tokens||{})
 const impact = data.css?.impact || []
 $('details').hidden = !props.length && !impact.length
 const lines = props.map(([k,v])=>k+': '+v+';')
@@ -134,8 +155,20 @@ if (impact.length) {
     if (item.consumers > item.examples.length) lines.push('  Full list in plume css --impact=' + item.name)
   }
 }
+if (stress && data.sprawl) {
+  const {duplicates,unreferenced,single_use} = data.sprawl
+  $('details').hidden = false
+  $('summary').textContent = 'Token review · '+duplicates.length+' shared values · '+
+      unreferenced.length+' without CSS references · '+single_use.length+' single uses'
+  lines.push('Check script usage, theme scopes and public contracts before consolidating.')
+  for (const group of duplicates) lines.push(group.value+' · '+group.members.map(m=>m.name+' at '+m.at).join(', '))
+  for (const [label, rows] of [['No CSS references', unreferenced], ['Single use', single_use]]) {
+    lines.push('',label)
+    for (const row of rows) lines.push(row.name+' · '+row.at)
+  }
+}
 $('pre').textContent = lines.join('\n')
-$('.controls').hidden = record
+$('.controls').hidden = record || stress
 const menu = $('select')
 data.screens.forEach((s,i)=>menu.add(new Option((s.failed?'! ':'')+(i+1)+' / '+data.screens.length+'   '+s.name+' · '+s.width+' px · '+s.scheme,i)))
 menu.selectedIndex = Math.max(0,first)
@@ -144,6 +177,39 @@ function render(){
   $('#prev').disabled=i===0
   $('#next').disabled=i===menu.length-1
   const stats=[s.path,s.width+' px · '+s.scheme]
+  if(stress) {
+    const main=$('main')
+    main.classList.add('profiles')
+    main.replaceChildren()
+    $('#stats').textContent=stats.join(' · ')
+    $('#note').textContent='Contrast skips uncertain backgrounds. Review artwork and unmeasured text visually.'
+    s.variants.forEach((v,j)=>{
+      const figure=document.createElement('figure'), cap=document.createElement('figcaption')
+      cap.textContent={current:'Current theme',compact:'Compact · monospace',roomy:'Roomy · serif'}[v.profile]
+      const counts=document.createElement('small')
+      counts.textContent=v.measured+' text samples · '+v.uncertain+' skipped · '+v.controls+' focus checks'
+      cap.append(counts)
+      if (v.changed.length) {
+        const effects=document.createElement('p')
+        effects.textContent='Changed · '+v.changed.join(', ')
+        cap.append(effects)
+      }
+      for (const issue of v.issues) {
+        const line=document.createElement('p')
+        line.className='fail'
+        line.textContent=issue.kind+' · '+issue.element+' · '+issue.detail
+        cap.append(line)
+      }
+      const board=document.createElement('div'), img=new Image()
+      board.className='board'
+      img.alt=v.profile+' · '+s.name+' · '+s.scheme
+      img.src='data:image/png;base64,'+data.images[i*3+j]
+      board.append(img)
+      figure.append(cap,board)
+      main.append(figure)
+    })
+    return
+  }
   if(!record) stats.push(s.changed.toLocaleString('en-US')+' pixels changed')
   if(data.channel_tolerance) stats.push('RGB tolerance '+data.channel_tolerance)
   if(s.overflow>1) stats.push(s.overflow+' px horizontal overflow')

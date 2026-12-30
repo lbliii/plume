@@ -101,3 +101,16 @@ def test_cli_scope_embedded_sources_and_safe_emission(tmp_path, capsys):
     (tmp_path / "web/sneaky.css").symlink_to(tmp_path / "mock.css")
     with pytest.raises(ValueError, match="symlink|Symlink"):
         load(tmp_path, include=["web/sneaky.css"])
+
+
+def test_sprawl_distinguishes_roles_from_overrides(tmp_path, capsys):
+    (tmp_path / "palette.css").write_text("""
+        :root { --a: 1rem; --b: 1rem; --c: 1rem; --alias: var(--a); --spare: 8px }
+        .local { --x: 1rem; --y: 1rem !important; padding: var(--b); gap:var(--alias) }
+        @media (width < 400px) { :root { --c: .5rem; } }
+    """)
+    assert main(["css", str(tmp_path), "--sprawl", "--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert [[m["name"] for m in g["members"]] for g in report["duplicates"]] == [["--a", "--b"]]
+    assert {r["name"] for r in report["unreferenced"]} == {"--spare", "--x", "--y"}
+    assert {r["name"] for r in report["single_use"]} == {"--a", "--b", "--alias"}

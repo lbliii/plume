@@ -164,3 +164,68 @@ def test_source_impact_in_preview_and_baseline_comparison(app):
     result = app("check", expected=1)
     assert result["css"]["impact"] == [change]
     assert result["screens"][0]["changed"] > 0
+
+
+def _stress_fixture():
+    with Path("pyproject.toml").open("a") as config:
+        config.write("""
+        [tool.plume.stress]
+        font = ["--face"]
+        spacing = ["--space"]
+        corners = ["--round"]
+        accent = ["--accent"]
+        """)
+    Path("public/index.html").write_text("""<!doctype html>
+        <style>
+        :root { --face: sans-serif; --space: 10px; --round: 5px; --accent: #00456a }
+        body { background: #fff; color: black; font-family: var(--face) }
+        button { border-radius: var(--round); color: var(--accent); background:white; padding:var(--space) }
+        @layer motion { button { transition: color 10s !important } }
+        button:focus-visible { outline: 3px solid blue }
+        </style><div><button>Check now</button></div>""")
+
+
+def test_stress_disposable_report_and_inactive_controls(app):
+    _stress_fixture()
+    app("record")
+    baseline = Path(".plume-theme/baseline/baseline.json")
+    saved = baseline.read_bytes()
+    result = app("stress")
+    assert [r["profile"] for r in result["screens"]] == ["current", "compact", "roomy"]
+    assert all(s["controls"] == 1 for s in result["screens"])
+    assert result["ok"] and baseline.read_bytes() == saved
+    with api.sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={"width": 320, "height": 700})
+        page.goto(Path(result["report"]).resolve().as_uri())
+        assert page.locator("img").count() == 3
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        browser.close()
+    config = Path("pyproject.toml")
+    config.write_text(config.read_text().replace("--accent", "--missing"))
+    failed = app("stress", expected=1)
+    assert failed["missing"] == ["--missing"] and "accent" in failed["ineffective"]
+    assert baseline.read_bytes() == saved
+
+
+def test_stress_catches_regressions_in_the_selected_frame(app):
+    _stress_fixture()
+    config = Path("pyproject.toml")
+    config.write_text(config.read_text().replace('ready = "div"', 'ready = "div", frame = "iframe"'))
+    index = Path("public/index.html")
+    Path("public/frame.html").write_text(index.read_text() + """
+        <style>
+        h1 { font: 12px sans-serif; width: 20px; white-space: nowrap; overflow: hidden }
+        p { color:#aaa; font-size:16px }
+        button:focus-visible { outline:none }
+        </style>
+        <h1>Title</h1><p>This line of body text has low contrast.</p>
+        <div style="width: 500px">Wide content</div>
+    """)
+    index.write_text('<iframe src="/frame.html" width="270"></iframe>')
+    report = app("stress", expected=1)
+    for screen in report["screens"]:
+        assert {issue["kind"] for issue in screen["issues"]} >= {
+            "contrast", "focus", "hierarchy", "overflow", "clipping"
+        }
+    assert app("stress", "--set=--x=red", expected=2)["error"]
