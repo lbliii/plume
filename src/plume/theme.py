@@ -410,6 +410,9 @@ def run(args):
         from plume.studio import serve
 
         return serve(args)
+    if args.generator:
+        print("--generator is only available in Studio", file=sys.stderr)
+        return 2
     try:
         with sync_playwright() as pw:
             report = _run(args, pw)

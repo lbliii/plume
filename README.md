@@ -86,7 +86,7 @@ The [application graph](https://lbliii.github.io/plume/docs/graph/) follows a fi
 From a source checkout, try `plume design site/fieldnotes --focus elevation`.
 It shows the component signature, an example call and the page that uses it.
 [Inspect CSS tokens and flag hardcoded styles](site/content/docs/cli.md#find-a-component-or-style-token).
-Open [Plume Studio](site/content/docs/cli.md#edit-a-theme-in-plume-studio) with `plume theme studio --url http://127.0.0.1:8000` to inspect an element, edit its tokens and review a local patch across configured screens.
+Open [Plume Studio](site/content/docs/cli.md#edit-a-theme-in-plume-studio) with `plume theme studio --url http://127.0.0.1:8000` to [explore three designs from a brief](site/content/docs/cli.md#design-from-a-brief), inspect elements, edit tokens and review a local patch across configured screens.
 
 Use [`plume css`](site/content/docs/cli.md#trace-and-edit-css) to trace token dependencies, inspect responsive rules and compile an isolated CSS edit.
 

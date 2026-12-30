@@ -21,7 +21,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;font:var(--body);color:var(--ink);background:var(--paper)}
-button,input,select{font:inherit;color:inherit;min-width:0;border:var(--hair) solid var(--line);background:var(--paper);border-radius:var(--r);padding:var(--space) var(--inset)}
+button,input,select,textarea{font:inherit;color:inherit;min-width:0;border:var(--hair) solid var(--line);background:var(--paper);border-radius:var(--r);padding:var(--space) var(--inset)}
 button,select{cursor:pointer;font-size:var(--label);font-weight:var(--medium)}
 button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sm);white-space:nowrap}
 button:hover:not(:disabled),select:hover{background:var(--soft);border-color:var(--muted)}
@@ -62,6 +62,9 @@ nav{gap:0;border-bottom:var(--hair) solid var(--line);padding:0 var(--gap)}
 nav button{padding:var(--pad) var(--space);border:0;border-bottom:var(--ring) solid transparent;border-radius:0;background:transparent;flex:1;color:var(--muted)}
 nav button[aria-pressed=true]{color:var(--green);border-bottom-color:var(--green);font-weight:var(--strong)}
 .panel{padding:var(--section) var(--pad);border-bottom:var(--hair) solid var(--line);display:grid;gap:var(--inset)}
+#briefDialog{width:min(520px,95vw)}
+#briefDialog textarea{width:100%;resize:vertical}
+#briefError{color:var(--warn);overflow-wrap:anywhere}
 #preset,#search,.wide{width:100%}
 #preset{color:var(--green);background:var(--wash);border-color:transparent}
 #search{font-size:var(--label);background:var(--soft)}
@@ -136,6 +139,7 @@ dialog .actions{bottom:0;padding:var(--pad);border-top:var(--hair) solid var(--l
 <details><summary>Matching declarations</summary><pre id="matches"></pre></details>
 </div>
 <div class="panel" id="tools">
+<button id="explore" disabled>Design from a brief…</button>
 <select id="preset" aria-label="Try a direction">
 <option value="">Try a direction…</option>
 <option value="sample">Project palette</option>
@@ -156,6 +160,21 @@ dialog .actions{bottom:0;padding:var(--pad);border-top:var(--hair) solid var(--l
 <div id="list"></div>
 </aside>
 </main>
+<dialog id="briefDialog" aria-labelledby="briefTitle">
+<header><h2 id="briefTitle" class="grow">Design from a brief</h2><button id="dismiss">Close</button></header>
+<div class="panel">
+<label for="brief">What would you like to change?</label>
+<textarea id="brief" rows="3" maxlength="2000" placeholder="Warmer surfaces, more space for prose, sharper corners"></textarea>
+<small id="privacy"></small>
+<button id="prepare">Prepare prompt</button>
+<label for="prompt" id="promptLabel" hidden>Copy this prompt into your assistant</label>
+<textarea id="prompt" rows="4" readonly hidden></textarea>
+<label for="reply" id="replyLabel">Paste the three directions as JSON</label>
+<textarea id="reply" rows="3" spellcheck="false"></textarea>
+<small role="alert" id="briefError" hidden></small>
+<button class="primary" id="generate">Load directions</button>
+</div>
+</dialog>
 <dialog id="modal">
 <header><h2 class="grow">Review changes</h2><button id="close">Close</button></header>
 <div id="reviewBody" role="status"></div>
@@ -443,8 +462,63 @@ $('reset').onclick = () => {
   commit({})
   choose(chosen)
 }
+let proposals = []
+const group = node('optgroup')
+group.label = 'From your brief'
+$('explore').onclick = () => {
+  $('briefDialog').showModal()
+  $('brief').focus()
+}
+$('dismiss').onclick = () => $('briefDialog').close()
+$('brief').oninput = () => {
+  $('promptLabel').hidden = $('prompt').hidden = true
+  $('reply').value = ''
+}
+async function explore(action) {
+  const button = action === 'prompt' ? $('prepare') : $('generate')
+  const label = button.textContent
+  $('briefError').hidden = true
+  for (const control of $('briefDialog').querySelectorAll('button,textarea'))
+    control.disabled = true
+  button.textContent = 'Working…'
+  $('briefDialog').oncancel = (event) => event.preventDefault()
+  try {
+    const result = await call(action, {
+      cell, edits, brief: $('brief').value, response: $('reply').value,
+    })
+    if (action === 'prompt') {
+      $('promptLabel').hidden = $('prompt').hidden = false
+      $('prompt').value = result.prompt
+      $('prompt').disabled = false
+      $('prompt').focus()
+      $('prompt').select()
+      return
+    }
+    proposals = result
+    group.replaceChildren(...result.map((d, i) => new Option(d.name, 'brief-' + i)))
+    $('preset').insertBefore(group, $('preset').children[1])
+    $('briefDialog').close()
+    $('preset').value = 'brief-0'
+    $('preset').dispatchEvent(new Event('change'))
+  } catch (error) {
+    $('briefError').textContent = error.message
+    $('briefError').hidden = false
+  } finally {
+    for (const control of $('briefDialog').querySelectorAll('button,textarea'))
+      control.disabled = false
+    button.textContent = label
+    $('briefDialog').oncancel = null
+  }
+}
+$('prepare').onclick = () => explore('prompt')
+$('generate').onclick = () => explore('directions')
 $('preset').onchange = (e) => {
   const key = e.target.value
+  if (key.startsWith('brief-')) {
+    commit({ ...proposals[Number(key.slice(6))].edits })
+    choose(chosen)
+    return
+  }
   e.target.value = ''
   if (!key) return
   const next = { ...edits }
@@ -489,6 +563,7 @@ $('pin').onclick = () => {
 async function render(point, scroll) {
   const version = ++revision
   const count = Object.keys(edits).length
+  $('explore').disabled = true
   $('pin').disabled = true
   $('review').disabled = true
   $('review').textContent = count ? 'Review ' + count : 'Review'
@@ -504,6 +579,9 @@ async function render(point, scroll) {
       baseline = png(result.original)
       pin(null)
     }
+    $('explore').disabled = false
+    $('preset').value = proposals.reduce((key, d, i) =>
+      JSON.stringify(edits) === JSON.stringify(d.edits) ? 'brief-' + i : key, '')
     $('pin').disabled = !count && !pinned
     $('image').src = png(result.image)
     $('surface').hidden = false
@@ -647,6 +725,13 @@ $('apply').onclick = async () => {
 }
 async function init() {
   data = await call('catalog')
+  $('privacy').textContent = data.generator
+    ? 'Your configured generator receives this brief and the editable palette for this screen.'
+    : 'Nothing is sent automatically. The prompt includes the editable palette for this screen.'
+  if (data.generator) {
+    $('prepare').hidden = $('replyLabel').hidden = $('reply').hidden = true
+    $('generate').textContent = 'Generate three directions'
+  }
   matrix = data.matrix
   $('project').textContent = matrix.project
   for (const name of Object.keys(matrix.pages)) $('page').add(new Option(name, name))
