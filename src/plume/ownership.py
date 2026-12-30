@@ -39,6 +39,32 @@ class _Markers(HTMLParser):
                 self.names.add("[" + name + "]")
 
 
+def selector_groups(tokens, reasons):
+    # A comma is a disjunction. Each branch needs a positive, exclusive
+    # marker. Never take anchors from :not(), :has(), :is() or strings.
+    group = set()
+    for i, token in enumerate(tokens):
+        if token.type == "literal" and token.value == ",":
+            yield group
+            group = set()
+        elif (
+            token.type == "literal"
+            and token.value == "."
+            and i + 1 < len(tokens)
+            and tokens[i + 1].type == "ident"
+        ):
+            group.add("." + tokens[i + 1].value)
+        elif token.type == "hash" and token.is_identifier:
+            group.add("#" + token.value)
+        elif token.type == "[] block":
+            parts = [t for t in token.content if t.type not in ("whitespace", "comment")]
+            if parts and parts[0].type == "ident" and parts[0].value.startswith("data-"):
+                group.add("[" + parts[0].value + "]")
+        elif token.type == "error":
+            reasons.add("invalid-selector")
+    yield group
+
+
 class _Evidence:
     def __init__(self, tree, urls):
         deps = component_graph(tree)
@@ -91,29 +117,8 @@ class _Unit:
     guards: int = 0
 
     def selector(self, tokens, evidence):
-        # A comma is a disjunction. Each branch needs a positive, exclusive
-        # marker. Never take anchors from :not(), :has(), :is() or strings.
-        group = set()
-        for i, token in enumerate(tokens):
-            if token.type == "literal" and token.value == ",":
-                self.branch(group, evidence)
-                group = set()
-            elif (
-                token.type == "literal"
-                and token.value == "."
-                and i + 1 < len(tokens)
-                and tokens[i + 1].type == "ident"
-            ):
-                group.add("." + tokens[i + 1].value)
-            elif token.type == "hash" and token.is_identifier:
-                group.add("#" + token.value)
-            elif token.type == "[] block":
-                parts = [t for t in token.content if t.type not in ("whitespace", "comment")]
-                if parts and parts[0].type == "ident" and parts[0].value.startswith("data-"):
-                    group.add("[" + parts[0].value + "]")
-            elif token.type == "error":
-                self.reasons.add("invalid-selector")
-        self.branch(group, evidence)
+        for group in selector_groups(tokens, self.reasons):
+            self.branch(group, evidence)
 
     def branch(self, group, evidence):
         choices = evidence.match(group)

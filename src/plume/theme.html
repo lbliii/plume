@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Plume · Theme review</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #162e2a;
+  --muted: #50635d;
+  --line: #d1dcd7;
+  --paper: #f5f7f5;
+  --surface: white;
+  --board: #e6ebe8;
+  --accent: #00664f;
+  --fail: #ab1640;
+  --shadow: 0 2px 8px #142c2414;
+  --radius: 9px;
+  --stroke: 1px;
+  --ring: 3px;
+  --disabled: .5;
+  --tight: .375rem;
+  --inset: .75rem;
+  --gap: 1rem;
+  --section: 1.5rem;
+  --pad: clamp(14px, 3vw, 52px);
+  --target: 44px;
+  --body: 1rem/1.5 system-ui, sans-serif;
+  --display: Georgia, serif;
+  --code: .8125rem/1.6 ui-monospace, monospace;
+  --label: .875rem;
+  --weight: 600;
+  --wordmark: 1.5rem;
+  --title: clamp(1.75rem, 3vw, 2.75rem);
+  --leading: 1.15;
+  --tracking: -.03em;
+  font: var(--body);
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box }
+body, h1, p, figure { margin: 0 }
+body { max-width: 1840px; margin: auto; padding: 0 var(--pad) var(--section); overflow-wrap: anywhere }
+header, nav, section, figcaption, .controls, .pager { display: flex; align-items: center; flex-wrap: wrap; gap: var(--gap) }
+header { padding: var(--gap) 0; border-bottom: var(--stroke) solid var(--line) }
+strong, h1 { font-family: var(--display); letter-spacing: var(--tracking) }
+strong { font-size: var(--wordmark); font-style: italic }
+header span, details, #note { font-size: var(--label); color: var(--muted) }
+#result { margin-left: auto; font-weight: var(--weight); color: var(--accent) }
+#result.fail, #stats.fail { color: var(--fail) }
+section { margin: var(--section) 0 var(--gap); justify-content: space-between }
+h1 { font-size: var(--title); font-weight: inherit; line-height: var(--leading) }
+#stats { font-variant-numeric: tabular-nums; color: var(--muted); margin-top: var(--tight) }
+nav { justify-content: space-between; padding: var(--inset) 0 }
+button, select, summary, figcaption { font-family: inherit; font-size: var(--label); font-weight: var(--weight); color: inherit }
+button, select, summary { min-height: var(--target); cursor: pointer }
+button, select, figure { background: var(--surface); border: var(--stroke) solid var(--line); border-radius: var(--radius) }
+button, select { padding: 0 var(--inset); max-width: 100% }
+button:hover, select:hover { border-color: var(--accent) }
+button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--surface) }
+button:disabled { opacity: var(--disabled); cursor: default }
+:focus-visible { outline: var(--ring) solid var(--accent); outline-offset: var(--ring) }
+.pager, .controls { gap: var(--tight) }
+.pager { min-width: 0; flex-wrap: nowrap }
+select { min-width: 0; text-overflow: ellipsis }
+.pager button { font-size: inherit; min-width: var(--target); padding: 0 }
+main { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--gap) }
+main.single { grid-template-columns: minmax(0,1fr) }
+figure { min-width: 0; overflow: hidden }
+figcaption { padding: var(--inset) var(--gap); justify-content: space-between }
+small, pre { font: var(--code); color: var(--muted) }
+.board { background: var(--board); padding: var(--inset); border-top: var(--stroke) solid var(--line); overflow: auto }
+img { display: block; max-width: 100%; height: auto; margin: auto; box-shadow: var(--shadow) }
+summary { color: var(--accent); padding: var(--inset) 0 }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+details { min-width: 0; max-width: 100% }
+#note { margin-top: var(--inset) }
+[hidden] { display: none }
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0,1fr) }
+  section { margin: var(--gap) 0 0; gap: var(--tight) }
+  header { gap: var(--inset); padding: var(--inset) 0 }
+  .pager, .controls { width: 100% }
+  .controls button { flex: 1 0 40%; padding: 0 var(--tight) }
+  select { flex: 1 }
+  nav { gap: var(--inset) }
+}
+</style>
+<header><strong>Plume</strong><span id="project"></span><span id="result"></span></header>
+<section>
+<div><h1></h1><p id="stats" aria-live="polite"></p></div>
+</section>
+<details><summary>Token changes</summary><pre></pre></details>
+<nav aria-label="Comparison">
+<div class="pager">
+<button aria-label="Previous screen" id="prev">←</button>
+<select aria-label="Screen"></select>
+<button aria-label="Next screen" id="next">→</button>
+</div>
+<div class="controls" role="group" aria-label="View">
+<button id="pair">Compare</button><button id="before">Before</button><button id="after">After</button><button id="diff">Difference</button>
+</div>
+</nav>
+<main></main>
+<p id="note"></p>
+<script type="application/json" id="data">__PLUME_DATA__</script>
+<script>
+const $ = s => document.querySelector(s)
+const data = JSON.parse($('#data').textContent)
+const record = data.action === 'record', preview = data.action === 'preview'
+const failed = data.screens.filter(s=>s.failed).length
+const first = data.screens.findIndex(s=>s.failed)
+let mode = record ? 'after' : 'pair'
+const title = record ? 'Baseline recording' : preview ? 'Theme preview' : 'Visual regression'
+document.title = data.project + ' · ' + title + ' · Plume'
+$('h1').textContent = title
+$('#project').textContent = data.project[0].toUpperCase()+data.project.slice(1)
+$('#result').textContent = failed ? failed + ' failed' : record ? 'Recorded' : preview ? 'Preview only' : 'Matched'
+$('#result').classList.toggle('fail', !data.ok)
+const props = Object.entries(data.tokens)
+const impact = data.css?.impact || []
+$('details').hidden = !props.length && !impact.length
+const lines = props.map(([k,v])=>k+': '+v+';')
+if (impact.length) {
+  $('summary').textContent = 'Token changes and possible CSS impact (' + impact.length + ')'
+  for (const item of impact) {
+    lines.push(item.name + ' · ' + item.consumers + ' possible consumers')
+    for (const at of item.definitions) lines.push('  Defined at ' + at)
+    for (const row of item.examples) {
+      lines.push('  ' + [...row.via,row.property].join(' → ') + '  ' +
+        [...row.conditions,...row.selectors].join(' ') + '  ' + row.at)
+    }
+    if (item.consumers > item.examples.length) lines.push('  Full list in plume css --impact=' + item.name)
+  }
+}
+$('pre').textContent = lines.join('\n')
+$('.controls').hidden = record
+const menu = $('select')
+data.screens.forEach((s,i)=>menu.add(new Option((s.failed?'! ':'')+(i+1)+' / '+data.screens.length+'   '+s.name+' · '+s.width+' px · '+s.scheme,i)))
+menu.selectedIndex = Math.max(0,first)
+function render(){
+  const i=menu.selectedIndex, s=data.screens[i], shots=data.images[i]
+  $('#prev').disabled=i===0
+  $('#next').disabled=i===menu.length-1
+  const stats=[s.path,s.width+' px · '+s.scheme]
+  if(!record) stats.push(s.changed.toLocaleString('en-US')+' pixels changed')
+  if(data.channel_tolerance) stats.push('RGB tolerance '+data.channel_tolerance)
+  if(s.overflow>1) stats.push(s.overflow+' px horizontal overflow')
+  $('#stats').textContent=stats.join(' · ')
+  $('#stats').classList.toggle('fail',s.failed)
+  const labels={before:preview?'Current':'Baseline', after:record?'Captured':preview?'Preview':'Current',diff:'Changed pixels'}
+  $('#before').textContent = labels.before
+  $('#after').textContent = labels.after
+  for(const button of document.querySelectorAll('.controls button')) button.setAttribute('aria-pressed',String(button.id===mode))
+  const main=$('main')
+  main.classList.toggle('single', mode!=='pair')
+  main.replaceChildren()
+  for(const key of mode==='pair'?['before','after']:[mode]){
+    const figure=document.createElement('figure'), cap=document.createElement('figcaption'), size=document.createElement('small')
+    cap.textContent=labels[key]
+    size.textContent=s.width+' × '+s.height
+    cap.append(size)
+    const board=document.createElement('div'), img=new Image()
+    board.className='board'
+    img.alt=labels[key]+' · '+s.name+' · '+s.scheme
+    img.src='data:image/png;base64,'+(shots[key]||shots.after)
+    board.append(img)
+    figure.append(cap,board)
+    main.append(figure)
+  }
+  const missing=props.filter(([k])=>!s.applied.includes(k)).map(([k])=>k)
+  $('#note').textContent = mode==='diff' ? (s.changed?'Red marks pixels that changed.':'No pixels changed on this screen.') :
+      missing.length ? 'Outside this screen’s scope · '+missing.join(', ') :
+      preview?'Temporary changes only. App styles and saved screenshots are unchanged.':
+      record?(failed?'Recording rejected. Baseline unchanged.':'These captures are the reference for future checks.') :
+      'Allowed difference per screen · '+data.max_pixels+' pixels'
+}
+$('#next').onclick=()=>{menu.selectedIndex++;render()}
+$('#prev').onclick=()=>{menu.selectedIndex--;render()}
+menu.onchange=render
+for(const button of document.querySelectorAll('.controls button')) button.onclick=()=>{mode=button.id;render()}
+render()
+</script>
+</html>

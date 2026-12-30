@@ -1,0 +1,166 @@
+"""Exercise disposable previews, offline reports and baseline protection through the CLI."""
+
+import json
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+import pytest
+
+from plume.cli import main
+from plume.theme import _origin
+
+api = pytest.importorskip("playwright.sync_api")
+pytest.importorskip("PIL")
+
+
+@pytest.fixture
+def app(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    public = tmp_path / "public"
+    public.mkdir()
+    (public / "index.html").write_text("""
+        <!doctype html><style>
+        :root { --ink:#234; --width:20px }
+        body { margin:0 }
+        div { width:var(--width); height:10px; background:var(--ink) }
+        </style><div></div>
+    """)
+    Path("pyproject.toml").write_text("""
+        [project]
+        name = "Sample"
+        [tool.plume.theme]
+        widths = [320]
+        height = 240
+        [tool.plume.theme.pages]
+        example = { path = "/", ready = "div" }
+        [tool.plume.theme.preview]
+        "--ink" = "#abc"
+    """)
+    handler = partial(SimpleHTTPRequestHandler, directory=public)
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+
+            def cli(action, *args, expected=0):
+                url = f"http://127.0.0.1:{server.server_port}"
+                code = main(["theme", action, "--url", url, "--json", *args])
+                report = json.loads(capsys.readouterr().out)
+                assert code == expected, report
+                return report
+
+            yield cli
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_preview_experiments_and_report_are_disposable(app):
+    report = app("preview")
+    assert report["screens"][0]["changed"] == 200
+    assert not Path(".plume-theme/baseline").exists()
+    assert "--ink:#234" in Path("public/index.html").read_text()
+    with api.sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={"width": 320, "height": 700})
+        page.goto(Path(report["report"]).resolve().as_uri())
+        assert page.locator("img").count() == 2
+        page.get_by_role("button", name="Difference").click()
+        assert page.locator("img").count() == 1
+        assert page.locator("img").evaluate("img => img.complete && img.naturalWidth === 320")
+        assert page.evaluate("document.body.scrollWidth === innerWidth")
+        browser.close()
+    assert "Unknown" in app("preview", "--set=--typo=red", expected=2)["error"]
+    assert "plain CSS" in app("preview", "--set=--ink=red;color:blue", expected=2)["error"]
+
+
+def test_change_fails_until_explicitly_replaced(app):
+    app("record")
+    baseline = Path(".plume-theme/baseline/baseline.json")
+    original = baseline.read_bytes()
+    assert app("check")["screens"][0]["changed"] == 0
+    Path("trial.toml").write_text('"--ink" = "#abcdef"')
+    assert app("check", "--theme", "trial.toml", expected=1)["screens"][0]["changed"] == 200
+    assert app("check", "--set=--ink=red", "--max-pixels", "200")["ok"]
+    app("record", "--replace", "--set=--ink=red", expected=2)
+    public = Path("public/index.html")
+    source = public.read_text()
+    public.write_text(source.replace("20px", "400px"))
+    assert app("record", "--replace", expected=1)["screens"][0]["overflow"] == 80
+    assert baseline.read_bytes() == original
+    public.write_text(source.replace("#234", "blue"))
+    app("check", expected=1)
+    app("record", expected=2)
+    assert baseline.read_bytes() == original
+    app("record", "--replace")
+    assert baseline.read_bytes() != original
+    app("check")
+
+
+def test_matrix_and_missing_baseline_fail_closed(app):
+    app("check", expected=2)
+    app("record")
+    config = Path("pyproject.toml")
+    config.write_text(config.read_text().replace("320", "360"))
+    assert "incompatible" in app("check", expected=2)["error"]
+    config.write_text(config.read_text().replace('"/"', '"//other.test"'))
+    app("preview", expected=2)
+
+
+def test_scoped_frame_mask_and_channel_tolerance(app):
+    config = Path("pyproject.toml")
+    config.write_text(
+        config.read_text()
+        .replace("height = 240", "height = 240\nchannel_tolerance = 1")
+        .replace('ready = "div"', 'ready = "div", frame = "iframe", scope = "body", mask = "span"')
+    )
+    Path("public/index.html").write_text('<iframe src="/frame.html"></iframe>')
+    Path("public/frame.html").write_text("""
+        <style>body {--ink:#111} div {width:20px;height:10px;background:var(--ink)}
+        span {display:block;width:10px;height:10px}</style>
+        <div><span></span></div>
+    """)
+    assert app("preview", "--set=--ink=#121111")["screens"][0]["changed"] == 0
+    assert app("preview", "--set=--ink=#131111")["screens"][0]["changed"] == 100
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.org",
+        "file:///etc",
+        "http://localhost@other.com",
+        "http://127.0.0.1:9000/path",
+        "http://localhost?x",
+    ],
+)
+def test_local_origins_only(url):
+    with pytest.raises(ValueError):
+        _origin(url)
+
+
+def test_review_surface_uses_shared_styles():
+    from importlib.resources import files
+    from plume.design import inventory
+
+    path = Path(str(files("plume").joinpath("theme.html")))
+    result = inventory(path.parent, include=[Path("theme.html")])
+    assert not result["errors"] and not result["findings"] and not result["reviews"]
+
+
+def test_source_impact_in_preview_and_baseline_comparison(app):
+    with Path("pyproject.toml").open("a") as config:
+        config.write('\n[tool.plume.design]\ninclude = ["public"]\n')
+    preview = app("preview")
+    change, = preview["css"]["impact"]
+    assert change["name"] == "--ink" and change["consumers"] == 1
+    assert change["examples"][0]["property"] == "background"
+    app("record")
+    assert app("check")["css"]["impact"] == []
+    page = Path("public/index.html")
+    page.write_text(page.read_text().replace("#234", "#987"))
+    result = app("check", expected=1)
+    assert result["css"]["impact"] == [change]
+    assert result["screens"][0]["changed"] > 0

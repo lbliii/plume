@@ -81,6 +81,19 @@ Use [Chirp](https://lbliii.github.io/plume/docs/hosting/) for form submissions, 
 
 The [application graph](https://lbliii.github.io/plume/docs/graph/) follows a field from its declaration to the pages and live updates that use it. The graph command ships with Plume 0.4.0 and later.
 
+## Find a component before writing one
+
+From a source checkout, try `plume design site/fieldnotes --focus elevation`.
+It shows the component signature, an example call and the page that uses it.
+[Inspect CSS tokens and flag hardcoded styles](site/content/docs/cli.md#find-a-component-or-style-token).
+Open [Plume Studio](site/content/docs/cli.md#edit-a-theme-in-plume-studio) with `plume theme studio --url http://127.0.0.1:8000` to inspect an element, edit its tokens and review a local patch across configured screens.
+
+Use [`plume css`](site/content/docs/cli.md#trace-and-edit-css) to trace token dependencies, inspect responsive rules and compile an isolated CSS edit.
+
+Use [`plume theme preview`](site/content/docs/cli.md#preview-a-theme) to compare token changes on local pages. Record reviewed screenshots and run `plume theme check` to catch visual regressions.
+
+Use [`plume design --review`](site/content/docs/cli.md#review-design-consistency) to spot near-duplicate tokens, repeated component overrides, inconsistent spacing, competing variants, missing interaction states and heading size inversions.
+
 ## Check a rendered page
 
 [Trace a reader’s path through the site](https://lbliii.github.io/plume/docs/cli/#trace-a-journey) or [check what a visitor can see and click in a browser](https://github.com/lbliii/plume/blob/master/docs/browser.md).

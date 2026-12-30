@@ -1,0 +1,101 @@
+name: Plume visual review
+
+on:
+  workflow_call:
+    inputs:
+      python:
+        description: App interpreter used with the app's frozen lockfile
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  compare:
+    name: Compare screens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.capture.outputs.verdict }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: plume
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v8.2.0
+        with:
+          python-version: '3.14'
+          enable-cache: false
+      - name: Install one isolated visual runner
+        run: |
+          uv venv --python 3.14 runner
+          uv pip install --python runner/bin/python './plume[visual]' 'playwright==1.66.0'
+          runner/bin/playwright install --with-deps chromium
+      - name: Install both app revisions
+        env:
+          APP_PYTHON: ${{ inputs.python }}
+        run: |
+          for dir in base candidate; do
+            (cd "$dir" && uv sync --python "$APP_PYTHON" --frozen --group dev)
+          done
+      - name: Capture the base and compare the proposed merge
+        id: capture
+        env:
+          APP_PYTHON: ${{ inputs.python }}
+          PLUME: ${{ github.workspace }}/runner/bin/plume
+        run: runner/bin/python -I plume/.github/scripts/theme_compare.py base candidate reports
+      - name: Save the offline review and screen counts
+        id: upload
+        if: ${{ !cancelled() && (steps.capture.outputs.verdict == 'changed' || steps.capture.outcome == 'failure') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: theme-review-${{ github.run_attempt }}
+          path: |
+            reports/index.html
+            reports/report.json
+          retention-days: 14
+          if-no-files-found: error
+
+  review:
+    name: Visual approval
+    needs: compare
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: plume
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Verify approval of this exact report
+        env:
+          CAPTURE: ${{ needs.compare.result }}
+          VERDICT: ${{ needs.compare.outputs.verdict }}
+          ARTIFACT_ID: ${{ needs.compare.outputs.artifact }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I plume/.github/scripts/theme_approval.py

@@ -134,3 +134,59 @@ def test_click_checks_the_same_point_after_focus_moves(page):
     assert not target.get_attribute("title")
     click_stable(target)
     assert target.get_attribute("title") == "activated"
+
+
+def test_design_review_uses_visible_peers_without_activating_them(page):
+    from plume.browser import review_design
+
+    page.set_content("""
+        <style>
+            h1 { font-size: 1rem }
+            h2 { font-size: 2rem }
+            .card { padding: 8px }
+            #odd { padding: 12px }
+            button { color: black; background: white; border: none }
+        </style>
+        <main>
+            <h1 id="title">Title</h1><h2 hidden>Hidden</h2><h2 id="section">Section</h2>
+            <div class="card">A</div><div class="card">B</div><div class="card" id="odd">C</div>
+            <button class="btn" data-variant="quiet">Back</button>
+            <button class="btn" id="primary" data-variant="primary">OK</button>
+            <button class="btn" id="disabled" data-variant="primary" disabled>Save</button>
+        </main>
+    """)
+    page.locator("#primary").focus()
+    rows = review_design(page)
+    assert sorted((row["code"], row["selector"]) for row in rows) == [
+        ("competing-variant", "#primary"),
+        ("inconsistent-spacing", "#odd"),
+        ("inverted-hierarchy", "#section"),
+        ("missing-state", "#disabled"),
+    ]
+    assert rows[0]["related"]["selector"] == "#title"
+    assert rows[0]["values"]["fontSize"] == "32px"
+    assert page.evaluate("document.activeElement.id") == "primary"
+    page.add_style_tag(content="""
+        h1 { font-size: 3rem }
+        #odd { padding: 8px }
+        [data-variant=primary] { background: blue }
+        button:disabled { opacity: 0.5 }
+    """)
+    assert review_design(page) == []
+
+
+def test_design_review_compares_a_modifier_with_default_only_in_its_group(page):
+    from plume.browser import review_design
+
+    page.set_content("""
+        <div>
+            <button class="btn btn-accent" disabled>Check signature</button>
+            <button class="btn" disabled>Clear</button>
+        </div>
+        <aside><button class="btn">Other</button></aside>
+    """)
+    (issue,) = review_design(page)
+    assert issue["code"] == "competing-variant"
+    assert "btn-accent" in issue["reason"]
+    page.add_style_tag(content=".btn-accent { color: navy }")
+    assert not review_design(page)
