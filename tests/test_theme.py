@@ -229,3 +229,65 @@ def test_stress_catches_regressions_in_the_selected_frame(app):
             "contrast", "focus", "hierarchy", "overflow", "clipping"
         }
     assert app("stress", "--set=--x=red", expected=2)["error"]
+
+
+def test_rosettes_wordmark_and_code_corners_under_stress(app):
+    """Reduced Rosettes example, including the fixes from its landing page."""
+    _stress_fixture()
+    index = Path("public/index.html")
+    broken = index.read_text() + """
+        <style>
+        body { background: #231d21; color: #fff5df }
+        h1 { width: 4.04em; font: 64px/.98 var(--face);
+             letter-spacing: -.068em; overflow-wrap: anywhere }
+        .sample { background: #eef3ef }
+        pre { margin: 0; padding: 12px; background: #2e282b;
+              border: 1px solid #544; border-radius: var(--round) }
+        </style>
+        <h1>Rosettes</h1>
+        <div class="sample"><pre><code>def greet():</code></pre></div>
+    """
+    index.write_text(broken)
+    report = app("stress", expected=1)
+    current, compact, roomy = report["screens"]
+    assert not current["issues"]
+    assert [(i["kind"], i["element"]) for i in compact["issues"]] == [("typography", "h1")]
+    assert "Rosettes" in compact["issues"][0]["detail"]
+    assert [(i["kind"], i["element"]) for i in roomy["issues"]] == [("surface", "pre")]
+    assert ".sample" in roomy["issues"][0]["detail"]
+    index.write_text(broken + """
+        <style>
+        h1 { font-size-adjust: ch-width .5 }
+        .sample { background: transparent }
+        </style>
+    """)
+    assert app("stress")["ok"]
+
+
+def test_stress_distinguishes_designed_line_breaks_and_nested_surfaces(app):
+    _stress_fixture()
+    index = Path("public/index.html")
+    index.write_text(index.read_text() + """
+        <style>
+        h2 { width: 5.5ch; font: 20px/1.2 monospace; overflow-wrap: anywhere }
+        section { background:#fc8; }
+        article { height:60px; border-radius:20px; background:#213 }
+        </style>
+        <h2>Short words</h2><h2>Rose<br>ttes</h2><h2>Rose<wbr>ttes</h2>
+        <h2>Rose&shy;ttes</h2><h2>書体の組み合わせ</h2>
+        <h2>OK<span hidden>Invisible</span></h2>
+        <section style="padding:8px"><article></article></section>
+        <section style="background:white"><article></article></section>
+        <section style="border-radius:20px"><article></article></section>
+        <section style="background:#213"><article></article></section>
+        <section style="background:linear-gradient(red,blue)"><article></article></section>
+        <section style="border:2px solid"><article></article></section>
+        <section style="border-radius:50%"><article></article></section>
+    """)
+    assert app("stress")["ok"]
+    index.write_text(index.read_text() + """
+        <h2>Rose<em>ttes</em></h2>
+        <section><article></article></section>
+    """)
+    for screen in app("stress", expected=1)["screens"]:
+        assert {i["kind"] for i in screen["issues"]} == {"typography", "surface"}

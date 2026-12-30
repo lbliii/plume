@@ -337,6 +337,18 @@ Contrast uses solid backgrounds and skips uncertain samples such as gradients. R
 those, pointer interactions and the reading order manually. Use `--json` for the same
 results without images.
 
+Two checks catch layout defects that fit inside the viewport.
+
+- **Typography.** Plume measures the lines occupied by words in headings, including
+  words styled with inline emphasis. The check fails if a word splits across lines,
+  even if only its last letter wraps. Ordinary wrapping between words,
+  explicit break opportunities and automatic hyphenation are allowed. This check
+  covers horizontal Latin, Greek and Cyrillic text.
+- **Surfaces.** When a rounded panel fills a plain wrapper, Plume checks for a
+  visible wedge of the wrapper color between the panel and its surroundings.
+  Remove an unnecessary background or match the corner radii. Inset panels,
+  bordered frames, elliptical corners and complex backgrounds need visual review.
+
 Run `plume css --sprawl` to review same-block duplicate values, single uses and tokens
 without CSS references. The stress report includes this review when CSS sources are
 configured. Keep distinct roles separate even when their current values match. Check

@@ -148,12 +148,112 @@ async ({profile, roles, scope, phase}) => {
     const b = luminance(bg.map((v,i) => fg[i]*fg[3]+v*(1-fg[3]))) + .05;
     return Math.max(a,b) / Math.min(a,b);
   }
+  // A heading can fit its box while the last letter drops to a line of its
+  // own. Measure the painted fragments of words, including inline emphasis.
+  function checkHeading(el) {
+    if (el.closest('[aria-hidden=true]') || cs(el).writingMode !== 'horizontal-tb') return;
+    const runs = [];
+    let text = '';
+    function collect(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        runs.push({node, start:text.length});
+        text += node.data;
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const style = cs(node);
+      if (node.matches('br,wbr,[aria-hidden=true]') || style.hyphens === 'auto' ||
+          style.display === 'none' || style.visibility !== 'visible' || style.clipPath !== 'none') {
+        text += ' ';
+        return;
+      }
+      const boundary = style.display !== 'inline' && style.display !== 'contents';
+      if (boundary) text += ' ';
+      node.childNodes.forEach(collect);
+      if (boundary) text += ' ';
+    }
+    collect(el);
+    const range = document.createRange();
+    // Restrict this heuristic to alphabetic scripts with space-delimited words.
+    // Soft hyphens, explicit breaks and punctuation terminate a run.
+    for (const match of text.matchAll(/[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Mark}]{2,}/gu)) {
+      const word = match[0], end = match.index + word.length;
+      if (text[match.index - 1] === '\u00ad' || text[end] === '\u00ad') continue;
+      let first;
+      for (const {node, start} of runs) {
+        if (start >= end) break;
+        if (start + node.length <= match.index) continue;
+        range.setStart(node, Math.max(0, match.index - start));
+        range.setEnd(node, Math.min(node.length, end - start));
+        for (const r of range.getClientRects()) {
+          if (!r.width || !r.height) continue;
+          first ??= r;
+          if (Math.abs(r.top - first.top) > .65 * Math.max(first.height, r.height)) {
+            flag('typography', el, 'Heading breaks inside “' + word.slice(0,60) + '”');
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  // Only consider edge-to-edge boxes. With an inset, border or separate
+  // content the outer surface may be a deliberate frame.
+  function solid(el) {
+    const s = cs(el);
+    if (s.backgroundImage !== 'none' || s.opacity !== '1' || s.filter !== 'none' ||
+        s.mixBlendMode !== 'normal' || s.backdropFilter !== 'none') return null;
+    return rgba(s.backgroundColor);
+  }
+  function cornerInset(value, box) {
+    // Distance to a circular corner along the 45 degree diagonal. Ignore
+    // elliptical and unresolved radii rather than assuming a circle.
+    if (!/^[\d.]+px$/.test(value)) return NaN;
+    return Math.min(parseFloat(value), box.width / 2, box.height / 2) * (1 - Math.SQRT1_2);
+  }
+  function checkSurface(el, s) {
+    const parent = el.parentElement;
+    if (parent === document.body || parent.childElementCount !== 1 ||
+        s.borderRadius === '0px' || el.closest('[aria-hidden=true]')) return;
+    const outer = cs(parent);
+    if (outer.borderWidth !== '0px' || outer.padding !== '0px' ||
+        [...parent.childNodes].some(n => n.nodeType === 3 && n.data.trim())) return;
+    const box = el.getBoundingClientRect(), wrapper = parent.getBoundingClientRect();
+    if (['left','top','bottom','right'].some(k => Math.abs(box[k] - wrapper[k]) > 1)) return;
+    const inner = solid(el), rim = solid(parent);
+    if (inner?.[3] !== 1 || rim?.[3] !== 1) return;
+    let behind;
+    for (let node = parent.parentElement; node; node = node.parentElement) {
+      behind = solid(node);
+      if (!behind || behind[3]) break;
+    }
+    if (behind?.[3] === 0 && window === window.top && cs(root).colorScheme === 'normal')
+      behind = [1,1,1,1];
+    if (behind?.[3] !== 1) return;
+    // Require a visible color step on both sides of the stray corner.
+    const distinct = color => Math.max(...color.map((c,i) => Math.abs(c - rim[i]))) > .15;
+    if (!distinct(inner) || !distinct(behind)) return;
+    for (const corner of ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft']) {
+      const key = 'border' + corner + 'Radius';
+      // Exclude subpixel rounding and antialiasing at the edge.
+      if (cornerInset(s[key], box) - cornerInset(outer[key], wrapper) >= 2) {
+        flag('surface', el, label(parent) + ' shows through rounded corners (' +
+          outer[key] + ' outside, ' + s[key] + ' inside)');
+        return;
+      }
+    }
+  }
+
   let measured = 0, uncertain = 0;
   const headings = [], paragraphs = [];
   for (const el of document.body.querySelectorAll('*')) {
     if (!visible(el)) continue;
     const s = cs(el);
-    if (el.matches('h1,h2,h3,[role=heading]')) headings.push(el);
+    if (el.matches('h1,h2,h3,h4,h5,h6,[role=heading]')) {
+      headings.push(el);
+      checkHeading(el);
+    }
+    checkSurface(el, s);
     if (el.matches('p') && el.textContent.trim().length >= 30) paragraphs.push(el);
     // A clipped body can hide the overflow from document.scrollWidth.
     if (el.matches(controls + ',h1,h2,h3,label,[role=heading]')) {
