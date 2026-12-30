@@ -66,10 +66,12 @@ button:disabled { opacity: var(--disabled); cursor: default }
 select { min-width: 0; text-overflow: ellipsis }
 .pager button { font-size: inherit; min-width: var(--target); padding: 0 }
 main { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--gap) }
-main.profiles { grid-template-columns: repeat(3,minmax(0,1fr)) }
+main.profiles { grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: auto auto; row-gap: 0 }
 main.single { grid-template-columns: minmax(0,1fr) }
 figure { min-width: 0; overflow: hidden }
 figcaption { padding: var(--inset) var(--gap); justify-content: space-between }
+.profiles figcaption { display: grid; align-content: start; gap: var(--tight) }
+.profiles figure { display: grid; grid-row: span 2; grid-template-rows: subgrid }
 small, pre { font: var(--code); color: var(--muted) }
 .board { background: var(--board); padding: var(--inset); border-top: var(--stroke) solid var(--line); overflow: auto }
 img { display: block; max-width: 100%; height: auto; margin: auto; box-shadow: var(--shadow) }
@@ -80,6 +82,8 @@ details { min-width: 0; max-width: 100% }
 [hidden] { display: none }
 @media (max-width: 760px) {
   main, main.profiles { grid-template-columns: minmax(0,1fr) }
+  main.profiles { row-gap: var(--gap) }
+  .profiles figure { display: block }
   section { margin: var(--gap) 0 0; gap: var(--tight) }
   header { gap: var(--inset); padding: var(--inset) 0 }
   .pager, .controls { width: 100% }
@@ -181,8 +185,15 @@ function render(){
     $('#note').textContent='Contrast skips uncertain backgrounds. Review artwork and unmeasured text visually.'
     s.variants.forEach((v,j)=>{
       const figure=document.createElement('figure'), cap=document.createElement('figcaption')
-      cap.textContent=v.profile+' · '+v.measured+' text samples · '+v.uncertain+' skipped · '+v.controls+' focus checks'
-      if (v.changed.length) cap.append(document.createTextNode('Changed · '+v.changed.join(', ')))
+      cap.textContent={current:'Current theme',compact:'Compact · monospace',roomy:'Roomy · serif'}[v.profile]
+      const counts=document.createElement('small')
+      counts.textContent=v.measured+' text samples · '+v.uncertain+' skipped · '+v.controls+' focus checks'
+      cap.append(counts)
+      if (v.changed.length) {
+        const effects=document.createElement('p')
+        effects.textContent='Changed · '+v.changed.join(', ')
+        cap.append(effects)
+      }
       for (const issue of v.issues) {
         const line=document.createElement('p')
         line.className='fail'
