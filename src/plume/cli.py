@@ -99,6 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     theme.add_argument("action", choices=("preview", "record", "check", "studio"))
     theme.add_argument("--port", type=int, default=0, help="loopback port for Studio (default automatic)")
     theme.add_argument("--no-open", action="store_true", help="print the Studio URL without opening it")
+    theme.add_argument("--generator", type=Path, help="trusted Studio executable reading a prompt on stdin and returning JSON")
     theme.add_argument("--url", required=True, help="local HTTP origin of a trusted app")
     theme.add_argument("--config", type=Path, default=Path("pyproject.toml"))
     theme.add_argument("--set", dest="changes", action="append", default=[], metavar="NAME=VALUE", help="override a CSS custom property (repeatable)")

@@ -221,6 +221,43 @@ evidence, especially when templates, inheritance or scripts supply other values.
 Run the normal build and visual checks on the saved source to verify the shipped
 stylesheets. Keep CI approval separate.
 
+### Design from a brief
+
+In **Tokens**, choose **Design from a brief**. Describe the feel and constraints,
+for example “A quiet observatory at night. Give prose more breathing room.
+Keep brass for actions and green for verified results.” Click **Prepare prompt**.
+Inspect the prompt, copy it into your preferred assistant and paste its JSON reply
+into Studio. No model or credentials are required by Plume.
+
+For one-click generation, start Studio with a trusted executable you control.
+
+```sh
+plume theme studio --url http://127.0.0.1:8000 --generator /path/to/theme-assistant
+```
+
+**Generate three directions** passes the brief and editable palette to that program
+as UTF-8 text on standard input. The executable runs with your account, environment
+and working directory. Choose one you trust with the project and check where it
+sends data. Plume never reads a command from app configuration or browser input.
+The generator has 90 seconds to return only a JSON array on standard output,
+for example for a project with `--paper` and `--gap`.
+
+```json
+[
+  {"name":"Vellum","tokens":{"--paper":"#fff9ec","--gap":"1.25rem"}},
+  {"name":"Porcelain","tokens":{"--paper":"#f8fbff","--gap":"1.5rem"}},
+  {"name":"Graphite","tokens":{"--paper":"#e6e6e6","--gap":"0.9rem"}}
+]
+```
+
+Studio offers unambiguous active hex colors, hex `light-dark()` pairs and
+simple numeric tokens. Keep units intact. Aliases and compound expressions
+stay in the source. If any option fails validation the draft stays unchanged.
+The first direction opens in preview. Use **Pin view**, then switch in the
+direction menu to compare. Each starts from the same draft. Switching replaces
+later adjustments, which you can recover with **Undo**. Check real text contrast,
+responsive layout and interaction states before applying a patch.
+
 ## Preview a theme
 
 Install the optional visual tools from the Plume checkout and start your app on loopback.

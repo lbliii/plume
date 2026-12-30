@@ -174,3 +174,39 @@ def test_reject_overflow_and_stale_review(studio):
     with pytest.raises(ValueError, match="changed on disk"):
         request({"action": "apply", **args})
     assert source.read_text() == "/* someone else's edits */"
+
+
+def test_brief_uses_current_draft_and_switches_without_stacking(studio):
+    import json
+
+    page, source, _request = studio
+    original = source.read_bytes()
+    page.select_option("#preset", "sample")
+    page.locator("#explore").click()
+    page.fill("#brief", "Precise and quiet")
+    page.click("#prepare")
+    page.locator("#prompt").wait_for()
+    text = page.input_value("#prompt")
+    assert "Precise and quiet" in text
+    assert json.loads(text.split("Palette: ")[1]) == {"--ink": "#112233", "--space": "18px"}
+    page.fill("#reply", "invalid")
+    page.click("#generate")
+    page.locator("#briefError").wait_for()
+    page.fill("#reply", json.dumps([
+        {"name": "Ocean", "tokens": {"--ink": "#123456"}},
+        {"name": "Compact", "tokens": {"--space": "5px"}},
+        {"name": "Air", "tokens": {"--space": "12px"}},
+    ]))
+    page.click("#generate")
+    page.locator("#briefDialog").wait_for(state="hidden")
+    page.locator("#review:enabled").wait_for()
+    assert page.evaluate("Object.values(edits).sort()") == ["#123456", "18px"]
+    page.select_option("#preset", "brief-1")
+    page.locator("#review:enabled").wait_for()
+    assert page.evaluate("Object.values(edits)") == ["5px"]
+    page.click("#undo")
+    page.locator("#review:enabled").wait_for()
+    assert page.input_value("#preset") == "brief-0"
+    page.click("#review")
+    page.locator("#apply:enabled").wait_for()
+    assert source.read_bytes() == original

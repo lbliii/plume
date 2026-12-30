@@ -14,6 +14,7 @@ from importlib.resources import files
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from plume import _directions
 from plume.css import load, validate_value
 from plume.site import read
 from plume.theme import AssetLoadError, _config, _diff, _encode, _origin, scene
@@ -145,7 +146,8 @@ def patch_text(original, changed):
 
 
 class Studio:
-    def __init__(self, stack, browser, origin, config):
+    def __init__(self, stack, browser, origin, config, generator=None):
+        self.generator = generator
         self.matrix, self.samples, sources = _config(config)
         if not sources:
             raise ValueError("Configure [tool.plume.design].include for Studio")
@@ -173,7 +175,10 @@ class Studio:
                             "scope": " ".join((*d["conditions"], *d["selectors"])),
                         }
                     )
-        return {"matrix": self.matrix, "samples": self.samples, "tokens": rows}
+        return {
+            "matrix": self.matrix, "samples": self.samples, "tokens": rows,
+            "generator": bool(self.generator),
+        }
 
     def _screen(self, stack, cell):
         # A burst of @imports can outpace the local fixture server. Only retry a
@@ -305,6 +310,21 @@ class Studio:
             if i not in self.available:
                 raise ValueError("Choose a declaration loaded by a preview")
             validate_value(self.sheet.nodes[i]["property"], value)
+        if action in ("prompt", "directions"):
+            if not self.screen or data["cell"] != self.cell:
+                raise ValueError("Wait for the selected screen to render")
+            frames = self.screen.frames
+            tokens = _directions.palette(
+                self.sheet, set().union(*(f.active for f in frames)), frames[-1].preferred, edits
+            )
+            if action == "prompt":
+                return {"prompt": _directions.prompt(data["brief"], tokens)}
+            if self.generator:
+                text = _directions.prompt(data["brief"], tokens)
+                response = _directions.generate(self.generator, text)
+            else:
+                response = data["response"]
+            return _directions.directions(self.sheet, tokens, edits, response)
         if action == "render":
             return self.render(data["cell"], edits, data.get("point"), data.get("scroll", 0))
         if action == "review":
@@ -387,7 +407,7 @@ def serve(args):
     def start(stack):
         pw = stack.enter_context(sync_playwright())
         browser = stack.enter_context(pw.chromium.launch())
-        return Studio(stack, browser, args.url, args.config)
+        return Studio(stack, browser, args.url, args.config, generator)
 
     try:
         if (
@@ -399,6 +419,7 @@ def serve(args):
             or args.json
         ):
             raise ValueError("Use Studio controls for edits and review")
+        generator = args.generator.resolve(strict=True) if args.generator else None
         with ThreadPoolExecutor(max_workers=1) as pool:
             stack = ExitStack()
             try:
