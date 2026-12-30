@@ -420,6 +420,9 @@ def run(args):
         from plume.studio import serve
 
         return serve(args)
+    if args.reference_css:
+        print("--reference-css is only available in Studio", file=sys.stderr)
+        return 2
     if args.generator:
         print("--generator is only available in Studio", file=sys.stderr)
         return 2

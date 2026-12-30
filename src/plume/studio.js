@@ -49,7 +49,7 @@
     }
     active.set(rule, visible)
   }
-  function resolve(element, names, vars) {
+  function preferred(element) {
     const css = getComputedStyle(element)
     // Ask the browser to resolve duplicate token names in the same cascade.
     // Companion properties mirror the real rule priorities without changing the design.
@@ -62,17 +62,92 @@
         rule.style.setProperty(key, String(index), priority)
         mirrors.push([rule.style, key])
       }
-      for (const name of names) {
+      for (const name of new Set(tokens.map(t => t.name))) {
         const winner = css.getPropertyValue(prefix + name).trim()
         if (!winner) continue
         linked.push(Number(winner))
-        const token = tokens[winner]
-        for (const ref of vars(token.rule.style.getPropertyValue(name))) names.add(ref)
       }
     } finally {
       for (const [style, key] of mirrors) style.removeProperty(key)
     }
     return linked
+  }
+  // Let Chromium cascade temporary labels alongside each declaration. The depth
+  // travels with the label, so inherited aliases resolve at their definition.
+  function trace(element) {
+    const prefix = '--plume-' + crypto.randomUUID()
+    const depth = prefix + '-depth'
+    const nodes = [], rows = [], cleanup = []
+    const inherited = /^(font|color|line-height|letter-spacing|text-align|text-transform|word-spacing)/
+    const visible = /^(background|border|padding|margin|gap|row-gap|column-gap|box-shadow|outline|transition|fill|stroke)/
+    function mark(style, key, value, priority = '') {
+      style.setProperty(key, value, priority)
+      cleanup.push(() => style.removeProperty(key))
+    }
+    function record(style, rule, index) {
+      const keys = new Set(style)
+      // Pending substitutions in shorthands can leave CSSOM longhands empty.
+      for (const match of style.cssText.matchAll(/(?:^|;)\s*([\w-]+)\s*:/g)) keys.add(match[1])
+      for (const key of keys) {
+        if (key.startsWith('--') || (index && !inherited.test(key))) continue
+        const value = style.getPropertyValue(key)
+        if (!value || !(inherited.test(key) || visible.test(key) || value.includes('var('))) continue
+        const priority = style.getPropertyPriority(key)
+        const id = rows.length
+        rows.push({ key, value, priority, selector: rule?.selectorText || 'inline',
+          path: rule?.parentStyleSheet?.href || '', linked: [] })
+        mark(style, prefix + '-' + key, id + ' var(' + depth + ')', priority)
+      }
+    }
+    try {
+      for (let el = element; el; el = el.parentElement) {
+        const index = nodes.push(el) - 1
+        const inline = el.getAttribute('style')
+        cleanup.push(() => inline === null ? el.removeAttribute('style') : el.setAttribute('style', inline))
+        record(el.style, null, index)
+        mark(el.style, depth, String(index))
+        for (const key of Array.from(el.style)) {
+          if (key.startsWith('--') && !key.startsWith(prefix))
+            mark(el.style, prefix + key, 'inline', el.style.getPropertyPriority(key))
+        }
+      }
+      for (const rule of rules) {
+        // A rule matching multiple ancestors only needs one label.
+        let index
+        try { index = nodes.findIndex(el => el.matches(rule.selectorText)) } catch { continue }
+        if (index < 0) continue
+        record(rule.style, rule, index)
+      }
+      for (const [id, { rule, name, priority }] of tokens.entries())
+        mark(rule.style, prefix + name, id + ' var(' + depth + ')', priority)
+      const styles = nodes.map(el => getComputedStyle(el))
+      function winner(index, key) {
+        return styles[index].getPropertyValue(prefix + key).trim().split(/\s+/)
+      }
+      function follow(index, value, seen) {
+        for (const [, name] of value.matchAll(/var\(\s*(--[\w-]+)/g)) {
+          const [id, owner] = winner(index, name)
+          if (!owner || seen.has(+id)) continue
+          seen.add(+id)
+          follow(+owner, tokens[id].rule.style.getPropertyValue(name), seen)
+        }
+      }
+      const matches = []
+      for (const [i, row] of rows.entries()) {
+        const [id, owner] = winner(0, '-' + row.key)
+        if (id !== String(i) || !owner || (+owner && !inherited.test(row.key))) continue
+        const seen = new Set()
+        follow(+owner, row.value, seen)
+        row.linked = [...seen]
+        row.inherited = +owner > 0
+        matches.push(row)
+      }
+      // Present text and surface controls ahead of global animation defaults.
+      const rank = row => /^(animation|transition|scroll-)/.test(row.key) ? 1 : 0
+      return matches.sort((a, b) => rank(a) - rank(b))
+    } finally {
+      for (const undo of cleanup.reverse()) undo()
+    }
   }
   const applied = new Set()
   let selected
@@ -80,7 +155,7 @@
     catalog: tokens.map(({ rule, ...data }) => ({ ...data, active: active.get(rule) })),
     preferred(scope) {
       const node = document.querySelector(scope)
-      return node ? resolve(node, new Set(tokens.map((t) => t.name)), () => []) : []
+      return node ? preferred(node) : []
     },
     edit(changes) {
       for (const index of new Set([...applied, ...Object.keys(changes)])) {
@@ -108,41 +183,8 @@
         'border-radius',
         'transition-duration',
       ]
-      const matches = [],
-        names = new Set()
-      const vars = (text) => Array.from(text.matchAll(/var\(\s*(--[\w-]+)/g), (m) => m[1])
-      function record(style, selector, inherited) {
-        // CSSOM expands shorthands to empty longhands when their values contain var().
-        const keys = new Set(style)
-        for (const match of style.cssText.matchAll(/(?:^|;)\s*([\w-]+)\s*:/g)) keys.add(match[1])
-        for (const key of keys) {
-          if (key.startsWith('--')) continue
-          if (inherited && !/^(font|color|line-height|letter-spacing|text-align)/.test(key)) continue
-          const value = style.getPropertyValue(key)
-          const refs = vars(value)
-          refs.forEach((k) => names.add(k))
-          if (refs.length || (!inherited && props.includes(key)))
-            matches.push({ key, value, selector, inherited })
-        }
-      }
-      for (let node = element; node; node = node.parentElement) {
-        record(node.style, 'inline', node !== element)
-        for (const rule of rules) {
-          let active = true
-          for (let parent = rule.parentRule; parent; parent = parent.parentRule) {
-            if (parent instanceof CSSMediaRule && !matchMedia(parent.conditionText).matches)
-              active = false
-            if (parent instanceof CSSSupportsRule && !CSS.supports(parent.conditionText)) active = false
-          }
-          if (!active) continue
-          try {
-            if (node.matches(rule.selectorText)) record(rule.style, rule.selectorText, node !== element)
-          } catch {
-            /* Pseudo-elements and nested selectors can be unmatchable. */
-          }
-        }
-      }
-      const linked = resolve(element, names, vars)
+      const matches = trace(element)
+      const linked = [...new Set(matches.flatMap(row => row.linked))]
       return {
         label:
           element.localName +

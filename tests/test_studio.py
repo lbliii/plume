@@ -52,7 +52,7 @@ def test_duplicate_sources_and_multi_edit_offsets():
 
 
 @pytest.fixture
-def studio(tmp_path, monkeypatch):
+def studio(tmp_path, monkeypatch, request):
     api = pytest.importorskip("playwright.sync_api")
     pytest.importorskip("PIL")
     monkeypatch.chdir(tmp_path)
@@ -63,6 +63,17 @@ def studio(tmp_path, monkeypatch):
         b":root{--ink:#112233;--space:10px}\r\n"
         b"body{margin:0} button{--ink:#335577;background:var(--ink);padding:var(--space)}"
     )
+    scenario = getattr(request, "param", "")
+    references = []
+    if scenario == "pair":
+        (public / "a.css").write_text(
+            ":root{--ink:#112233;--alias:var(--ink);--lost:red}\n"
+            "body{margin:0;color:var(--alias)}\n"
+            "button{--ink:purple;color:var(--lost);background:white}\n"
+            "body button{color:var(--alias)}"
+        )
+    if scenario == "reference":
+        references.append(public)
     config = Path("pyproject.toml")
     config.write_text("""
 [tool.plume.design]
@@ -75,6 +86,11 @@ home={path="/",ready="button"}
 [tool.plume.theme.preview]
 "--space"="18px"
 """)
+
+    if scenario == "pair":
+        config.write_text(config.read_text().replace("widths=[360]", "widths=[360,400]"))
+    if scenario == "reference":
+        config.write_text(config.read_text().split('include=["public"]')[1])
 
     def listen(server):
         thread = Thread(target=server.serve_forever, daemon=True)
@@ -96,7 +112,7 @@ home={path="/",ready="button"}
         def start():
             pw = worker.enter_context(api.sync_playwright())
             browser = worker.enter_context(pw.chromium.launch())
-            return Studio(worker, browser, origin, config)
+            return Studio(worker, browser, origin, config, references=references)
 
         stack.callback(lambda: pool.submit(worker.close).result())
         session = pool.submit(start).result()
@@ -209,4 +225,52 @@ def test_brief_uses_current_draft_and_switches_without_stacking(studio):
     assert page.input_value("#preset") == "brief-0"
     page.click("#review")
     page.locator("#apply:enabled").wait_for()
+    assert source.read_bytes() == original
+
+
+@pytest.mark.parametrize("studio", ["pair"], indirect=True)
+def test_trace_alias_owner_and_edit_two_live_screens(studio):
+    page, source, request = studio
+    original = source.read_bytes()
+    page.locator("#surface").click(position={"x": 10, "y": 10})
+    trace = page.locator("#matches")
+    trace.get_by_text("--alias", exact=True).wait_for()
+    assert "public/a.css:4:" in trace.inner_text()
+    assert "--lost" not in trace.inner_text()
+    trace.get_by_text("--ink", exact=True).click()
+    assert page.input_value("#value") == "#112233"
+    page.select_option("#live", index=1)
+    peer = page.locator("#peer:enabled")
+    peer.wait_for()
+    left = page.get_attribute("#image", "src")
+    right = page.get_attribute("#peerImage", "src")
+    page.fill("#value", "#ff0000")
+    page.locator("#review:enabled").wait_for()
+    peer.wait_for()
+    assert left != page.get_attribute("#image", "src")
+    assert right != page.get_attribute("#peerImage", "src")
+    assert "rgb(255, 0, 0)" in page.locator("#computed").text_content()
+    peer.click(position={"x": 10, "y": 10})
+    page.locator("#element").get_by_text("button", exact=True).wait_for()
+    assert page.locator("#sizes [aria-pressed=true]").text_content() == "360 px"
+    page.click("#reset")
+    page.locator("#review:disabled").wait_for()
+    peer.wait_for()
+    assert left == page.get_attribute("#peerImage", "src")
+    assert source.read_bytes() == original
+    with pytest.raises(ValueError, match="Unknown preview"):
+        request({"action": "compare", "cell": ["other", 360, "light"]})
+
+
+@pytest.mark.parametrize("studio", ["reference"], indirect=True)
+def test_generated_styles_are_preview_only_even_after_review(studio):
+    _page, source, request = studio
+    original = source.read_bytes()
+    token = next(t for t in request({"action": "catalog"})["tokens"] if t["name"] == "--space")
+    assert token["preview"] and token["at"].startswith("@preview/public/")
+    edits = {token["id"]: "12px"}
+    result = request({"action": "review", "edits": edits})
+    assert result["ok"] and result["preview"] and result["screens"][0]["changed"]
+    with pytest.raises(ValueError, match="exact"):
+        request({"action": "apply", "edits": edits})
     assert source.read_bytes() == original
