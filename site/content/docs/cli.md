@@ -53,7 +53,7 @@ For a worked example, [follow the status field through the application](/docs/gr
 
 ## Find a component or style token
 
-With Plume installed from this checkout, run the following commands from the repository root.
+With Plume 0.5.0 or later installed, run the following commands from the repository root.
 
 ```sh
 plume design site/fieldnotes --focus elevation
@@ -274,12 +274,12 @@ responsive layout and interaction states before applying a patch.
 
 ## Preview a theme
 
-Install the optional visual tools from the Plume checkout and start your app on loopback.
+Install the optional visual tools in a separate environment and start your app on loopback.
 Use public or synthetic data. The screenshots in the reports and baseline include visible text.
 
 ```sh
 uv venv --python 3.14 .venv-visual
-uv pip install --python .venv-visual/bin/python -e '.[visual]'
+uv pip install --python .venv-visual/bin/python 'plume-pages[visual]==0.5.0'
 .venv-visual/bin/playwright install chromium
 export PLUME="$PWD/.venv-visual/bin/plume"
 ```
@@ -406,8 +406,11 @@ Keep interaction and accessibility tests alongside pixel comparisons.
 Use the reusable [Plume visual review workflow](https://github.com/lbliii/plume/blob/master/.github/workflows/theme-review.yml)
 with an app that has a `scripts/theme_preview.py` launcher, the theme table above
 and a frozen uv development environment. Pin the caller to a reviewed Plume
-commit. The workflow uses GitHub.com's [reusable workflow identity](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#example-usage-of-job-context-workflow-identity)
-to install that exact runner separately from both app checkouts.
+commit. Set `plume-version: '0.5.0'` under `with` for the 0.5.0 release.
+The runner installs the published visual tools in a separate environment and
+rejects a version that differs from the pinned workflow's package metadata.
+Omit the input to test the runner from the pinned source checkout. Both modes
+use the same runner for both app revisions.
 
 The comparison records the pull request's base and checks GitHub's proposed merge
 on the same machine. It never commits or restores baseline images. On first adoption,
