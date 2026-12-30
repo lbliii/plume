@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plume Studio</title>
+<style>
+:root{--ink:#202723;--muted:#626c67;--paper:#fff;--line:#dce2de;--green:#16654e;--wash:#e4f2eb;--canvas:#f2f4f2;--soft:#f7f8f7;--warn:#a43623;--mono:ui-monospace,'SFMono-Regular',Consolas,monospace;--r:7px;--gap:12px;--pad:19px;
+--body:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+--heading:17px;--title:15px;--label:13px;--meta:12px;--micro:11px;
+--strong:650;--medium:550;--leading:1.4;--code-leading:1.55;--tight:-.035em;
+--hair:1px;--ring:2px;--disabled:.46;--rounded:4px;--round:50%;
+--tiny:2px;--xs:4px;--sm:6px;--space:8px;--inset:10px;--section:16px;
+--icon:16px;--swatch:30px;--target:36px;--dot:7px;
+--rail:355px;--header:64px;--footer:42px;--filter:112px;--list:165px;--stage:400px;
+--deep:#0f4b38;--selected:#448fff20;--selection:#5094ff;
+--grid:radial-gradient(#d3dad5 .8px,transparent 1px) center / 16px 16px var(--canvas);
+--lift:0 1px 2px #1926200c;--edge:0 0 0 1px #27392e20;
+--shadow:var(--edge),0 8px 28px #243e3114,0 2px 5px #243e310d;
+--handle:0 0 3px #0007;--outline:#909b942f;--backdrop:#0b19165c;
+--popup:0 18px 90px #13241933;--dialog:14px;--sticky:1;
+}
+*{box-sizing:border-box}
+body{margin:0;font:var(--body);color:var(--ink);background:var(--paper)}
+button,input,select{font:inherit;color:inherit;min-width:0;border:var(--hair) solid var(--line);background:var(--paper);border-radius:var(--r);padding:var(--space) var(--inset)}
+button,select{cursor:pointer;font-size:var(--label);font-weight:var(--medium)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sm);white-space:nowrap}
+button:hover:not(:disabled),select:hover{background:var(--soft);border-color:var(--muted)}
+button:disabled{opacity:var(--disabled);cursor:default}
+:focus-visible{outline:var(--ring) solid var(--green);outline-offset:var(--ring)}
+button.primary{background:var(--green);border-color:var(--green);color:var(--paper);font-weight:var(--strong);padding-inline:var(--section)}
+button.primary:hover:not(:disabled){background:var(--deep)}
+[hidden]{display:none!important}
+h1,h2,p,pre{margin:0}
+h1{font-size:var(--heading);letter-spacing:var(--tight);white-space:nowrap}
+h2{font-size:var(--title);letter-spacing:var(--tight)}
+svg{width:var(--icon);height:var(--icon);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header,.bar,footer,nav,.row,.tools,.actions{display:flex;align-items:center;gap:var(--gap)}
+header{height:var(--header);padding:0 var(--pad);border-bottom:var(--hair) solid var(--line)}
+.logo{width:var(--swatch);height:var(--swatch);color:var(--green)}
+#project{border-left:var(--hair) solid var(--line);padding-left:var(--section);color:var(--muted);text-transform:capitalize}
+.grow{flex:1;min-width:0}
+small,.quiet,footer{font-size:var(--meta);color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);height:calc(100dvh - var(--header))}
+.workspace{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0}
+.bar{padding:var(--gap) var(--section);gap:var(--space);border-bottom:var(--hair) solid var(--line);flex-wrap:wrap}
+#page{text-transform:capitalize;max-width:150px}
+.group{display:inline-flex;gap:var(--tiny);background:var(--canvas);border-radius:var(--r);padding:var(--xs)}
+.group button{background:none;border:var(--hair) solid transparent;color:var(--muted);padding:var(--xs) var(--space)}
+.group button[aria-pressed=true]{background:var(--paper);border-color:var(--line);box-shadow:var(--lift);color:var(--ink)}
+#stage{background:var(--grid);display:grid;place-items:center;overflow:hidden;position:relative}
+#surface{position:relative;box-shadow:var(--shadow);border-radius:var(--rounded);overflow:hidden;cursor:crosshair;isolation:isolate}
+#surface img{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
+#original,#outline{position:absolute;inset:0}
+#outline{pointer-events:none;background:var(--selected);outline:var(--ring) solid var(--selection);outline-offset:calc(-1 * var(--hair))}
+#cut{position:absolute;inset-block:0;width:var(--ring);background:var(--paper);box-shadow:var(--handle);pointer-events:none}
+#split{accent-color:var(--green);width:min(22vw,200px);padding:0}
+footer{min-height:var(--footer);padding:var(--space) var(--section);border-top:var(--hair) solid var(--line);flex-wrap:wrap}
+#status{font-size:var(--meta);line-height:var(--leading);overflow-wrap:anywhere}
+#status.bad{color:var(--warn)}
+aside{border-left:var(--hair) solid var(--line);min-height:0;display:flex;flex-direction:column;overflow:auto;position:relative}
+nav{gap:0;border-bottom:var(--hair) solid var(--line);padding:0 var(--gap)}
+nav button{padding:var(--pad) var(--space);border:0;border-bottom:var(--ring) solid transparent;border-radius:0;background:transparent;flex:1;color:var(--muted)}
+nav button[aria-pressed=true]{color:var(--green);border-bottom-color:var(--green);font-weight:var(--strong)}
+.panel{padding:var(--section) var(--pad);border-bottom:var(--hair) solid var(--line);display:grid;gap:var(--inset)}
+#preset,#search,.wide{width:100%}
+#preset{color:var(--green);background:var(--wash);border-color:transparent}
+#search{font-size:var(--label);background:var(--soft)}
+#filter{width:var(--filter);padding-inline:var(--sm)}
+#editor{background:var(--soft)}
+#tokenName,#element{font-size:var(--label);overflow-wrap:anywhere;font-family:var(--mono)}
+#source,#dependency,#scope{overflow-wrap:anywhere}
+#value{font:var(--label)/var(--code-leading) var(--mono);width:100%}
+input[type=color]{padding:var(--tiny);flex:none;width:var(--target);height:var(--target);cursor:pointer}
+input[type=range]{accent-color:var(--green);padding-inline:0}
+#adjust{display:flex;align-items:center;gap:var(--space)}
+#adjust label{display:flex;align-items:center;gap:var(--sm);color:var(--muted);font-size:var(--meta)}
+#list{flex:1;overflow:auto;min-height:var(--list);padding:var(--sm) var(--space) var(--section)}
+.token{border:0;background:none;width:100%;gap:var(--inset);display:flex;text-align:left;padding:var(--space) var(--inset);line-height:var(--leading)}
+.token[aria-pressed=true]{background:var(--wash);color:var(--green)}
+.token b,.token small{display:block;overflow:hidden;text-overflow:ellipsis}
+.token b{font-weight:var(--medium);font-size:var(--label)}
+.token small{font:var(--micro)/var(--code-leading) var(--mono);margin-top:var(--xs)}
+.badge{display:grid;place-items:center;color:var(--muted);font:var(--label) var(--mono);width:var(--swatch);height:var(--swatch);border:var(--hair) solid var(--outline);flex:none;border-radius:var(--r);background:var(--soft)}
+.mark{background:var(--green);width:var(--dot);height:var(--dot);border-radius:var(--round);flex:none}
+#detail{font-size:var(--meta);max-height:29vh;overflow:auto}
+#computed{display:grid;grid-template-columns:auto 1fr;gap:var(--xs) var(--inset)}
+#computed span:nth-child(odd){color:var(--muted)}
+#computed span:nth-child(even){text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+summary{color:var(--green);cursor:pointer;font-weight:var(--medium)}
+pre{font:var(--meta)/var(--code-leading) var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+dialog{width:min(850px,95vw);border:var(--hair) solid var(--line);border-radius:var(--dialog);padding:0;color:var(--ink);max-height:90dvh;box-shadow:var(--popup)}
+dialog::backdrop{background:var(--backdrop)}
+dialog header,dialog .actions{background:var(--paper);position:sticky;top:0;z-index:var(--sticky)}
+dialog .actions{bottom:0;padding:var(--pad);border-top:var(--hair) solid var(--line);flex-wrap:wrap}
+#reviewBody{padding:var(--pad);display:grid;gap:var(--gap)}
+#reviewBody img{max-width:100%;max-height:56vh;display:block;margin:var(--gap) auto;box-shadow:0 0 0 var(--hair) var(--line)}
+#reviewBody details{border:var(--hair) solid var(--line);padding:var(--gap);border-radius:var(--r)}
+#reviewBody pre{background:var(--soft);padding:var(--gap);border-radius:var(--r);margin-top:var(--space)}
+@media(max-width:880px){:root{--rail:308px}main{grid-template-columns:minmax(0,1fr) var(--rail)}.bar{gap:var(--sm);padding:var(--space)}.group button{padding-inline:var(--sm)}#project{display:none}}
+@media(max-width:680px){:root{--pad:var(--gap);--gap:var(--space);--header:56px;--swatch:22px}header{height:var(--header)}h1{font-size:var(--title)}header button{padding:var(--sm) var(--space)}header .primary{padding-inline:var(--space)}main{display:block;height:auto}.workspace{height:65dvh;min-height:var(--stage)}aside{border:0;border-top:var(--hair) solid var(--line)}#list{max-height:55vh;flex:auto}nav button{padding:var(--gap) var(--sm)}#project,.optional{display:none}}
+</style>
+<header>
+<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 29 23 9M7 25C5 13 14 3 29 3c0 7-2 12-6 16l-7 1 3 2q-5 4-12 3Z" fill="currentColor" fill-opacity=".10"/><path d="M14 18v-6m2 5 6-1"/></svg>
+<h1>Plume Studio</h1><span id="project"></span>
+<div class="grow"></div>
+<button id="undo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 2 9l5 5M2 9h10q6 0 6 7"/></svg>Undo</button>
+<button id="reset" disabled>Reset</button>
+<button class="primary" id="review" disabled>Review</button>
+</header>
+<main>
+<div class="workspace">
+<div class="bar">
+<select id="page" aria-label="Page"></select>
+<div id="sizes" class="group" aria-label="Viewport"></div>
+<select id="scheme" aria-label="Color scheme"></select>
+<div class="grow"></div>
+<button id="pin" title="Keep the current view for comparison while trying another direction" disabled>Pin view</button>
+<div class="group" id="mode">
+<button data-mode="before">Before</button><button data-mode="split">Split</button><button data-mode="after" aria-pressed="true">After</button>
+</div>
+</div>
+<div id="stage">
+<div id="surface" hidden><img id="image" alt="Edited preview"><img id="original" alt="Original preview"><div id="cut" hidden></div><div id="outline" hidden></div></div>
+<small id="loading">Opening preview…</small>
+</div>
+<footer><span id="status" role="status" class="grow"></span><input aria-label="Comparison position" id="split" type="range" value="50" hidden><span id="scale" class="optional"></span></footer>
+</div>
+<aside>
+<nav aria-label="Inspector">
+<button data-tab="tokens" aria-pressed="true">Tokens</button>
+<button data-tab="inspect">Inspect</button>
+<button data-tab="changes">Changes</button>
+</nav>
+<div class="panel" id="detail" hidden>
+<h2 id="element"></h2><div id="computed"></div>
+<details><summary>Matching declarations</summary><pre id="matches"></pre></details>
+</div>
+<div class="panel" id="tools">
+<select id="preset" aria-label="Try a direction">
+<option value="">Try a direction…</option>
+<option value="sample">Project palette</option>
+<option value="editorial">Editorial · larger type, more space</option>
+<option value="compact">Compact · tighter spacing, smaller corners</option>
+<option value="quiet">Quiet · softer corners, shorter motion</option>
+</select>
+<div class="row"><input type="search" placeholder="Find a token" id="search" aria-label="Find a token" class="grow"><select id="filter" aria-label="Token type"><option>All types</option><option>Color</option><option>Type</option><option>Spacing</option><option>Shape</option><option>Motion</option><option>Other</option></select></div>
+</div>
+<div id="editor" class="panel" hidden>
+<div class="row"><h2 class="grow" id="tokenName"></h2><button id="revert">Revert</button></div>
+<div id="adjust"></div>
+<input id="value" autocomplete="off" aria-label="CSS value" spellcheck="false">
+<small id="scope"></small>
+<small id="source"></small>
+<details id="usage"><summary id="count">Possible consumers</summary><pre id="dependency"></pre></details>
+</div>
+<div id="list"></div>
+</aside>
+</main>
+<dialog id="modal">
+<header><h2 class="grow">Review changes</h2><button id="close">Close</button></header>
+<div id="reviewBody" role="status"></div>
+<div class="actions"><small class="grow" id="safety"></small><button id="download" disabled>Save patch</button><button class="primary" id="apply" disabled>Apply to source</button></div>
+</dialog>
+<script>
+const $ = (id) => document.getElementById(id)
+const node = (tag, text, cls) => {
+  const el = document.createElement(tag)
+  if (text != null) el.textContent = text
+  if (cls) el.className = cls
+  return el
+}
+const png = (s) => 'data:image/png;base64,' + s
+const message = (text, bad = false) => {
+  $('status').textContent = text
+  $('status').classList.toggle('bad', bad)
+}
+const number = /^(-?(?:\d*\.)?\d+)(rem|em|px|%|ms|s)?$/
+const hex = /^#(?:[a-f\d]{3}|[a-f\d]{6})$/i
+const pair = /^light-dark\(\s*(#[a-f\d]{6})\s*,\s*(#[a-f\d]{6})\s*\)$/i
+const toHex = (s) =>
+  s.length === 4
+    ? '#' +
+      s
+        .slice(1)
+        .split('')
+        .map((x) => x + x)
+        .join('')
+    : s
+let data,
+  matrix,
+  cell,
+  bound = new Set(),
+  active = new Set(),
+  preferred = new Set(),
+  info = null,
+  tab = 'tokens',
+  mode = 'after',
+  chosen = null,
+  edits = {},
+  historyStack = [],
+  pending = false,
+  submitted = false,
+  patch = '',
+  timer
+const current = (t) => edits[t.id] ?? t.value
+function kind(t) {
+  const n = t.name,
+    v = t.value
+  if (/^(#|rgb|hsl|okl|color-mix|light-dark)/i.test(v)) return 'Color'
+  if (/(ms|\ds)$|^(cubic-bezier|steps)\(/.test(v) || /duration|motion|ease/.test(n)) return 'Motion'
+  if (/radius|corner|stroke|round/.test(n)) return 'Shape'
+  if (/text-|font|leading|letter|line-height|weight|type-|prose/.test(n)) return 'Type'
+  if (/space|gap|inset|pad|margin|gutter|stack/.test(n)) return 'Spacing'
+  return 'Other'
+}
+async function call(action, body = {}) {
+  const response = await fetch(location.href, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, ...body }),
+  })
+  const result = await response.json()
+  if (!response.ok) throw Error(result.error)
+  return result
+}
+function fit() {
+  if (!cell) return
+  const scale = Math.min(
+    1,
+    ($('stage').clientWidth - 40) / cell[1],
+    ($('stage').clientHeight - 36) / matrix.height,
+  )
+  $('surface').style.width = cell[1] * scale + 'px'
+  $('surface').style.height = matrix.height * scale + 'px'
+  $('scale').textContent = cell[1] + ' × ' + matrix.height + ' · ' + Math.round(scale * 100) + '%'
+}
+new ResizeObserver(fit).observe($('stage'))
+function compare(view) {
+  mode = view
+  for (const b of $('mode').children) b.setAttribute('aria-pressed', b.dataset.mode === mode)
+  $('cut').hidden = $('split').hidden = mode !== 'split'
+  $('original').hidden = mode === 'after'
+  $('original').style.clipPath = mode === 'split' ? 'inset(0 ' + (100 - $('split').value) + '% 0 0)' : ''
+  $('cut').style.left = $('split').value + '%'
+  $('outline').hidden = !info || mode !== 'after' || tab !== 'inspect'
+}
+$('split').oninput = () => compare('split')
+for (const b of $('mode').children) b.onclick = () => compare(b.dataset.mode)
+function tabs(name) {
+  tab = name
+  for (const b of document.querySelectorAll('[data-tab]'))
+    b.setAttribute('aria-pressed', b.dataset.tab === tab)
+  $('detail').hidden = name !== 'inspect'
+  $('tools').hidden = name !== 'tokens'
+  compare(mode)
+  list()
+}
+for (const b of document.querySelectorAll('[data-tab]'))
+  b.onclick = () => {
+    choose(null)
+    tabs(b.dataset.tab)
+  }
+function selected() {
+  $('element').textContent = info?.label || 'Click an element in the preview'
+  $('computed').replaceChildren()
+  $('usage').open = false
+  $('matches').parentElement.hidden = !info
+  if (!info) return
+  for (const [key, value] of info.values) {
+    const val = node('span', value)
+    val.title = value
+    $('computed').append(node('span', key), val)
+  }
+  $('matches').textContent =
+    info.matches
+      .map((r) => (r.inherited ? 'Ancestor · ' : '') + r.selector + '\n' + r.key + ': ' + r.value)
+      .join('\n\n') || 'No matching declarations found.'
+  const [x, y, w, h] = info.rect
+  Object.assign($('outline').style, {
+    left: (x / cell[1]) * 100 + '%',
+    top: (y / matrix.height) * 100 + '%',
+    width: (w / cell[1]) * 100 + '%',
+    height: (h / matrix.height) * 100 + '%',
+  })
+}
+function list() {
+  const query = $('search').value.toLowerCase(),
+    filter = $('filter').value
+  const linked = new Set(info?.linked || [])
+  const rows = data.tokens.filter((t) =>
+    tab === 'changes'
+      ? t.id in edits
+      : tab === 'inspect'
+        ? linked.has(t.id)
+        : bound.has(t.id) &&
+          (filter === 'All types' || kind(t) === filter) &&
+          [t.name, t.scope, current(t)].join(' ').toLowerCase().includes(query),
+  )
+  const rank = (t) =>
+    (active.has(t.id) ? 0 : 4) + (t.name in data.samples ? 0 : 2) + (preferred.has(t.id) ? 0 : 1)
+  rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+  const list = $('list')
+  list.replaceChildren()
+  if (!rows.length)
+    list.append(
+      node(
+        'p',
+        tab === 'changes'
+          ? 'No edits yet.'
+          : tab === 'inspect'
+            ? 'No linked tokens on this selection.'
+            : 'No matching tokens.',
+        'panel quiet',
+      ),
+    )
+  for (const t of rows) {
+    const b = node('button', null, 'token'),
+      label = node('span', null, 'grow'),
+      v = current(t)
+    const swatch = node(
+      'span',
+      { Type: 'Aa', Motion: '↝', Spacing: '↔', Shape: '◰' }[kind(t)] || '–',
+      'badge',
+    )
+    if (kind(t) === 'Color' && !v.includes('var(') && !v.includes('url(')) {
+      swatch.style.colorScheme = cell[2]
+      swatch.style.backgroundColor = v
+      swatch.textContent = ''
+    }
+    label.append(node('b', t.name), node('small', v))
+    if (!active.has(t.id)) label.append(node('small', 'Inactive · ' + t.scope))
+    b.append(swatch, label)
+    b.title = t.scope + ' · ' + t.at
+    if (t.id in edits) b.append(node('span', null, 'mark'))
+    b.setAttribute('aria-pressed', chosen?.id === t.id)
+    b.onclick = () => choose(chosen === t ? null : t)
+    list.append(b)
+  }
+}
+$('search').oninput = $('filter').onchange = list
+function choose(t) {
+  chosen = t
+  $('editor').hidden = !t
+  if (!t) {
+    list()
+    return
+  }
+  const v = current(t)
+  $('value').value = v
+  $('tokenName').textContent = t.name
+  $('revert').disabled = !(t.id in edits)
+  $('source').textContent = t.at
+  $('scope').textContent = t.scope
+  $('count').textContent = 'Tracing consumers…'
+  $('dependency').textContent = ''
+  call('impact', { name: t.name })
+    .then((r) => {
+      if (chosen !== t) return
+      $('count').textContent = r.consumers + ' possible consumers'
+      $('dependency').textContent =
+        r.examples
+          .map(
+            (e) =>
+              [...e.via, e.property].join(' → ') +
+              '\n' +
+              [...e.conditions, ...e.selectors].join(' ') +
+              '\n' +
+              e.at,
+          )
+          .join('\n\n') || 'No static consumers'
+    })
+    .catch((e) => message(e.message, true))
+  controls(v)
+  list()
+}
+function controls(v) {
+  const box = $('adjust')
+  box.replaceChildren()
+  const colors = hex.test(v) ? [v] : v.match(pair)?.slice(1)
+  if (colors) {
+    colors.forEach((c, i) => {
+      const input = node('input'),
+        label = node('label', colors.length === 1 ? 'Color' : i ? 'Dark' : 'Light')
+      input.type = 'color'
+      input.value = toHex(c)
+      input.oninput = () => {
+        colors[i] = input.value
+        draft(colors.length === 1 ? input.value : 'light-dark(' + colors.join(', ') + ')')
+      }
+      label.append(input)
+      box.append(label)
+    })
+  } else if (number.test(v)) {
+    const [, n, unit = ''] = v.match(number),
+      slider = node('input')
+    slider.type = 'range'
+    slider.className = 'grow'
+    slider.setAttribute('aria-label', 'Adjust value')
+    slider.min = Math.min(0, 2 * n)
+    slider.max = Math.max(1, Math.abs(n) * 2)
+    slider.step = unit === 'ms' || n > 50 ? '1' : '0.01'
+    slider.value = n
+    slider.oninput = () => draft(slider.value + unit)
+    box.append(slider)
+  }
+  box.hidden = !box.childElementCount
+}
+function draft(value) {
+  $('value').value = value
+  clearTimeout(timer)
+  const t = chosen
+  timer = setTimeout(() => edit(t, value), 110)
+}
+$('value').onchange = () => {
+  if (chosen) {
+    edit(chosen, $('value').value.trim())
+    controls($('value').value.trim())
+  }
+}
+$('value').onkeydown = (e) => {
+  if (e.key === 'Enter') e.target.blur()
+}
+$('revert').onclick = () => edit(chosen, chosen.value)
+function edit(t, v) {
+  if (t) commit({ ...edits, [t.id]: v })
+}
+function commit(next) {
+  clearTimeout(timer)
+  for (const t of data.tokens) if (next[t.id] === t.value) delete next[t.id]
+  if (JSON.stringify(next) === JSON.stringify(edits)) return
+  historyStack.push(edits)
+  edits = next
+  if (mode === 'before') compare('after')
+  render()
+}
+$('undo').onclick = () => {
+  clearTimeout(timer)
+  edits = historyStack.pop() || {}
+  choose(chosen)
+  render()
+}
+$('reset').onclick = () => {
+  commit({})
+  choose(chosen)
+}
+$('preset').onchange = (e) => {
+  const key = e.target.value
+  e.target.value = ''
+  if (!key) return
+  const next = { ...edits }
+  const names = new Map()
+  for (const t of data.tokens) if (active.has(t.id)) names.set(t.name, (names.get(t.name) || 0) + 1)
+  for (const t of data.tokens) {
+    if (!active.has(t.id) || (names.get(t.name) > 1 && !preferred.has(t.id))) continue
+    if (key === 'sample' && t.name in data.samples) {
+      next[t.id] = data.samples[t.name]
+      continue
+    }
+    const parts = t.value.match(number)
+    if (!parts || !parts[2] || parts[2] === '%') continue
+    const factor = {
+      editorial: { Spacing: 1.12, Type: 1.08 },
+      compact: { Spacing: 0.8, Shape: 0.75 },
+      quiet: { Shape: 1.3, Motion: 0.55 },
+    }[key]?.[kind(t)]
+    if (factor) next[t.id] = Number((Number(parts[1]) * factor).toFixed(3)) + parts[2]
+  }
+  if (JSON.stringify(next) === JSON.stringify(edits)) {
+    message('No matching changes for this page. Try another direction.')
+    return
+  }
+  commit(next)
+  choose(chosen)
+}
+let pinned = null
+function pin(source) {
+  pinned = source
+  $('pin').textContent = pinned ? 'Unpin' : 'Pin view'
+  $('mode').firstElementChild.textContent = pinned ? 'Pinned' : 'Before'
+  $('original').src = pinned || baseline
+}
+let baseline,
+  revision = 0
+$('pin').onclick = () => {
+  pin(pinned ? null : $('image').src)
+  compare(pinned ? 'split' : 'after')
+}
+
+async function render(point, scroll) {
+  const version = ++revision
+  const count = Object.keys(edits).length
+  $('pin').disabled = true
+  $('review').disabled = true
+  $('review').textContent = count ? 'Review ' + count : 'Review'
+  $('reset').disabled = !count
+  $('undo').disabled = !historyStack.length
+  if (chosen) $('revert').disabled = !(chosen.id in edits)
+  message('Rendering…')
+  pending = true
+  try {
+    const result = await call('render', { cell, edits, point, scroll })
+    if (version !== revision) return
+    if (result.original) {
+      baseline = png(result.original)
+      pin(null)
+    }
+    $('pin').disabled = !count && !pinned
+    $('image').src = png(result.image)
+    $('surface').hidden = false
+    $('loading').hidden = true
+    info = result.selected
+    bound = new Set(result.bound)
+    active = new Set(result.active)
+    preferred = new Set(result.preferred)
+    if (point) {
+      chosen = null
+      $('editor').hidden = true
+    }
+    fit()
+    selected()
+    tabs(point ? 'inspect' : tab)
+    message(
+      count
+        ? 'Preview only · Click an element to inspect'
+        : 'Click an element to inspect · Scroll to explore',
+    )
+    $('review').disabled = !count
+  } catch (e) {
+    if (version === revision) {
+      message(e.message, true)
+      $('loading').textContent = 'Preview unavailable'
+    }
+  } finally {
+    if (version === revision) pending = false
+  }
+}
+$('surface').onclick = (e) => {
+  if (pending || submitted) return
+  if (mode !== 'after') {
+    compare('after')
+    message('Click the edited view to inspect')
+    return
+  }
+  const r = $('surface').getBoundingClientRect()
+  render([((e.clientX - r.left) * cell[1]) / r.width, ((e.clientY - r.top) * matrix.height) / r.height])
+}
+$('surface').onwheel = (e) => {
+  if (!pending && !submitted && innerWidth > 680) {
+    e.preventDefault()
+    render(null, Math.sign(e.deltaY) * 320)
+  }
+}
+function changeView() {
+  cell[0] = $('page').value
+  cell[2] = $('scheme').value
+  for (const b of $('sizes').children) b.setAttribute('aria-pressed', +b.value === cell[1])
+  choose(null)
+  tabs('tokens')
+  $('surface').hidden = true
+  $('loading').hidden = false
+  $('loading').textContent = 'Opening preview…'
+  render()
+}
+$('page').onchange = $('scheme').onchange = changeView
+$('close').onclick = () => $('modal').close()
+$('review').onclick = async () => {
+  const box = $('reviewBody')
+  box.replaceChildren(node('p', 'Checking all configured pages, widths and color schemes…'))
+  $('modal').showModal()
+  $('apply').disabled = $('download').disabled = true
+  $('safety').textContent = 'Your source files are unchanged.'
+  const version = revision
+  try {
+    const result = await call('review', { edits })
+    if (version !== revision) return
+    patch = result.patch
+    box.replaceChildren()
+    const total = result.screens.filter((s) => s.changed).length
+    box.append(
+      node(
+        'p',
+        total +
+          ' of ' +
+          result.screens.length +
+          ' screens changed · ' +
+          (result.ok ? 'No horizontal overflow' : 'Fix overflow before applying'),
+      ),
+    )
+    for (const s of result.screens) {
+      const d = node('details')
+      d.append(
+        node(
+          'summary',
+          s.cell.join(' · ') +
+            ' — ' +
+            s.changed.toLocaleString() +
+            ' pixels' +
+            (s.overflow > 1 ? ' · overflow ' + s.overflow + 'px' : ''),
+        ),
+      )
+      const img = node('img'),
+        group = node('div', null, 'group')
+      for (const k of ['before', 'after', 'diff'])
+        if (s[k]) {
+          const b = node('button', k === 'diff' ? 'Difference' : k === 'before' ? 'Before' : 'After')
+          b.onclick = () => {
+            img.src = png(s[k])
+            img.alt = b.textContent
+            for (const el of group.children) el.setAttribute('aria-pressed', el === b)
+          }
+          group.append(b)
+        }
+      d.append(group, img)
+      group.lastChild.click()
+      box.append(d)
+    }
+    const source = node('details')
+    source.open = true
+    source.append(node('summary', 'Source patch'), node('pre', patch))
+    box.append(source)
+    $('apply').disabled = $('download').disabled = !result.ok
+    $('safety').textContent = 'Apply writes to local CSS files. Changes stay unstaged.'
+  } catch (e) {
+    box.textContent = e.message
+  }
+}
+$('download').onclick = () => {
+  const a = node('a')
+  a.download = 'plume-theme.patch'
+  a.href = URL.createObjectURL(new Blob([patch], { type: 'text/plain' }))
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+}
+$('apply').onclick = async () => {
+  if (!confirm('Apply the reviewed patch to local source files?')) return
+  $('apply').disabled = true
+  try {
+    await call('apply', { edits })
+    submitted = true
+    $('safety').textContent = 'Applied. Restart Studio to load the updated CSS.'
+    document.querySelector('main').inert = true
+    for (const b of document.querySelectorAll('body > header button')) b.disabled = true
+    message('Applied locally · Restart Studio for a fresh preview')
+  } catch (e) {
+    $('safety').textContent = e.message
+  }
+}
+async function init() {
+  data = await call('catalog')
+  matrix = data.matrix
+  $('project').textContent = matrix.project
+  for (const name of Object.keys(matrix.pages)) $('page').add(new Option(name, name))
+  for (const s of matrix.schemes) $('scheme').add(new Option(s === 'dark' ? 'Dark' : 'Light', s))
+  $('scheme').hidden = matrix.schemes.length === 1
+  for (const w of matrix.widths) {
+    const b = node('button', w + ' px')
+    b.value = w
+    b.onclick = () => {
+      cell[1] = w
+      changeView()
+    }
+    $('sizes').append(b)
+  }
+  cell = [$('page').value, Math.max(...matrix.widths), $('scheme').value]
+  changeView()
+}
+init().catch((e) => message(e.message, true))
+</script>
+</html>

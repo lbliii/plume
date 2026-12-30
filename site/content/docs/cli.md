@@ -171,6 +171,56 @@ screenshots. Checks against these recordings and pull request reviews highlight
 changed definitions even when the edited theme is inactive on the sampled pages.
 Only rendered changes require visual approval.
 
+## Edit a theme in Plume Studio
+
+Install the `visual` extra and Chromium as described below. Run the app from
+its checkout, using a trusted local test host. If the project has a theme
+launcher, point `PLUME` at the isolated Plume executable and use the launcher.
+
+```sh
+.venv/bin/python scripts/theme_preview.py studio
+```
+
+For an already running test host, run the following from the project root.
+
+```sh
+plume theme studio --url http://127.0.0.1:8000
+```
+
+Studio opens a private loopback URL in your browser. Keep the terminal open.
+Use `--no-open` to print the URL without launching a tab or `--port` to
+select the editor's port. Never share the URL. Stop Studio with Control-C.
+
+1. Choose a page, width and color scheme. Studio renders the configured fixture in
+   isolated Chromium. Click a visible element to inspect computed values,
+   matching declarations and linked custom properties. Clicks select elements
+   without activating forms or links.
+2. Choose a token. Check its source location and scope. Adjust its color,
+   numeric value or CSS expression. The editor changes the matching browser rule
+   in memory. It reads `[tool.plume.design].include` to find the original CSS.
+   Inline, ambiguous and unmatched definitions stay read-only.
+3. Try the project's palette or one of the type, spacing, shape and motion
+   experiments. They use the active screen and recognizable token names and units.
+   Use **Undo**, **Reset** or **Revert** to discard an experiment. Drag the
+   **Split** slider to compare the original and edited render. Choose **Pin view**
+   to hold the current image while trying another direction. Changing page,
+   viewport, scheme or scroll position releases the pin. Review always compares
+   against the original source.
+4. Select **Review** to recapture the configured matrix and inspect the
+   before, after and pixel differences. A missing capture or horizontal overflow
+   blocks application. A token can have no visible effect on these screens.
+5. **Save patch** downloads a unified diff. **Apply to source** asks for
+   confirmation and runs Git against the app checkout. It requires a successful
+   review of those exact edits and unchanged source CSS. It does not stage,
+   commit, push or update baselines.
+
+Restart after applying, switching revisions or rebuilding the host. Drafts last
+for the current editor tab. Browser inspection covers accessible stylesheet rules.
+Computed values come from Chromium. Matching declarations and alias paths are
+evidence, especially when templates, inheritance or scripts supply other values.
+Run the normal build and visual checks on the saved source to verify the shipped
+stylesheets. Keep CI approval separate.
+
 ## Preview a theme
 
 Install the optional visual tools from the Plume checkout and start your app on loopback.

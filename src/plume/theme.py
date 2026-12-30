@@ -5,6 +5,7 @@ import json
 import platform
 import sys
 import tomllib
+from contextlib import contextmanager
 from importlib.resources import files
 from io import BytesIO
 from pathlib import Path
@@ -137,7 +138,12 @@ def _origin(value):
     return f"http://{url.netloc}"
 
 
-def _capture(browser, origin, spec, size, scheme, tokens, preview):
+class AssetLoadError(ValueError):
+    """The browser lost an asset request before receiving a response."""
+
+
+@contextmanager
+def scene(browser, origin, spec, size, scheme):
     """One isolated page per cell. Before and after use exactly the same content."""
     context = browser.new_context(
         viewport={"width": size[0], "height": size[1]},
@@ -152,7 +158,7 @@ def _capture(browser, origin, spec, size, scheme, tokens, preview):
         errors = []
         page = context.new_page()
         page.set_default_timeout(10000)
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("pageerror", lambda e: errors.append(ValueError(str(e))))
         context.route_web_socket("**/*", lambda ws: ws.close())
 
         def restrict(route):
@@ -166,7 +172,7 @@ def _capture(browser, origin, spec, size, scheme, tokens, preview):
         page.on(
             "requestfailed",
             lambda r: (
-                errors.append(f"Failed to load {urlsplit(r.url).path}")
+                errors.append(AssetLoadError(f"Failed to load {urlsplit(r.url).path} ({r.failure})"))
                 if r.url.startswith(origin + "/")
                 and r.resource_type in ("stylesheet", "font", "image", "script")
                 else None
@@ -175,12 +181,12 @@ def _capture(browser, origin, spec, size, scheme, tokens, preview):
         page.on(
             "response",
             lambda r: (
-                errors.append(f"HTTP {r.status} {urlsplit(r.url).path}") if r.status >= 400 else None
+                errors.append(ValueError(f"HTTP {r.status} {urlsplit(r.url).path}")) if r.status >= 400 else None
             ),
         )
         page.goto(origin + spec["path"], wait_until="load")
         if errors:
-            raise ValueError(errors[0])
+            raise errors[0]
         target = page
         if "frame" in spec:
             handle = page.locator(spec["frame"]).first.element_handle()
@@ -204,13 +210,20 @@ def _capture(browser, origin, spec, size, scheme, tokens, preview):
                 current = page.screenshot(animations="disabled", caret="hide", mask=masks)
                 if current == last:
                     if errors:
-                        raise ValueError(errors[0])
+                        raise errors[0]
                     overflow = page.evaluate("document.documentElement.scrollWidth - innerWidth")
                     return current, max(0, overflow)
                 last = current
                 page.wait_for_timeout(80)
             raise ValueError("Unstable page. Set ready or mask for changing content")
 
+        yield page, frames, masks, shot
+    finally:
+        context.close()
+
+
+def _capture(browser, origin, spec, size, scheme, tokens, preview):
+    with scene(browser, origin, spec, size, scheme) as (_, frames, _, shot):
         before = shot() if preview else None
         applied = set()
         if tokens:
@@ -233,8 +246,6 @@ def _capture(browser, origin, spec, size, scheme, tokens, preview):
                 )
                 applied.update(found)
         return before, shot(), applied
-    finally:
-        context.close()
 
 
 def _atomic(path, text, *, replace=True):
@@ -395,6 +406,10 @@ def run(args):
     except ImportError:
         print("Install plume-pages[visual] and run playwright install chromium", file=sys.stderr)
         return 2
+    if args.action == "studio":
+        from plume.studio import serve
+
+        return serve(args)
     try:
         with sync_playwright() as pw:
             report = _run(args, pw)

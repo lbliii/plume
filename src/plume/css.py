@@ -278,14 +278,38 @@ class Stylesheet:
         if len(matches) != 1 or "span" not in matches[0]:
             raise ValueError(f"Select one editable {name} with --at FILE:LINE:COLUMN from --impact")
         target = matches[0]
-        left, right = target["span"]
-        file = target["file"]
-        text = self._sources[file]
-        changed = Stylesheet({**self._sources, file: text[:left] + value + text[right:]})
+        return self.edit({target["id"]: value})
+
+    def edit(self, edits):
+        """Apply all edits against the same snapshot, from right to left in each source."""
+        self.check()
+        if not edits:
+            return self
+        by_file = defaultdict(list)
+        for index, value in edits.items():
+            if type(index) is not int or not 0 <= index < len(self.nodes):
+                raise ValueError("Unknown declaration")
+            node = self.nodes[index]
+            if "span" not in node or not node["property"].startswith("--"):
+                raise ValueError("Expected an editable custom property")
+            validate_value(node["property"], value)
+            by_file[node["file"]].append((*node["span"], value))
+        sources = self._sources.copy()
+        for file, replacements in by_file.items():
+            text = sources[file]
+            for left, right, value in sorted(replacements, reverse=True):
+                text = text[:left] + value + text[right:]
+            sources[file] = text
+        changed = Stylesheet(sources)
         changed.check()
         if len(self.nodes) != len(changed.nodes):
             raise ValueError("Replacement changed CSS structure")
-        row = changed.nodes[target["id"]]
+        for index in edits:
+            changed._check_cycle(changed.nodes[index])
+        return changed
+
+    def _check_cycle(self, row):
+        name = row["property"]
         # Restrict cycle checks to one block. Aliases in unrelated themes can
         # legitimately point in opposite directions.
         pending = [ref["name"] for ref in row["references"]]
@@ -297,11 +321,10 @@ class Stylesheet:
             if dependency in visited:
                 continue
             visited.add(dependency)
-            for i in changed.definitions.get(dependency, ()):
-                definition = changed.nodes[i]
+            for i in self.definitions.get(dependency, ()):
+                definition = self.nodes[i]
                 if definition["parent"] == row["parent"]:
                     pending.extend(ref["name"] for ref in definition["references"])
-        return changed
 
     def check(self):
         if self.errors:
