@@ -86,6 +86,8 @@ The [application graph](https://lbliii.github.io/plume/docs/graph/) follows a fi
 From a source checkout, try `plume design site/fieldnotes --focus elevation`.
 It shows the component signature, an example call and the page that uses it.
 [Inspect CSS tokens and flag hardcoded styles](site/content/docs/cli.md#find-a-component-or-style-token).
+Use [`plume css`](site/content/docs/cli.md#trace-and-edit-css) to trace token dependencies, inspect responsive rules and compile an isolated CSS edit.
+
 Use [`plume theme preview`](site/content/docs/cli.md#preview-a-theme) to compare token changes on local pages. Record reviewed screenshots and run `plume theme check` to catch visual regressions.
 
 Use [`plume design --review`](site/content/docs/cli.md#review-design-consistency) to spot near-duplicate tokens, repeated component overrides, inconsistent spacing, competing variants, missing interaction states and heading size inversions.

@@ -123,6 +123,54 @@ plume design --review --check --baseline before.json
 
 For computed styles, pass a loaded Playwright page to [`review_design(page)`](https://github.com/lbliii/plume/blob/master/docs/browser.md#compare-rendered-designs). This separate step can reveal spacing outliers, competing variants and heading inversions that depend on the viewport or multiple stylesheets.
 
+## Trace and edit CSS
+
+Use the same `[tool.plume.design].include` paths for design checks and theme reviews.
+Choose the CSS and templates the app ships. Include imported sheets explicitly or
+select the folder that owns them. Plume never downloads imports or executes templates.
+
+```sh
+plume css --json > graph.json
+plume css --impact=--ink
+plume css --set=--ink='#19382f' --output .plume-theme/trial
+```
+
+The impact view follows `var()` references through aliases and fallbacks. For example,
+if a link uses `--accent` and that token uses `--ink`, the trace reaches the link.
+When a name has several definitions, copy one location from the trace and add
+`--at path/to/tokens.css:12:3`. The output directory must be new. Compare its
+CSS with the original before adopting the edit. Embedded styles contribute evidence
+but stay read-only. No generated overlay is needed in the app.
+
+The Python API exposes the same intermediate representation.
+
+```python
+from plume.css import load
+
+sheet = load(".")
+trace = sheet.impact("--ink")
+trial = sheet.replace("--ink", "#19382f", at="path/to/tokens.css:12:3")
+files = trial.compile()
+```
+
+The `plume.css/1` JSON graph contains ordered nodes, parent indexes and token
+indexes into those nodes. A declaration carries its selector stack, enclosing
+conditions, state mentions, priority and references. Standalone CSS spans are
+half-open character offsets in the original UTF-8 text. Locations use one-based
+lines and columns. Node indexes apply to a single snapshot. Compilation preserves
+file boundaries, imports, comments and line endings outside the selected value.
+
+These are possible dependencies across all selected themes. Only the browser
+can establish which rules win for a specific element. Script-supplied variables
+can have consumers without a local definition. Malformed source and invalid edits
+fail. The CLI also refuses edits that introduce a dependency cycle within a rule.
+
+With source selection configured, theme previews show potential consumers beside
+the actual screen differences. Recordings save token definitions alongside the
+screenshots. Checks against these recordings and pull request reviews highlight
+changed definitions even when the edited theme is inactive on the sampled pages.
+Only rendered changes require visual approval.
+
 ## Preview a theme
 
 Install the optional visual tools from the Plume checkout and start your app on loopback.

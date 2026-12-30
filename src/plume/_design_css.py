@@ -6,35 +6,9 @@ from html.parser import HTMLParser
 
 import tinycss2
 
+from plume._css_syntax import values, walk
 from plume._design_literals import family, literals
-from plume._design_review import Review, branches
-
-_HEX = re.compile(r"(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})", re.IGNORECASE)
-_COLORS = {"rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color"}
-_SKIP = {"skip_comments": True, "skip_whitespace": True}
-
-
-def _values(tokens):
-    for token in tokens:
-        if token.type == "function":
-            if token.lower_name == "var":
-                args = [a for a in token.arguments if a.type not in {"whitespace", "comment"}]
-                if args and args[0].type == "ident" and args[0].value.startswith("--"):
-                    fallback = len(args) > 1 and args[1] == ","
-                    yield "reference", args[0].value, token, fallback
-                    # A literal fallback is deliberate. Nested var() still has a dependency.
-                    for item in _values(args[2:]):
-                        if item[0] == "reference":
-                            yield item
-            elif token.lower_name != "url":
-                nested = list(_values(token.arguments))
-                if token.lower_name in _COLORS and not nested:
-                    yield "color", token.serialize(), token, False
-                yield from nested
-        elif token.type == "hash" and _HEX.fullmatch(token.value):
-            yield "color", token.serialize(), token, False
-        elif token.type == "() block":
-            yield from _values(token.content)
+from plume._design_review import Review
 
 
 class Styles:
@@ -50,88 +24,69 @@ class Styles:
         def location(token):
             return {"file": file, "line": offset + token.source_line, "column": token.source_column}
 
-        def walk(rules, selector="", conditions=(), targets=()):
-            if targets:
-                self.review.block(targets, conditions, rules, location)
-            for rule in rules:
-                if rule.type == "error":
-                    self.errors.append(dict(**location(rule), message=rule.message))
-                elif rule.type == "declaration":
-                    prop = rule.name
-                    context = {"selector": selector, "conditions": list(conditions)}
-                    custom = prop.startswith("--")
-                    if custom:
-                        self.tokens[prop].append(
+        def review(targets, conditions, rules):
+            self.review.block(targets, conditions, rules, location)
+
+        for rule, scope, _ in walk(text, inline=inline, block=review):
+            conditions = scope.conditions
+            selector = " ".join(scope.selectors)
+            if rule.type == "error":
+                self.errors.append(dict(**location(rule), message=rule.message))
+            elif rule.type == "declaration":
+                prop = rule.name
+                context = {"selector": selector, "conditions": list(conditions)}
+                custom = prop.startswith("--")
+                if custom:
+                    self.tokens[prop].append(
+                        dict(
+                            **location(rule),
+                            **context,
+                            value=tinycss2.serialize(rule.value).strip(),
+                            important=rule.important,
+                        )
+                    )
+                descriptor = any(
+                    c.startswith(("@font-face", "@property ", "@counter-style ")) for c in conditions
+                )
+                if not custom and not descriptor:
+                    if stack := family(rule.lower_name, rule.value):
+                        first, last = stack
+                        value = tinycss2.serialize(
+                            rule.value[rule.value.index(first) : rule.value.index(last) + 1]
+                        )
+                        self.findings.append(
                             dict(
-                                **location(rule),
+                                **location(first),
                                 **context,
-                                value=tinycss2.serialize(rule.value).strip(),
-                                important=rule.important,
+                                property=prop,
+                                code="literal-family",
+                                value=value,
                             )
                         )
-                    descriptor = any(
-                        c.startswith(("@font-face", "@property ", "@counter-style ")) for c in conditions
-                    )
-                    if not custom and not descriptor:
-                        if stack := family(rule.lower_name, rule.value):
-                            first, last = stack
-                            value = tinycss2.serialize(
-                                rule.value[rule.value.index(first) : rule.value.index(last) + 1]
+                    for kind, token in literals(rule.lower_name, rule.value):
+                        self.findings.append(
+                            dict(
+                                **location(token),
+                                **context,
+                                property=prop,
+                                code="literal-" + kind,
+                                value=token.serialize(),
                             )
-                            self.findings.append(
-                                dict(
-                                    **location(first),
-                                    **context,
-                                    property=prop,
-                                    code="literal-family",
-                                    value=value,
-                                )
-                            )
-                        for kind, token in literals(rule.lower_name, rule.value):
-                            self.findings.append(
-                                dict(
-                                    **location(token),
-                                    **context,
-                                    property=prop,
-                                    code="literal-" + kind,
-                                    value=token.serialize(),
-                                )
-                            )
-                    for kind, value, token, fallback in _values(rule.value):
-                        data = dict(**location(token), **context, property=prop)
-                        if kind == "reference":
-                            self.references[value].append(dict(**data, fallback=fallback))
-                            if custom and prop == value:
-                                self.findings.append(dict(**data, code="self-reference", value=value))
-                        elif not custom and not descriptor:
-                            self.findings.append(dict(**data, code="literal-color", value=value))
-                elif rule.type in {"qualified-rule", "at-rule"} and rule.content is not None:
-                    label = tinycss2.serialize(rule.prelude).strip()
-                    if rule.type == "at-rule":
-                        name = rule.lower_at_keyword
-                        clause = f"@{name} {label}".strip()
-                        if name in {"media", "container"}:
-                            self.queries.append(dict(**location(rule), query=clause))
-                        child, scopes = selector, (*conditions, clause)
-                        names = targets
-                    else:
-                        child, scopes = f"{selector} {label}".strip(), conditions
-                        names = tuple(branches(rule.prelude))
-                        # Do not expand the Cartesian product of nested selector lists.
-                        if selector:
-                            names = (
-                                tuple(targets[0] + (s[1:] if s.startswith("&") else " " + s) for s in names)
-                                if len(targets) == 1
-                                else ()
-                            )
-                        if any("keyframes " in c for c in conditions):
-                            names = ()
-                    walk(tinycss2.parse_blocks_contents(rule.content, **_SKIP), child, scopes, names)
-
-        if inline:
-            walk(tinycss2.parse_blocks_contents(text, **_SKIP), "[style]")
-        else:
-            walk(tinycss2.parse_stylesheet(text, **_SKIP))
+                        )
+                for kind, value, token, fallback in values(rule.value):
+                    data = dict(**location(token), **context, property=prop)
+                    if kind == "reference":
+                        self.references[value].append(dict(**data, fallback=fallback))
+                        if custom and prop == value:
+                            self.findings.append(dict(**data, code="self-reference", value=value))
+                    elif not custom and not descriptor:
+                        self.findings.append(dict(**data, code="literal-color", value=value))
+            elif (
+                rule.type == "at-rule"
+                and rule.content is not None
+                and rule.lower_at_keyword in {"media", "container"}
+            ):
+                self.queries.append(dict(**location(rule), query=conditions[-1]))
 
     def report(self):
         findings = list(self.findings)
@@ -171,9 +126,10 @@ class EmbeddedStyles(HTMLParser):
     def handle_starttag(self, tag, attrs):
         self.in_style = tag == "style"
         line, col = self.getpos()
-        self.styles.review.control(
-            tag, dict(attrs), dict(file=self.file, line=self.line_offset + line, column=col + 1)
-        )
+        if review := getattr(self.styles, "review", None):
+            review.control(
+                tag, dict(attrs), {"file": self.file, "line": self.line_offset + line, "column": col + 1}
+            )
         for name, value in attrs:
             if name == "style" and value and ":" in value and "{%" not in value:
                 raw = self.get_starttag_text()

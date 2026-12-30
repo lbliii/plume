@@ -87,6 +87,14 @@ def main(argv: list[str] | None = None) -> int:
     an.add_argument("--samples", type=int, default=1, help="cold samples per build with --browser (1 to 9)")
     an.add_argument("--compare", type=Path, help="prior analysis JSON")
     an.add_argument("--budget", type=Path, help="TOML byte limits")
+    css = sub.add_parser("css", help="inspect CSS dependencies and compile a source-preserving experiment")
+    css.add_argument("path", nargs="?", type=Path, default=Path("."))
+    css.add_argument("--include", action="append", default=[], type=Path, help="project-relative source (repeatable)")
+    css.add_argument("--json", action="store_true", help="emit rules, declarations and token edges")
+    css.add_argument("--impact", metavar="TOKEN", help="show possible consumers, e.g. --impact=--ink")
+    css.add_argument("--set", dest="change", metavar="TOKEN=VALUE", help="edit one source definition in memory")
+    css.add_argument("--at", help="definition location from --impact, FILE:LINE:COLUMN")
+    css.add_argument("--output", type=Path, help="compile CSS into a new directory")
     theme = sub.add_parser("theme", help="preview CSS tokens and check rendered pages against approved screenshots")
     theme.add_argument("action", choices=("preview", "record", "check"))
     theme.add_argument("--url", required=True, help="local HTTP origin of a trusted app")
@@ -250,6 +258,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "graph":
         from plume.graph import run
+
+        return run(args)
+
+    if args.cmd == "css":
+        from plume.css import run
 
         return run(args)
 

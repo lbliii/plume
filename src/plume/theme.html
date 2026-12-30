@@ -73,7 +73,8 @@ small, pre { font: var(--code); color: var(--muted) }
 .board { background: var(--board); padding: var(--inset); border-top: var(--stroke) solid var(--line); overflow: auto }
 img { display: block; max-width: 100%; height: auto; margin: auto; box-shadow: var(--shadow) }
 summary { color: var(--accent); padding: var(--inset) 0 }
-pre { margin: 0; white-space: pre-wrap }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+details { min-width: 0; max-width: 100% }
 #note { margin-top: var(--inset) }
 [hidden] { display: none }
 @media (max-width: 760px) {
@@ -89,8 +90,8 @@ pre { margin: 0; white-space: pre-wrap }
 <header><strong>Plume</strong><span id="project"></span><span id="result"></span></header>
 <section>
 <div><h1></h1><p id="stats" aria-live="polite"></p></div>
-<details><summary>Token changes</summary><pre></pre></details>
 </section>
+<details><summary>Token changes</summary><pre></pre></details>
 <nav aria-label="Comparison">
 <div class="pager">
 <button aria-label="Previous screen" id="prev">←</button>
@@ -118,8 +119,22 @@ $('#project').textContent = data.project[0].toUpperCase()+data.project.slice(1)
 $('#result').textContent = failed ? failed + ' failed' : record ? 'Recorded' : preview ? 'Preview only' : 'Matched'
 $('#result').classList.toggle('fail', !data.ok)
 const props = Object.entries(data.tokens)
-$('details').hidden = props.length === 0
-$('pre').textContent = props.map(([k,v])=>k+': '+v+';').join('\n')
+const impact = data.css?.impact || []
+$('details').hidden = !props.length && !impact.length
+const lines = props.map(([k,v])=>k+': '+v+';')
+if (impact.length) {
+  $('summary').textContent = 'Token changes and possible CSS impact (' + impact.length + ')'
+  for (const item of impact) {
+    lines.push(item.name + ' · ' + item.consumers + ' possible consumers')
+    for (const at of item.definitions) lines.push('  Defined at ' + at)
+    for (const row of item.examples) {
+      lines.push('  ' + [...row.via,row.property].join(' → ') + '  ' +
+        [...row.conditions,...row.selectors].join(' ') + '  ' + row.at)
+    }
+    if (item.consumers > item.examples.length) lines.push('  Full list in plume css --impact=' + item.name)
+  }
+}
+$('pre').textContent = lines.join('\n')
 $('.controls').hidden = record
 const menu = $('select')
 data.screens.forEach((s,i)=>menu.add(new Option((s.failed?'! ':'')+(i+1)+' / '+data.screens.length+'   '+s.name+' · '+s.width+' px · '+s.scheme,i)))

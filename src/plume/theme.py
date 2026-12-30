@@ -3,7 +3,6 @@
 import base64
 import json
 import platform
-import re
 import sys
 import tomllib
 from importlib.resources import files
@@ -12,7 +11,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-import tinycss2
+from plume.css import load, validate_value
+from plume.design import design_sources
 
 _FORMAT = "plume.theme/1"
 
@@ -76,7 +76,7 @@ def _config(path):
         schemes=schemes,
         pages=pages,
         project=project.get("project", {}).get("name", path.resolve().parent.name),
-    ), cfg.get("preview", {})
+    ), cfg.get("preview", {}), design_sources(project)
 
 
 def _tokens(args, defaults):
@@ -96,13 +96,7 @@ def _tokens(args, defaults):
             "Pass --set=--token=value, --theme FILE or configure [tool.plume.theme.preview]"
         )
     for name, value in changes.items():
-        if not re.fullmatch(r"--[\w-]+", name) or not isinstance(value, str) or not value.strip():
-            raise ValueError(f"Expected a CSS custom property and string value for {name}")
-        rules = tinycss2.parse_declaration_list(
-            f"{name}:{value}", skip_comments=True, skip_whitespace=True
-        )
-        if len(rules) != 1 or rules[0].type != "declaration" or rules[0].important or ";" in value:
-            raise ValueError(f"Expected one plain CSS value for {name}")
+        validate_value(name, value)
     return changes
 
 
@@ -260,7 +254,7 @@ def _encode(data):
 
 def _run(args, pw):
     origin = _origin(args.url)
-    matrix, defaults = _config(args.config)
+    matrix, defaults, sources = _config(args.config)
     tokens = _tokens(args, defaults)
     action = args.action
     baseline = args.baseline / "baseline.json"
@@ -282,11 +276,16 @@ def _run(args, pw):
         for width in matrix["widths"]
         for scheme in matrix["schemes"]
     ]
+    # During adoption the base checkout borrows the candidate's configuration,
+    # but always reads the base checkout's own CSS.
+    css = load(Path.cwd(), include=sources) if sources else None
+    if css is not None:
+        css.check()
     with pw.chromium.launch() as browser:
-        return _compare(browser, args, origin, matrix, tokens, baseline, output, cells)
+        return _compare(browser, args, origin, matrix, tokens, baseline, output, cells, css)
 
 
-def _compare(browser, args, origin, matrix, tokens, baseline, output, cells):
+def _compare(browser, args, origin, matrix, tokens, baseline, output, cells, css):
     from playwright.sync_api import Error as PlaywrightError
 
     action = args.action
@@ -310,6 +309,14 @@ def _compare(browser, args, origin, matrix, tokens, baseline, output, cells):
     else:
         shots = {}
 
+    snapshot = css.snapshot() if css else {}
+    previous = saved.get("css", {}) if action == "check" else {}
+    if not isinstance(previous, dict):
+        raise ValueError("Invalid CSS snapshot in baseline")
+    changes = set(tokens)
+    if action == "check" and "css" in saved:
+        changes.update(name for name in snapshot.keys() | previous.keys()
+                       if snapshot.get(name) != previous.get(name))
     results, images, seen = [], [], set()
     for cell in cells:
         name, width, scheme = cell
@@ -363,6 +370,7 @@ def _compare(browser, args, origin, matrix, tokens, baseline, output, cells):
         action=action,
         ok=ok,
         tokens=tokens,
+        css=css.summary(changes) if css else None,
         max_pixels=args.max_pixels,
         report=str(output / "index.html"),
         screens=results,
@@ -372,7 +380,7 @@ def _compare(browser, args, origin, matrix, tokens, baseline, output, cells):
     _atomic(output / "index.html", template.replace("__PLUME_DATA__", data))
     _atomic(output / "report.json", json.dumps(summary, indent=2) + "\n")
     if action == "record" and ok:
-        _atomic(baseline, json.dumps(dict(signature=signature, shots=shots)), replace=args.replace)
+        _atomic(baseline, json.dumps(dict(signature=signature, shots=shots, css=snapshot)), replace=args.replace)
     return summary
 
 

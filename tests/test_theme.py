@@ -148,3 +148,19 @@ def test_review_surface_uses_shared_styles():
     path = Path(str(files("plume").joinpath("theme.html")))
     result = inventory(path.parent, include=[Path("theme.html")])
     assert not result["errors"] and not result["findings"] and not result["reviews"]
+
+
+def test_source_impact_in_preview_and_baseline_comparison(app):
+    with Path("pyproject.toml").open("a") as config:
+        config.write('\n[tool.plume.design]\ninclude = ["public"]\n')
+    preview = app("preview")
+    change, = preview["css"]["impact"]
+    assert change["name"] == "--ink" and change["consumers"] == 1
+    assert change["examples"][0]["property"] == "background"
+    app("record")
+    assert app("check")["css"]["impact"] == []
+    page = Path("public/index.html")
+    page.write_text(page.read_text().replace("#234", "#987"))
+    result = app("check", expected=1)
+    assert result["css"]["impact"] == [change]
+    assert result["screens"][0]["changed"] > 0

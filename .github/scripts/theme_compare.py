@@ -90,10 +90,17 @@ def main():
     if output.exists() or base == candidate:
         raise ValueError("Use separate checkouts and a fresh report directory")
     rows = compare(base, candidate, output)
+    css = json.loads((output / "report.json").read_text()).get("css")
     changed = [r for r in rows if r["changed"]]
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
         print("## Visual comparison", file=summary)
         print(f"{len(changed)} of {len(rows)} screens changed.\n", file=summary)
+        if css:
+            print(f"CSS sources · {int(css['files'])} stylesheets · {int(css['tokens'])} tokens", file=summary)
+            for item in css["impact"][:20]:
+                name = re.sub(r"[^a-zA-Z0-9_-]", "", item["name"])
+                print(f"- `{name}` · {int(item['consumers'])} possible consumers", file=summary)
+            print(file=summary)
         if changed:
             print("| Screen | Width | Mode | Changed pixels |\n|---|---:|---|---:|", file=summary)
             for row in changed:

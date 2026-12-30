@@ -85,7 +85,10 @@ def _configured_sources(root):
     project = root / "pyproject.toml"
     if not project.is_file():
         return ()
-    data = tomllib.loads(read(root, project.name).decode())
+    return design_sources(tomllib.loads(read(root, project.name).decode()))
+
+
+def design_sources(data):
     for name in ("tool", "plume", "design"):
         if name not in data:
             return ()
