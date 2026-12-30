@@ -311,6 +311,41 @@ With `frame`, Plume waits and masks inside the first matching iframe and tries t
 in both documents. The report lists tokens outside a screen’s scope. A token missing from
 every screen fails the run. A property can exist without changing any visible pixels.
 
+### Stress-test a theme
+
+Map four roles to existing custom properties. Use length tokens for spacing and corners,
+a family stack for font and a color for accent. Keep these independent of the palette preview.
+
+```toml
+[tool.plume.stress]
+font = ["--font-body", "--font-display"]
+spacing = ["--space-unit"]
+corners = ["--radius"]
+accent = ["--accent"]
+```
+
+Run `plume theme stress --url http://127.0.0.1:8000` or use the same app launcher as
+`preview`. Open `.plume-theme/stress/index.html` to compare the current theme with
+compact monospace and roomy serif versions. Each runs on the configured pages, widths
+and color schemes in a fresh context. The check never reads or updates a baseline.
+
+A missing token, a role without a computed style change anywhere in the matrix, page or
+frame overflow, clipped heading or control text, insufficient text contrast, a primary
+heading with less emphasis than body copy or missing visible focus fails the check.
+Plume probes focus without activating controls. The heading and focus checks are heuristics.
+Contrast uses solid backgrounds and skips uncertain samples such as gradients. Review
+those, pointer interactions and the reading order manually. Use `--json` for the same
+results without images.
+
+Run `plume css --sprawl` to review same-block duplicate values, single uses and tokens
+without CSS references. The stress report includes this review when CSS sources are
+configured. Keep distinct roles separate even when their current values match. Check
+script references and public overrides before removing any names.
+
+Set `stress: true` alongside `python` in the reusable workflow's `with` block to run
+the same checks on the candidate and download the `theme-stress` artifact. A visual
+approval cannot override a stress failure.
+
 ### Check visual regressions
 
 Record from trusted, reviewed sources. Keep the reference independent of the code under test.

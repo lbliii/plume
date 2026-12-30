@@ -293,6 +293,12 @@ def _run(args, pw):
     if css is not None:
         css.check()
     with pw.chromium.launch() as browser:
+        if action == "stress":
+            from plume.stress import audit
+
+            if args.theme or args.changes:
+                raise ValueError("Configure [tool.plume.stress] instead of overrides")
+            return audit(browser, origin, args.config, matrix, cells, css, output)
         return _compare(browser, args, origin, matrix, tokens, baseline, output, cells, css)
 
 
@@ -386,13 +392,17 @@ def _compare(browser, args, origin, matrix, tokens, baseline, output, cells, css
         report=str(output / "index.html"),
         screens=results,
     )
+    write_report(output, summary, images)
+    if action == "record" and ok:
+        _atomic(baseline, json.dumps(dict(signature=signature, shots=shots, css=snapshot)), replace=args.replace)
+    return summary
+
+
+def write_report(output, summary, images):
     template = files("plume").joinpath("theme.html").read_text(encoding="utf-8")
     data = json.dumps(dict(summary, images=images)).replace("<", "\\u003c")
     _atomic(output / "index.html", template.replace("__PLUME_DATA__", data))
     _atomic(output / "report.json", json.dumps(summary, indent=2) + "\n")
-    if action == "record" and ok:
-        _atomic(baseline, json.dumps(dict(signature=signature, shots=shots, css=snapshot)), replace=args.replace)
-    return summary
 
 
 def run(args):
@@ -426,6 +436,12 @@ def run(args):
         print(json.dumps(report))
     else:
         for row in report["screens"]:
+            if args.action == "stress":
+                label = f"{row['name']} · {row['width']}px · {row['scheme']} · {row['profile']}"
+                print(label, "FAIL" if row["failed"] else "OK")
+                for issue in row["issues"]:
+                    print(" ", issue["kind"], issue["element"], issue["detail"])
+                continue
             status = (
                 "FAIL"
                 if row["failed"]
@@ -434,5 +450,9 @@ def run(args):
                 else f"{row['changed']:,} pixels changed"
             )
             print(f"{row['name']} · {row['width']}px · {row['scheme']} · {status}")
+        if report.get("missing"):
+            print("Missing stress tokens", *report["missing"])
+        if report.get("ineffective"):
+            print("No rendered effect for", *report["ineffective"])
         print(report["report"])
     return 0 if report["ok"] else 1

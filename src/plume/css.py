@@ -213,6 +213,37 @@ class Stylesheet:
             "errors": self.errors,
         }
 
+    def sprawl(self):
+        """Review candidates only. CSS cannot prove a token is unused by scripts or consumers."""
+        groups = defaultdict(list)
+        unused, single = [], []
+        for name, ids in sorted(self.definitions.items()):
+            if len(ids) != 1:
+                continue  # responsive, theme-specific or locally rebound
+            node = self.nodes[ids[0]]
+            value = node["value"]
+            if "plume-dynamic" in value or "span" not in node:
+                continue
+            uses = self.consumers.get(name, ())
+            row = {"name": name, "at": node["at"], "uses": len(uses)}
+            if not uses:
+                unused.append(row)
+            elif len(uses) == 1:
+                single.append(row)
+            if not node["references"]:
+                # A shared literal in different cascade scopes has no common owner.
+                groups[node["file"], node["parent"], value, node["important"]].append(row)
+        return {
+            "tokens": len(self.definitions),
+            "duplicates": [
+                {"value": value, "members": members}
+                for (_, _, value, _), members in groups.items()
+                if len(members) > 1
+            ],
+            "unreferenced": unused,
+            "single_use": single,
+        }
+
     def impact(self, name):
         """Find a shortest path to each reachable declaration, including fallbacks."""
         if name not in self.definitions and name not in self.consumers:
@@ -361,11 +392,21 @@ def run(args):
                 path = args.output / file
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(text.encode())
+        if args.sprawl and args.impact:
+            raise ValueError("Choose --sprawl or --impact")
         report = sheet.report()
-        if args.impact:
+        if args.sprawl:
+            report = dict(format="plume.css.sprawl/1", errors=sheet.errors, **sheet.sprawl())
+        elif args.impact:
             report = dict(format="plume.css.impact/1", errors=sheet.errors, **sheet.impact(args.impact))
         if args.json:
             print(json.dumps(report, ensure_ascii=False))
+        elif args.sprawl:
+            for group in report["duplicates"]:
+                print("Shared value", group["value"], *(m["name"] for m in group["members"]))
+            for key in ("unreferenced", "single_use"):
+                for token in report[key]:
+                    print(key, token["at"], token["name"])
         elif args.impact:
             for row in report["definitions"] + report["consumers"]:
                 trail = " → ".join((*row.get("via", ()), row["property"]))
