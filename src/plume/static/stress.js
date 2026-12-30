@@ -9,6 +9,12 @@ async ({profile, roles, scope, phase}) => {
   };
   const label = el => [el.localName, el.id ? '#' + el.id :
     [...el.classList].slice(0,2).map(c => '.' + c).join('')].join('');
+  // Important transitions inside CSS layers can outrank the temporary rule.
+  function settle(node) {
+    for (const animation of node.getAnimations()) {
+      if (animation instanceof CSSTransition) animation.finish();
+    }
+  }
   const issues = [];
   const flag = (kind, el, detail) => {
     const element = label(el);
@@ -65,6 +71,7 @@ async ({profile, roles, scope, phase}) => {
         for (const edit of edits) {
           if (edit.role === role) edit.el.style.setProperty(edit.name, edit.value, 'important');
         }
+        settle(document);
         if (nodes.some((el, i) => read(el) !== before[i])) changed.push(role);
       }
       root.style.setProperty('font-size', parseFloat(cs(root).fontSize) * (large ? 1.2 : .95) + 'px', 'important');
@@ -89,10 +96,14 @@ async ({profile, roles, scope, phase}) => {
     })].join('|');
     document.activeElement?.blur();
     for (const el of items) {
+      settle(el);
+      settle(el.parentElement);
       const before = snapshot(el);
       el.focus({preventScroll:true});
       if (document.activeElement !== el) continue;
       checked++;
+      settle(el);
+      settle(el.parentElement);
       if (before === snapshot(el)) flag('focus', el, 'No visible keyboard focus change');
       el.blur();
     }

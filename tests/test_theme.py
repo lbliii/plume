@@ -180,6 +180,7 @@ def _stress_fixture():
         :root { --face: sans-serif; --space: 10px; --round: 5px; --accent: #00456a }
         body { background: #fff; color: black; font-family: var(--face) }
         button { border-radius: var(--round); color: var(--accent); background:white; padding:var(--space) }
+        @layer motion { button { transition: color 10s !important } }
         button:focus-visible { outline: 3px solid blue }
         </style><div><button>Check now</button></div>""")
 
