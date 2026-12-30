@@ -85,16 +85,26 @@ The [application graph](https://lbliii.github.io/plume/docs/graph/) follows a fi
 
 From a source checkout, try `plume design site/fieldnotes --focus elevation`.
 It shows the component signature, an example call and the page that uses it.
-[Inspect CSS tokens and flag hardcoded styles](site/content/docs/cli.md#find-a-component-or-style-token).
-Open [Plume Studio](site/content/docs/cli.md#edit-a-theme-in-plume-studio) with `plume theme studio --url http://127.0.0.1:8000` to [explore three designs from a brief](site/content/docs/cli.md#design-from-a-brief), inspect elements, edit tokens and review a local patch across configured screens.
+[Inspect CSS tokens and flag hardcoded styles](https://lbliii.github.io/plume/docs/cli/#find-a-component-or-style-token).
 
-Use [`plume css`](site/content/docs/cli.md#trace-and-edit-css) to trace token dependencies, inspect responsive rules and compile an isolated CSS edit.
+## Try a theme on two screens
 
-Use [`plume theme stress`](site/content/docs/cli.md#stress-test-a-theme) to exercise alternate type, color, spacing and shape settings. Review redundant tokens with `plume css --sprawl`.
+Install the visual tools in a development environment with Python 3.14 or later.
 
-Use [`plume theme preview`](site/content/docs/cli.md#preview-a-theme) to compare token changes on local pages. Record reviewed screenshots and run `plume theme check` to catch visual regressions.
+```sh
+python -m pip install 'plume-pages[visual]>=0.5.0'
+python -m playwright install chromium
+```
 
-Use [`plume design --review`](site/content/docs/cli.md#review-design-consistency) to spot near-duplicate tokens, repeated component overrides, inconsistent spacing, competing variants, missing interaction states and heading size inversions.
+Open [Plume Studio](https://lbliii.github.io/plume/docs/cli/#edit-a-theme-in-plume-studio) with `plume theme studio --url http://127.0.0.1:8000` to [explore three designs from a brief](https://lbliii.github.io/plume/docs/cli/#design-from-a-brief), inspect styles and review a local patch. Use **Compare live** to watch the same edit on two pages, widths or color schemes. Nothing is written until you approve a reviewed patch.
+
+Use [`plume css`](https://lbliii.github.io/plume/docs/cli/#trace-and-edit-css) to trace token dependencies, inspect responsive rules and compile an isolated CSS edit.
+
+Use [`plume theme stress`](https://lbliii.github.io/plume/docs/cli/#stress-test-a-theme) to exercise alternate type, color, spacing and shape settings. Review redundant tokens with `plume css --sprawl`.
+
+Use [`plume theme preview`](https://lbliii.github.io/plume/docs/cli/#preview-a-theme) to compare token changes on local pages. Record reviewed screenshots and run `plume theme check` to catch visual regressions.
+
+Use [`plume design --review`](https://lbliii.github.io/plume/docs/cli/#review-design-consistency) to spot near-duplicate tokens, repeated component overrides, inconsistent spacing, competing variants, missing interaction states and heading size inversions.
 
 ## Check a rendered page
 

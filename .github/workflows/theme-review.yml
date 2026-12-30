@@ -7,6 +7,10 @@ on:
         description: App interpreter used with the app's frozen lockfile
         required: true
         type: string
+      plume-version:
+        description: Published Plume version matching this workflow (omit to build from source)
+        type: string
+        default: ''
       stress:
         description: Check the configured theme roles and rendered states
         type: boolean
@@ -48,9 +52,20 @@ jobs:
           python-version: '3.14'
           enable-cache: false
       - name: Install one isolated visual runner
+        env:
+          PLUME_VERSION: ${{ inputs.plume-version }}
         run: |
           uv venv --python 3.14 runner
-          uv pip install --python runner/bin/python './plume[visual]' 'playwright==1.66.0'
+          package='./plume[visual]'
+          if [[ -n "$PLUME_VERSION" ]]; then
+            expected=$(runner/bin/python -c 'import tomllib; print(tomllib.load(open("plume/pyproject.toml", "rb"))["project"]["version"])')
+            if [[ "$PLUME_VERSION" != "$expected" ]]; then
+              echo "::error::The pinned workflow expects Plume $expected"
+              exit 1
+            fi
+            package="plume-pages[visual]==$expected"
+          fi
+          uv pip install --python runner/bin/python "$package" 'playwright==1.66.0'
           runner/bin/playwright install --with-deps chromium
       - name: Install both app revisions
         env:
