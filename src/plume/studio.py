@@ -15,7 +15,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from plume import _directions
-from plume.css import load, validate_value
+from plume.css import Stylesheet, validate_value
+from plume.design import _sources
 from plume.site import read
 from plume.theme import AssetLoadError, _config, _diff, _encode, _origin, scene
 
@@ -41,7 +42,8 @@ def resolve(sheet, token):
     path = unquote(urlsplit(token["path"]).path)
     if path:
         same = [r for r in rows if Path(r["file"]).name == Path(path).name]
-        rows = same or rows
+        exact = [r for r in same if path.endswith("/" + r["file"].removeprefix("@preview/"))]
+        rows = exact or same or rows
     if len(rows) > 1:
         rows = [
             r
@@ -58,9 +60,51 @@ def resolve(sheet, token):
     return None
 
 
+class StudioSheet(Stylesheet):
+    """Index authored declarations and optional read-only CSS from a built site."""
+
+    def __init__(self, root, sources, references):
+        if not sources and not references:
+            raise ValueError("Configure [tool.plume.design].include for Studio")
+        files = dict(_sources(root, sorted(set(map(Path, sources))))) if sources else {}
+        self.owned = set(files)
+        if references and any(file.startswith("@preview/") for file in files):
+            raise ValueError("The @preview namespace is reserved for reference CSS")
+        for folder in references:
+            if folder.is_symlink() or not folder.is_dir():
+                raise ValueError(f"Expected a regular reference directory: {folder}")
+            for name, text in _sources(folder, [Path(".")]):
+                if not name.endswith(".css"):
+                    continue
+                key = f"@preview/{folder.name}/{name}"
+                if key in files:
+                    raise ValueError(f"Duplicate preview source {key}")
+                files[key] = text
+        super().__init__(files)
+        self.check()
+        self.rules = {}
+        for row in self.nodes:
+            if row["kind"] == "declaration" and row["selectors"]:
+                key = (_selector(row["selectors"][-1]), row["property"])
+                self.rules.setdefault(key, []).append(row)
+
+    def location(self, match):
+        key = (_selector(match["selector"]), match["key"])
+        rows = self.rules.get(key, ())
+        path = unquote(urlsplit(match["path"]).path)
+        same = [r for r in rows if Path(r["file"]).name == Path(path).name]
+        rows = [
+            r for r in same or rows
+            if _selector(r["value"]) == _selector(match["value"])
+            and r["important"] == bool(match["priority"])
+        ]
+        return rows[0]["at"] if len(rows) == 1 else path or match["path"]
+
+
 class Frame:
     def __init__(self, frame, sheet, scope):
         self.frame = frame
+        self.sheet = sheet
         self.handle = frame.evaluate_handle(_AGENT)
         self.bindings = {}
         self.active = set()
@@ -79,7 +123,14 @@ class Frame:
         self.handle.evaluate("(agent, values) => agent.edit(values)", values)
 
     def inspect(self, point):
-        return self.handle.evaluate("(agent, point) => agent.inspect(point)", point)
+        info = self.handle.evaluate("(agent, point) => agent.inspect(point)", point)
+        if info:
+            for row in info["matches"]:
+                row["at"] = self.sheet.location(row)
+                row["linked"] = [
+                    self.bindings[i] for i in row["linked"] if i in self.bindings
+                ]
+        return info
 
 
 class Screen:
@@ -146,14 +197,13 @@ def patch_text(original, changed):
 
 
 class Studio:
-    def __init__(self, stack, browser, origin, config, generator=None):
+    def __init__(self, stack, browser, origin, config, generator=None, references=()):
         self.generator = generator
         self.matrix, self.samples, sources = _config(config)
-        if not sources:
-            raise ValueError("Configure [tool.plume.design].include for Studio")
         self.root = Path.cwd()
-        self.sheet = load(self.root, include=sources)
-        self.sheet.check()
+        self.sheet = StudioSheet(self.root, sources, references)
+        self.comparison = stack.enter_context(ExitStack())
+        self.peer = self.peer_cell = None
         self.browser, self.origin = browser, _origin(origin)
         self.screens = stack.enter_context(ExitStack())
         self.screen = self.cell = self.reviewed = None
@@ -169,6 +219,7 @@ class Studio:
                     rows.append(
                         {
                             "id": index,
+                            "preview": d["file"] not in self.sheet.owned,
                             "name": name,
                             "value": d["value"],
                             "at": d["at"],
@@ -194,7 +245,7 @@ class Studio:
                 stack.enter_context(trial.pop_all())
                 return screen
 
-    def render(self, cell, edits, point=None, scroll=0):
+    def _validate_cell(self, cell):
         if (
             len(cell) != 3
             or cell[0] not in self.matrix["pages"]
@@ -202,6 +253,24 @@ class Studio:
             or cell[2] not in self.matrix["schemes"]
         ):
             raise ValueError("Unknown preview")
+
+    def compare(self, cell, edits):
+        # One extra context at most, independent of selection, scrolling and review.
+        if cell != self.peer_cell:
+            self.comparison.close()
+            self.peer = self.peer_cell = None
+            if cell is not None:
+                self._validate_cell(cell)
+                self.peer = self._screen(self.comparison, cell)
+                self.peer_cell = cell
+        if self.peer is None:
+            return {}
+        self.peer.edit(edits)
+        image = self.peer.image() if edits else self.peer.before
+        return {"image": _encode(image), "changed": image != self.peer.before}
+
+    def render(self, cell, edits, point=None, scroll=0):
+        self._validate_cell(cell)
         fresh = self.cell != cell
         if fresh:
             self.screens.close()
@@ -218,8 +287,10 @@ class Studio:
             screen.before = screen.image()
         screen.edit(edits)
         info = screen.inspect(point)
+        image = screen.image() if edits else screen.before
         return {
-            "image": _encode(screen.image()) if edits else _encode(screen.before),
+            "image": _encode(image),
+            "changed": image != screen.before,
             "original": _encode(screen.before) if fresh or scroll else None,
             "bound": sorted(screen.ids),
             "preferred": sorted(screen.frames[-1].preferred),
@@ -265,13 +336,14 @@ class Studio:
                 "A declaration is no longer loaded. Restart Studio to refresh sources."
             )
         ok = not any(row["overflow"] > 1 for row in rows)
-        if ok:
+        preview = any(self.sheet.nodes[i]["file"] not in self.sheet.owned for i in edits)
+        if ok and not preview:
             self.reviewed = (edits.copy(), patch)
-        return {"screens": rows, "ok": ok, "patch": patch}
+        return {"screens": rows, "ok": ok, "patch": patch, "preview": preview}
 
     def _fresh(self):
         for file, text in self.sheet.compile().items():
-            if read(self.root, file) != text.encode():
+            if file in self.sheet.owned and read(self.root, file) != text.encode():
                 raise ValueError(f"{file} changed on disk. Restart Studio before applying.")
 
     def apply(self, edits):
@@ -290,7 +362,7 @@ class Studio:
             if result.returncode:
                 raise ValueError(result.stderr.decode(errors="replace"))
         for file, text in self.sheet.edit(edits).compile().items():
-            if read(self.root, file) != text.encode():
+            if file in self.sheet.owned and read(self.root, file) != text.encode():
                 raise ValueError(
                     f"Could not verify {file}. Check the working tree before continuing."
                 )
@@ -325,6 +397,8 @@ class Studio:
             else:
                 response = data["response"]
             return _directions.directions(self.sheet, tokens, edits, response)
+        if action == "compare":
+            return self.compare(data["cell"], edits)
         if action == "render":
             return self.render(data["cell"], edits, data.get("point"), data.get("scroll", 0))
         if action == "review":
@@ -407,7 +481,7 @@ def serve(args):
     def start(stack):
         pw = stack.enter_context(sync_playwright())
         browser = stack.enter_context(pw.chromium.launch())
-        return Studio(stack, browser, args.url, args.config, generator)
+        return Studio(stack, browser, args.url, args.config, generator, args.reference_css)
 
     try:
         if (

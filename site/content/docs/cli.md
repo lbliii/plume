@@ -193,10 +193,17 @@ select the editor's port. Never share the URL. Stop Studio with Control-C.
 
 1. Choose a page, width and color scheme. Studio renders the configured fixture in
    isolated Chromium. Click a visible element to inspect computed values,
-   matching declarations and linked custom properties. Clicks select elements
-   without activating forms or links.
+   then open **Trace styles**. Pick a token under a declaration to see its
+   source, scope and possible consumers. Clicking never activates a link or form.
+   Studio asks Chromium to resolve competing declarations of the same property,
+   including inherited aliases. Shorthands, fallbacks and nested selectors can
+   leave extra candidates or gaps. Check **Computed values** for the result.
+   A stylesheet path without a line means the source match was uncertain.
 2. Choose a token. Check its source location and scope. Adjust its color,
-   numeric value or CSS expression. The editor changes the matching browser rule
+   numeric value or CSS expression. Use **Compare live** to add another page,
+   width or color scheme. Both views update as you type. Click the second
+   preview to inspect it and swap sides. Select **Compare live…** again to close
+   it. The editor changes the matching browser rule
    in memory. It reads `[tool.plume.design].include` to find the original CSS.
    Inline, ambiguous and unmatched definitions stay read-only.
 3. Try the project's palette or one of the type, spacing, shape and motion
@@ -213,6 +220,13 @@ select the editor's port. Never share the URL. Stop Studio with Control-C.
    confirmation and runs Git against the app checkout. It requires a successful
    review of those exact edits and unchanged source CSS. It does not stage,
    commit, push or update baselines.
+
+For exported sites, pass `--reference-css DIR` once per generated CSS directory
+alongside the project’s source list. Use distinct directory names and exclude
+copies of authored CSS. A reference-only project can omit the source list.
+These tokens are labeled **Preview only**. Review shows their effects and a
+diff under `@preview/`. Revert all reference edits before saving or applying
+a source patch. Make permanent changes in the upstream theme.
 
 Restart after applying, switching revisions or rebuilding the host. Drafts last
 for the current editor tab. Browser inspection covers accessible stylesheet rules.

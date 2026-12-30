@@ -48,6 +48,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) var(--rail);height:calc(10
 .group button{background:none;border:var(--hair) solid transparent;color:var(--muted);padding:var(--xs) var(--space)}
 .group button[aria-pressed=true]{background:var(--paper);border-color:var(--line);box-shadow:var(--lift);color:var(--ink)}
 #stage{background:var(--grid);display:grid;place-items:center;overflow:hidden;position:relative}
+#stage.paired{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#peer{padding:0;border:0;cursor:crosshair;overflow:hidden;box-shadow:var(--shadow);border-radius:var(--rounded)}
+#peer img{width:100%;height:100%;display:block}
+#live{max-width:100%;color:var(--green)}
+#matches{display:grid;gap:var(--gap);margin-top:var(--inset);overflow-wrap:anywhere}
+#matches button{padding:var(--xs) var(--sm);margin:var(--xs) var(--xs) 0 0;white-space:normal;color:var(--green);background:var(--wash);max-width:100%;overflow-wrap:anywhere}
+#matches small,#source{display:block;overflow-wrap:anywhere}
 #surface{position:relative;box-shadow:var(--shadow);border-radius:var(--rounded);overflow:hidden;cursor:crosshair;isolation:isolate}
 #surface img{display:block;width:100%;height:100%;pointer-events:none;user-select:none}
 #original,#outline{position:absolute;inset:0}
@@ -116,6 +123,7 @@ dialog .actions{bottom:0;padding:var(--pad);border-top:var(--hair) solid var(--l
 <select id="page" aria-label="Page"></select>
 <div id="sizes" class="group" aria-label="Viewport"></div>
 <select id="scheme" aria-label="Color scheme"></select>
+<select id="live" aria-label="Compare live" hidden></select>
 <div class="grow"></div>
 <button id="pin" title="Keep the current view for comparison while trying another direction" disabled>Pin view</button>
 <div class="group" id="mode">
@@ -125,8 +133,9 @@ dialog .actions{bottom:0;padding:var(--pad);border-top:var(--hair) solid var(--l
 <div id="stage">
 <div id="surface" hidden><img id="image" alt="Edited preview"><img id="original" alt="Original preview"><div id="cut" hidden></div><div id="outline" hidden></div></div>
 <small id="loading">Opening preview…</small>
+<button id="peer" hidden title="Inspect this screen"><img id="peerImage" alt="Second live preview"><small id="peerStatus" role="status"></small></button>
 </div>
-<footer><span id="status" role="status" class="grow"></span><input aria-label="Comparison position" id="split" type="range" value="50" hidden><span id="scale" class="optional"></span></footer>
+<footer><span id="status" role="status" class="grow"></span><input aria-label="Comparison position" id="split" type="range" value="50" hidden><small id="effect"></small><small id="peerEffect"></small><span id="scale" class="optional"></span></footer>
 </div>
 <aside>
 <nav aria-label="Inspector">
@@ -135,8 +144,9 @@ dialog .actions{bottom:0;padding:var(--pad);border-top:var(--hair) solid var(--l
 <button data-tab="changes">Changes</button>
 </nav>
 <div class="panel" id="detail" hidden>
-<h2 id="element"></h2><div id="computed"></div>
-<details><summary>Matching declarations</summary><pre id="matches"></pre></details>
+<h2 id="element"></h2>
+<details id="trace"><summary>Trace styles</summary><div id="matches"></div></details>
+<details id="values"><summary>Computed values</summary><div id="computed"></div></details>
 </div>
 <div class="panel" id="tools">
 <button id="explore" disabled>Design from a brief…</button>
@@ -242,16 +252,76 @@ async function call(action, body = {}) {
   if (!response.ok) throw Error(result.error)
   return result
 }
+let peerCell = null, peerVersion = 0, peerBusy = false
 function fit() {
   if (!cell) return
-  const scale = Math.min(
-    1,
-    ($('stage').clientWidth - 40) / cell[1],
-    ($('stage').clientHeight - 36) / matrix.height,
-  )
-  $('surface').style.width = cell[1] * scale + 'px'
-  $('surface').style.height = matrix.height * scale + 'px'
+  const total = $('stage').clientWidth
+  const ratio = peerCell ? Math.max(.34, Math.min(.66, cell[1] / (cell[1] + peerCell[1]))) : 1
+  $('stage').style.gridTemplateColumns = peerCell ? ratio * 100 + '% ' + (1 - ratio) * 100 + '%' : ''
+
+  function size(el, w, width) {
+    const scale = Math.min(1, (width - 32) / w, ($('stage').clientHeight - 36) / matrix.height)
+    el.style.width = w * scale + 'px'
+    el.style.height = matrix.height * scale + 'px'
+    return scale
+  }
+  const scale = size($('surface'), cell[1], total * ratio)
+  if (peerCell) size($('peer'), peerCell[1], total * (1 - ratio))
   $('scale').textContent = cell[1] + ' × ' + matrix.height + ' · ' + Math.round(scale * 100) + '%'
+}
+function screens() {
+  const key = JSON.stringify(cell)
+  if (JSON.stringify(peerCell) === key) peerCell = null
+  $('live').replaceChildren(new Option('Compare live…', ''))
+  for (const name of Object.keys(matrix.pages))
+    for (const width of matrix.widths)
+      for (const scheme of matrix.schemes) {
+        const next = [name, width, scheme]
+        if (JSON.stringify(next) !== key)
+          $('live').add(new Option(next.join(' · '), JSON.stringify(next)))
+      }
+  $('live').hidden = $('live').length === 1
+  $('live').value = peerCell ? JSON.stringify(peerCell) : ''
+}
+async function refreshPeer() {
+  $('peerEffect').textContent = ''
+  const version = ++peerVersion
+  if (peerBusy) return
+  peerBusy = true
+  $('peer').disabled = true
+  try {
+    const result = await call('compare', { cell: peerCell, edits: peerCell ? edits : {} })
+    if (version !== peerVersion || !peerCell) return
+    $('peerEffect').textContent = Object.keys(edits).length && !result.changed
+      ? peerCell.join(' · ') + ' unchanged' : ''
+    $('peerImage').src = png(result.image)
+    $('peerImage').alt = 'Inspect ' + peerCell.join(' · ')
+    $('peerImage').hidden = false
+    $('peerStatus').hidden = true
+    $('peer').disabled = false
+  } catch (error) {
+    $('peerImage').hidden = true
+    $('peerStatus').hidden = false
+    $('peerStatus').textContent = error.message
+  } finally {
+    peerBusy = false
+    if (version !== peerVersion) refreshPeer()
+  }
+}
+function pairView() {
+  const closing = !$('peer').hidden && !peerCell
+  $('stage').classList.toggle('paired', !!peerCell)
+  $('peer').hidden = !peerCell
+  $('peerImage').hidden = true
+  $('peerStatus').hidden = false
+  $('peerStatus').textContent = 'Opening comparison…'
+  fit()
+  if (closing || peerCell) refreshPeer()
+}
+$('live').onchange = () => {
+  peerCell = $('live').value ? JSON.parse($('live').value) : null
+  compare('after')
+  pairView()
 }
 new ResizeObserver(fit).observe($('stage'))
 function compare(view) {
@@ -282,18 +352,33 @@ for (const b of document.querySelectorAll('[data-tab]'))
 function selected() {
   $('element').textContent = info?.label || 'Click an element in the preview'
   $('computed').replaceChildren()
-  $('usage').open = false
-  $('matches').parentElement.hidden = !info
+  if (!chosen) $('usage').open = false
+  $('trace').hidden = $('values').hidden = !info
   if (!info) return
   for (const [key, value] of info.values) {
     const val = node('span', value)
     val.title = value
     $('computed').append(node('span', key), val)
   }
-  $('matches').textContent =
-    info.matches
-      .map((r) => (r.inherited ? 'Ancestor · ' : '') + r.selector + '\n' + r.key + ': ' + r.value)
-      .join('\n\n') || 'No matching declarations found.'
+  const rows = $('matches')
+  rows.replaceChildren()
+  const rank = rule => (rule.linked.length ? 0 : 2) + (rule.inherited ? 1 : 0)
+  for (const rule of info.matches.sort((a, b) => rank(a) - rank(b))) {
+    const block = node('div')
+    block.append(node('b', rule.key), node('pre', rule.value + (rule.priority ? ' !important' : '')),
+      node('small', (rule.inherited ? 'Inherited · ' : '') + rule.selector),
+      node('small', rule.at))
+    for (const id of rule.linked) {
+      const token = data.tokens.find(t => t.id === id)
+      if (!token) continue
+      const b = node('button', token.name)
+      b.title = token.at
+      b.onclick = () => choose(token)
+      block.append(b)
+    }
+    rows.append(block)
+  }
+  if (!rows.childElementCount) rows.textContent = 'No matching declarations found.'
   const [x, y, w, h] = info.rect
   Object.assign($('outline').style, {
     left: (x / cell[1]) * 100 + '%',
@@ -347,6 +432,7 @@ function list() {
       swatch.textContent = ''
     }
     label.append(node('b', t.name), node('small', v))
+    if (t.preview) label.append(node('small', 'Preview only'))
     if (!active.has(t.id)) label.append(node('small', 'Inactive · ' + t.scope))
     b.append(swatch, label)
     b.title = t.scope + ' · ' + t.at
@@ -368,7 +454,7 @@ function choose(t) {
   $('value').value = v
   $('tokenName').textContent = t.name
   $('revert').disabled = !(t.id in edits)
-  $('source').textContent = t.at
+  $('source').textContent = (t.preview ? 'Preview only · ' : '') + t.at
   $('scope').textContent = t.scope
   $('count').textContent = 'Tracing consumers…'
   $('dependency').textContent = ''
@@ -425,11 +511,12 @@ function controls(v) {
   box.hidden = !box.childElementCount
 }
 function draft(value) {
-  $('value').value = value
+  if ($('value').value !== value) $('value').value = value
   clearTimeout(timer)
   const t = chosen
-  timer = setTimeout(() => edit(t, value), 110)
+  timer = setTimeout(() => edit(t, value.trim()), 180)
 }
+$('value').oninput = () => draft($('value').value)
 $('value').onchange = () => {
   if (chosen) {
     edit(chosen, $('value').value.trim())
@@ -439,7 +526,10 @@ $('value').onchange = () => {
 $('value').onkeydown = (e) => {
   if (e.key === 'Enter') e.target.blur()
 }
-$('revert').onclick = () => edit(chosen, chosen.value)
+$('revert').onclick = () => {
+  edit(chosen, chosen.value)
+  choose(chosen)
+}
 function edit(t, v) {
   if (t) commit({ ...edits, [t.id]: v })
 }
@@ -451,10 +541,12 @@ function commit(next) {
   edits = next
   if (mode === 'before') compare('after')
   render()
+  if (peerCell) refreshPeer()
 }
 $('undo').onclick = () => {
   clearTimeout(timer)
   edits = historyStack.pop() || {}
+  if (peerCell) refreshPeer()
   choose(chosen)
   render()
 }
@@ -570,6 +662,7 @@ async function render(point, scroll) {
   $('reset').disabled = !count
   $('undo').disabled = !historyStack.length
   if (chosen) $('revert').disabled = !(chosen.id in edits)
+  $('effect').textContent = ''
   message('Rendering…')
   pending = true
   try {
@@ -583,6 +676,7 @@ async function render(point, scroll) {
     $('preset').value = proposals.reduce((key, d, i) =>
       JSON.stringify(edits) === JSON.stringify(d.edits) ? 'brief-' + i : key, '')
     $('pin').disabled = !count && !pinned
+    $('effect').textContent = count && !result.changed ? cell.join(' · ') + ' unchanged' : ''
     $('image').src = png(result.image)
     $('surface').hidden = false
     $('loading').hidden = true
@@ -591,6 +685,8 @@ async function render(point, scroll) {
     active = new Set(result.active)
     preferred = new Set(result.preferred)
     if (point) {
+      $('trace').open = true
+      $('detail').scrollTop = 0
       chosen = null
       $('editor').hidden = true
     }
@@ -628,18 +724,32 @@ $('surface').onwheel = (e) => {
     render(null, Math.sign(e.deltaY) * 320)
   }
 }
-function changeView() {
+$('peer').onclick = (e) => {
+  if (!peerCell || pending || submitted) return
+  const rect = $('peer').getBoundingClientRect()
+  const previous = cell
+  cell = peerCell
+  peerCell = previous
+  $('page').value = cell[0]
+  $('scheme').value = cell[2]
+  const point = e.detail ? [((e.clientX - rect.left) * cell[1]) / rect.width,
+    ((e.clientY - rect.top) * matrix.height) / rect.height] : null
+  changeView(point)
+}
+function changeView(point = null) {
   cell[0] = $('page').value
   cell[2] = $('scheme').value
   for (const b of $('sizes').children) b.setAttribute('aria-pressed', +b.value === cell[1])
+  screens()
+  pairView()
   choose(null)
   tabs('tokens')
   $('surface').hidden = true
   $('loading').hidden = false
   $('loading').textContent = 'Opening preview…'
-  render()
+  render(point)
 }
-$('page').onchange = $('scheme').onchange = changeView
+$('page').onchange = $('scheme').onchange = () => changeView()
 $('close').onclick = () => $('modal').close()
 $('review').onclick = async () => {
   const box = $('reviewBody')
@@ -696,8 +806,10 @@ $('review').onclick = async () => {
     source.open = true
     source.append(node('summary', 'Source patch'), node('pre', patch))
     box.append(source)
-    $('apply').disabled = $('download').disabled = !result.ok
-    $('safety').textContent = 'Apply writes to local CSS files. Changes stay unstaged.'
+    $('apply').disabled = $('download').disabled = !result.ok || result.preview
+    $('safety').textContent = result.preview
+      ? 'Includes preview-only styles. Revert those edits to apply a source patch.'
+      : 'Apply writes to local CSS files. Changes stay unstaged.'
   } catch (e) {
     box.textContent = e.message
   }
