@@ -28,17 +28,38 @@ class _Links(HTMLParser):
 _LEADING = "".join(map(chr, range(33)))
 
 
+_LINK_VALUE = re.compile(
+    r"""(?:\b(?:href|action|formaction)|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+))""",
+    re.I,
+)
+_SAFE_PREFIX = re.compile(r"^(?:/|#|\?|https?://|mailto:|tel:)", re.I)
+
+
 def check_links(markup: str) -> str:
     """Check complete destination attributes, including values composed from multiple inputs."""
-    if ("&" in markup or _POSSIBLE_SCHEME.search(markup)) and _LINK_ATTR.search(markup):
+    if not _LINK_ATTR.search(markup):
+        return markup
+    # Any destination attribute the value regex can't read falls back to the parser.
+    needs_parser = len(_LINK_ATTR.findall(markup)) != len(_LINK_VALUE.findall(markup))
+    for m in () if needs_parser else _LINK_VALUE.finditer(markup):
+        val = m.group(1)
+        if val is None:
+            val = m.group(2)
+            if val is None:
+                val = m.group(3)
+        if not val or _SAFE_PREFIX.match(val):
+            continue
+        if ":" in val or "&" in val:
+            needs_parser = True
+            break
+    if needs_parser:
         parser = _Links()
         parser.feed(markup)
         parser.close()
     return markup
 
 
-_POSSIBLE_SCHEME = re.compile(r"(?:javascript|vbscript|data):|[a-z][\t\r\n]", re.I)
-_LINK_ATTR = re.compile(r"\b(?:href|action|formaction)\s*=", re.I)
+_LINK_ATTR = re.compile(r"(?:\b(?:href|action|formaction)|xlink:href)\s*=", re.I)
 
 
 class _Contexts(HTMLParser):
