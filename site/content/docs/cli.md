@@ -279,7 +279,7 @@ Use public or synthetic data. The screenshots in the reports and baseline includ
 
 ```sh
 uv venv --python 3.14 .venv-visual
-uv pip install --python .venv-visual/bin/python 'plume-pages[visual]==0.5.0'
+uv pip install --python .venv-visual/bin/python 'plume-pages[visual]==0.5.1'
 .venv-visual/bin/playwright install chromium
 export PLUME="$PWD/.venv-visual/bin/plume"
 ```
@@ -406,7 +406,7 @@ Keep interaction and accessibility tests alongside pixel comparisons.
 Use the reusable [Plume visual review workflow](https://github.com/lbliii/plume/blob/master/.github/workflows/theme-review.yml)
 with an app that has a `scripts/theme_preview.py` launcher, the theme table above
 and a frozen uv development environment. Pin the caller to a reviewed Plume
-commit. Set `plume-version: '0.5.0'` under `with` for the 0.5.0 release.
+commit. Set `plume-version: '0.5.1'` under `with` for the 0.5.1 release.
 The runner installs the published visual tools in a separate environment and
 rejects a version that differs from the pinned workflow's package metadata.
 Omit the input to test the runner from the pinned source checkout. Both modes
