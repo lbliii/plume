@@ -112,7 +112,7 @@ Use [`plume design --review`](https://lbliii.github.io/plume/docs/cli/#review-de
 
 ## Contributing
 
-Use Kida 0.16.1 for new projects. Plume also tests 0.14 and 0.15. On 0.14, a filtered top-level `let` can fail inside a block or layout slot. Move the computation into typed data or upgrade.
+Use Kida 0.17.0 for new projects. Plume also tests 0.14, 0.15 and 0.16. On 0.14, a filtered top-level `let` can fail inside a block or layout slot. Move the computation into typed data or upgrade.
 
 ```sh
 uv sync --extra dev --extra stack-test
